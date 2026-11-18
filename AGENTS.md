@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture
+- Keep the homepage's compact story cards as a presentation variant of the shared PostCard; reuse live profiles and forum data without fabricating broadcast activity.
 - Streemo uses TanStack Start route modules for pages, `src/lib/community.functions.ts` for all community data operations, and Lovable Cloud tables with RLS as the permission boundary so role checks cannot be bypassed by the browser.
 - Public profile, blog, and forum reads use public server functions; mutations and staff dashboards require authenticated server functions, with moderator/admin checks repeated inside privileged handlers.
 - Account roles live separately from profiles and are reduced to the highest role for navigation; never store permissions in editable profile metadata.

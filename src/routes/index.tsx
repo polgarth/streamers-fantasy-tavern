@@ -1,55 +1,46 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, MessagesSquare, Play, Radio, Sparkles, Users } from "lucide-react";
-import heroImage from "@/assets/streemo-hero.jpg";
+import { ArrowRight, Flame, Gem, MessageSquare, PlayCircle, Radio, Users } from "lucide-react";
+import heroImage from "@/assets/streemo-kingdom.jpg";
 import { homeQuery } from "@/lib/community.functions";
 import { seo } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
-import { ThreadRow } from "@/components/community/ThreadRow";
+import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
-  head: () => seo("Where Fantasy Legends Gather", "Join Streemo for fantasy gaming stories, streamer adventures and lively Final Fantasy and Zelda forum discussions."),
+  head: () => seo("Fantasy Streamers, Stories & Forums", "Blogs, forums and live streams for Final Fantasy, Zelda and beyond. Find your fellowship on Streemo."),
   component: Index,
 });
 
 function Index() {
   const { data } = useSuspenseQuery(homeQuery());
   return <>
-    <section className="relative isolate flex min-h-[calc(100svh-4.75rem)] items-center overflow-hidden border-b">
-      <img src={heroImage} alt="An adventurer overlooking a moonlit fantasy kingdom" width={1920} height={1088} className="absolute inset-0 -z-20 size-full object-cover object-center" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background via-background/85 to-background/10" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-background to-transparent" />
-      <div className="section-shell py-24">
-        <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-background/45 px-4 py-2 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-primary backdrop-blur"><Sparkles className="size-3.5" />Your party has been waiting</div>
-          <h1 className="display-title mt-7 text-5xl leading-[1.04] sm:text-6xl lg:text-[5.2rem]">Every legend<br />is better <span className="gold-text">shared.</span></h1>
-          <p className="mt-7 max-w-xl text-base leading-7 text-foreground/75 sm:text-lg sm:leading-8">Stories, streams and fellowship for those who still believe in crystals, ancient kingdoms and one more adventure.</p>
-          <div className="mt-9 flex flex-wrap gap-3"><Button asChild size="lg" className="h-12 px-6 font-bold"><Link to="/auth" search={{ mode: "signup" }}>Join the fellowship <ArrowRight /></Link></Button><Button asChild size="lg" variant="outline" className="h-12 border-foreground/20 bg-background/35 px-6 backdrop-blur"><Link to="/forum"><MessagesSquare />Enter the tavern</Link></Button></div>
-          <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-xs text-muted-foreground"><span className="flex items-center gap-2"><BookOpen className="size-4 text-primary" />Original stories</span><span className="flex items-center gap-2"><Radio className="size-4 text-primary" />Streamer haven</span><span className="flex items-center gap-2"><Users className="size-4 text-primary" />A welcoming party</span></div>
+    <section className="kingdom-hero relative isolate flex items-center overflow-hidden border-b">
+      <img src={heroImage} alt="A crystal floating above a mountain kingdom, with a castle, waterfalls and a cloaked adventurer" width={1920} height={768} className="absolute inset-0 -z-20 size-full object-cover object-center" fetchPriority="high" />
+      <div className="kingdom-shade absolute inset-0 -z-10" />
+      <div className="section-shell py-12 sm:py-14">
+        <div className="max-w-lg">
+          <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary"><Gem className="size-3.5 text-crystal" />Stream · Play · Belong</p>
+          <h1 className="font-editorial text-4xl font-bold leading-[1.08] text-foreground sm:text-5xl">Where Fantasy<br />Streamers Gather</h1>
+          <p className="mt-5 max-w-sm font-editorial text-lg leading-6 text-foreground/90">Blogs, forums and live streams for Final Fantasy, Zelda &amp; beyond.</p>
+          <div className="mt-7 flex flex-wrap gap-3"><Button asChild size="lg" className="guild-button h-11 px-5 font-editorial text-base font-bold"><Link to="/auth" search={{ mode: "signup" }}><Users />Join the Guild</Link></Button><Button asChild variant="outline" size="lg" className="h-11 border-primary/70 bg-background/65 px-5 font-editorial text-base text-foreground hover:bg-background/90"><a href="#streams"><PlayCircle />Watch Live</a></Button></div>
         </div>
       </div>
+      <p className="absolute bottom-5 right-8 hidden text-right text-[0.6rem] font-semibold uppercase leading-4 tracking-[0.12em] text-foreground lg:block">Different worlds<br />Same community</p>
     </section>
 
-    <section className="section-shell py-20 sm:py-24">
-      <div className="flex items-end justify-between gap-6"><div><p className="eyebrow">From the archives</p><h2 className="display-title mt-3 text-3xl sm:text-4xl">Tales worth telling</h2></div><Link to="/blog" className="hidden items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary sm:flex">All stories <ArrowRight className="size-4" /></Link></div>
-      <div className="mt-10 grid gap-6 lg:grid-cols-3">{data.posts.map((post) => <PostCard key={post.id} post={post} />)}</div>
-      <Button asChild variant="outline" className="mt-8 w-full sm:hidden"><Link to="/blog">All stories</Link></Button>
-    </section>
-
-    <section className="border-y bg-card/25">
-      <div className="section-shell grid gap-10 py-20 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-        <div><p className="eyebrow">Around the fire</p><h2 className="display-title mt-3 text-3xl sm:text-4xl">The tavern is open</h2><p className="mt-5 text-sm leading-7 text-muted-foreground">Find a party, trade hard-won wisdom, or share the moment that made chat erupt. No legendary status required.</p><Button asChild variant="outline" className="mt-7"><Link to="/forum">Browse all discussions <ArrowRight /></Link></Button></div>
-        <div className="panel px-6">{data.threads.map((thread) => <ThreadRow key={thread.id} thread={thread} />)}</div>
+    <section id="streams" className="scroll-mt-20 border-b">
+      <div className="section-shell py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><h2 className="font-editorial text-2xl font-bold">Live Now</h2><span className="flex items-center gap-2 text-xs text-muted-foreground"><span className={`size-1.5 rounded-full ${data.live.length ? "bg-destructive" : "bg-crystal"}`} />{data.live.length ? "Fantasy games. Amazing people. Live right now." : "The next adventure is just around the corner."}</span></div>{data.live.length === 0 && <Button asChild variant="link" className="h-auto p-0 text-xs text-primary"><Link to="/profile">Your stream <ArrowRight className="size-3.5" /></Link></Button>}</div>
+        {data.live.length > 0 ? <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{data.live.map((profile) => <article key={profile.id} className="overflow-hidden rounded-md border bg-card/40"><a href={profile.stream_url ?? undefined} target="_blank" rel="noreferrer" className="group relative block aspect-video overflow-hidden"><img src={heroImage} alt="Fantasy kingdom" width={1920} height={768} loading="lazy" className="size-full object-cover transition group-hover:scale-105" /><span className="absolute left-2 top-2 rounded-sm bg-destructive px-2 py-1 text-[0.65rem] font-bold text-destructive-foreground">LIVE</span><PlayCircle className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 text-foreground" /></a><div className="flex items-center gap-3 p-3"><Avatar author={profile} className="size-8" /><div className="min-w-0"><Link to="/members/$username" params={{ username: profile.username }} className="block truncate text-sm font-semibold hover:text-primary">{profile.display_name}</Link><a href={profile.stream_url ?? undefined} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-primary">Watch stream →</a></div></div></article>)}</div> : <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-4"><div className="flex items-center gap-3"><Radio className="size-5 text-crystal" /><p className="text-sm text-muted-foreground">No guild members are live right now.</p></div><Button asChild variant="outline" size="sm" className="border-primary/40 bg-transparent text-primary"><Link to="/auth" search={{ mode: "signup" }}>Join the fellowship <ArrowRight /></Link></Button></div>}
       </div>
     </section>
 
-    <section className="section-shell py-20 sm:py-24">
-      <div className="panel relative overflow-hidden px-6 py-12 text-center sm:px-12 sm:py-16">
-        <div className="absolute left-1/2 top-0 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/15 blur-3xl" />
-        {data.live.length > 0 ? <><p className="eyebrow relative">Live now</p><h2 className="display-title relative mt-4 text-3xl">Adventures happening now</h2><div className="relative mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{data.live.map((profile) => <a key={profile.id} href={profile.stream_url ?? undefined} target="_blank" rel="noreferrer" className="rounded-lg border bg-background/50 p-5 transition hover:border-primary/50"><span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-destructive"><span className="size-2 rounded-full bg-destructive" />Live</span><h3 className="mt-3 font-display text-lg">{profile.display_name}</h3><span className="mt-2 inline-flex items-center gap-1 text-xs text-primary"><Play className="size-3" />Watch stream</span></a>)}</div></> : <><Radio className="relative mx-auto size-8 text-primary" /><p className="eyebrow relative mt-5">The streamer's sanctuary</p><h2 className="display-title relative mt-4 text-3xl sm:text-4xl">Your next adventure starts here.</h2><p className="relative mx-auto mt-5 max-w-xl text-sm leading-7 text-muted-foreground">Share your channel, publish your stories and turn a quiet stream into a fellowship. The next live legend could be yours.</p><Button asChild className="relative mt-7"><Link to="/auth" search={{ mode: "signup" }}>Start your story <ArrowRight /></Link></Button></>}
-      </div>
+    <section className="section-shell grid gap-8 py-7 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:gap-7">
+      <div className="min-w-0"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-editorial text-2xl font-bold">Latest from the Blog</h2><Link to="/blog" className="inline-flex items-center gap-2 text-xs text-muted-foreground underline underline-offset-4 hover:text-primary">View all blog posts <ArrowRight className="size-3.5" /></Link></div><div className="mt-4 grid gap-4 sm:grid-cols-3">{data.posts.map((post) => <PostCard key={post.id} post={post} compact />)}</div></div>
+      <aside className="min-w-0 border-t pt-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"><div className="flex items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-editorial text-xl font-bold"><Flame className="size-5 text-destructive" />Hot Forum Threads</h2><Link to="/forum" className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-primary">View all <ArrowRight className="size-3" /></Link></div><div className="mt-2">{data.threads.map((thread) => <article key={thread.id} className="flex items-start gap-3 border-b border-border/50 py-4 last:border-0"><span className="grid size-9 shrink-0 place-items-center rounded-full border border-crystal/30 bg-crystal/10"><Gem className="size-4 text-crystal" /></span><div className="min-w-0 flex-1"><Link to="/forum/$slug" params={{ slug: thread.slug }} className="block text-sm font-medium leading-5 hover:text-primary">{thread.title}</Link><p className="mt-1 text-[0.65rem] text-muted-foreground">{thread.category?.name}</p></div><span className="flex shrink-0 items-center gap-1 pt-1 text-xs text-muted-foreground"><MessageSquare className="size-3.5" />{thread.replies?.[0]?.count ?? 0}</span></article>)}</div></aside>
     </section>
   </>;
 }

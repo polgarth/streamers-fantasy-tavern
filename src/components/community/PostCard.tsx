@@ -6,7 +6,11 @@ import { coverImage } from "@/lib/content-assets";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function PostCard({ post, featured = false }: { post: Post; featured?: boolean }) {
+export function PostCard({ post, featured = false, compact = false }: { post: Post; featured?: boolean; compact?: boolean }) {
+  if (compact) return <article className="group flex flex-col overflow-hidden rounded-md border border-border/60 bg-card/35">
+    <Link to="/blog/$slug" params={{ slug: post.slug }} className="block aspect-[16/9] overflow-hidden"><img src={coverImage(post.cover_image_url)} alt="" loading="lazy" width={1024} height={768} className="size-full object-cover transition duration-500 group-hover:scale-105" /></Link>
+    <div className="flex flex-1 flex-col p-3.5"><p className="text-[0.65rem] text-muted-foreground">{formatDate(post.created_at)}</p><h3 className="mt-2 font-editorial text-lg font-bold leading-[1.2]"><Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-primary">{post.title}</Link></h3><p className="mb-4 mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">{post.excerpt}</p><span className="mt-auto w-fit rounded-full bg-secondary px-2.5 py-1 text-[0.6rem] text-secondary-foreground">{post.category?.name ?? "Fantasy"}</span></div>
+  </article>;
   return <article className={cn("group panel overflow-hidden", featured && "grid md:grid-cols-2")}>
     <Link to="/blog/$slug" params={{ slug: post.slug }} className={cn("relative block overflow-hidden", featured ? "min-h-72" : "aspect-[4/3]")}>
       <img src={coverImage(post.cover_image_url)} alt="" loading="lazy" width={1024} height={768} className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105" />

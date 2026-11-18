@@ -1,5 +1,7 @@
 # Streemo — build roadmap
 
+- [x] Match the original mockup's compact header, panoramic kingdom, and blog/forum composition; verify desktop and mobile
+
 - [x] Dark navy, gold and crystal-teal visual system and responsive community home page
 - [x] Email/password, Google and Lovable sign-in, sign-up, password reset and session-aware navigation
 - [x] Public profiles with avatar URL, bio and stream link (direct uploads blocked by workspace policy)
