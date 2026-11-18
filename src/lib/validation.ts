@@ -13,6 +13,14 @@ export const profileSchema = z.object({
   avatarUrl: z.union([z.string().url().max(1000), z.literal(""), z.null()]).optional(),
   streamUrl: z.union([z.string().url().max(1000), z.literal(""), z.null()]).optional(),
   isLive: z.boolean(),
+}).superRefine((profile, context) => {
+  if (profile.isLive && !profile.streamUrl) {
+    context.addIssue({
+      code: "custom",
+      path: ["streamUrl"],
+      message: "Add your stream URL before going live",
+    });
+  }
 });
 
 export const postInput = z.object({

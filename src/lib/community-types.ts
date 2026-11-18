@@ -73,6 +73,13 @@ export type Reply = {
   author?: Author;
 };
 
+export type ReportTarget = {
+  title: string | null;
+  content: string;
+  slug: string | null;
+  status: "draft" | "published" | "visible" | "hidden";
+};
+
 export type Report = {
   id: string;
   reporter_id: string;
@@ -83,6 +90,7 @@ export type Report = {
   status: "open" | "resolved" | "dismissed";
   created_at: string;
   reporter?: Author;
+  target?: ReportTarget | null;
 };
 
 export type Sanction = {

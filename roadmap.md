@@ -14,5 +14,8 @@
 - [x] Forum categories, threads, replies, reporting and moderation tools
 - [x] Admin role/category management and role-specific dashboards
 - [x] Verify public flows, role permission unit tests, route guards, responsive visuals and metadata
+- [x] Add story and draft editing to the creator studio
+- [x] Show reported content with inline correction and restore tools in moderation
+- [x] Add category editing and require a stream URL before Live status
 - [ ] Verify signed-in admin/streamer/moderator flows after polgarth@gmail.com registers and confirms the first account
 - [ ] Enable public avatar uploads if the workspace public-bucket policy is changed

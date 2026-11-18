@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { messageInput, postInput, profileSchema, threadInput } from "@/lib/validation";
 import { slugify } from "@/lib/format";
-import type { Account, Category, Comment, Post, Profile, Reply, Report, Sanction, Thread } from "@/lib/community-types";
+import type { Account, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
 import type { AppRole } from "@/lib/permissions";
 
 function publicClient(url: string, key: string) {
@@ -148,7 +148,32 @@ export const getModerationData = createServerFn({ method: "GET" })
       context.supabase.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").order("display_name"),
     ]);
     fail(reports.error); fail(sanctions.error); fail(profiles.error);
-    return { reports: (reports.data ?? []) as unknown as Report[], sanctions: (sanctions.data ?? []) as Sanction[], profiles: (profiles.data ?? []) as Profile[] };
+
+    const reportRows = (reports.data ?? []) as unknown as Report[];
+    const missingId = "00000000-0000-0000-0000-000000000000";
+    const idsFor = (type: Report["target_type"]) => {
+      const ids = reportRows.filter((report) => report.target_type === type).map((report) => report.target_id);
+      return ids.length ? ids : [missingId];
+    };
+    const [postTargets, commentTargets, threadTargets, replyTargets] = await Promise.all([
+      context.supabase.from("posts").select("id,title,content,slug,status").in("id", idsFor("post")),
+      context.supabase.from("comments").select("id,content,status").in("id", idsFor("comment")),
+      context.supabase.from("threads").select("id,title,body,slug,status").in("id", idsFor("thread")),
+      context.supabase.from("replies").select("id,content,status").in("id", idsFor("reply")),
+    ]);
+    fail(postTargets.error); fail(commentTargets.error); fail(threadTargets.error); fail(replyTargets.error);
+
+    const targets = new Map<string, ReportTarget>();
+    for (const target of postTargets.data ?? []) targets.set(`post:${target.id}`, { title: target.title, content: target.content, slug: target.slug, status: target.status as ReportTarget["status"] });
+    for (const target of commentTargets.data ?? []) targets.set(`comment:${target.id}`, { title: null, content: target.content, slug: null, status: target.status as ReportTarget["status"] });
+    for (const target of threadTargets.data ?? []) targets.set(`thread:${target.id}`, { title: target.title, content: target.body, slug: target.slug, status: target.status as ReportTarget["status"] });
+    for (const target of replyTargets.data ?? []) targets.set(`reply:${target.id}`, { title: null, content: target.content, slug: null, status: target.status as ReportTarget["status"] });
+
+    return {
+      reports: reportRows.map((report) => ({ ...report, target: targets.get(`${report.target_type}:${report.target_id}`) ?? null })),
+      sanctions: (sanctions.data ?? []) as Sanction[],
+      profiles: (profiles.data ?? []) as Profile[],
+    };
   });
 
 export const getAdminData = createServerFn({ method: "GET" })
@@ -203,6 +228,28 @@ export const createBlogPost = createServerFn({ method: "POST" })
       cover_image_url: data.coverImageUrl || null,
       status: data.status,
     }).select("id,slug,status").single();
+    fail(error);
+    return required(post);
+  });
+
+export const updateBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(postInput.extend({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { data: allowed, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "streamer" });
+    fail(roleError);
+    const { data: admin, error: adminError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    fail(adminError);
+    if (!allowed && !admin) throw new Error("Streamer access required");
+    const { data: post, error } = await context.supabase.from("posts").update({
+      category_id: data.categoryId,
+      title: data.title,
+      excerpt: data.excerpt,
+      content: data.content,
+      cover_image_url: data.coverImageUrl || null,
+      status: data.status,
+      updated_at: new Date().toISOString(),
+    }).eq("id", data.id).eq("author_id", context.userId).select("id,slug,status").single();
     fail(error);
     return required(post);
   });
