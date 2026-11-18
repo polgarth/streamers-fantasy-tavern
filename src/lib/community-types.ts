@@ -1,0 +1,103 @@
+import type { AppRole } from "@/lib/permissions";
+
+export type Profile = {
+  id: string;
+  username: string;
+  display_name: string;
+  bio: string;
+  avatar_url: string | null;
+  stream_url: string | null;
+  is_live: boolean;
+  created_at: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  kind: "blog" | "forum";
+  position: number;
+};
+
+export type Author = Pick<Profile, "display_name" | "username" | "avatar_url"> | null;
+export type Post = {
+  id: string;
+  author_id: string | null;
+  category_id: string | null;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  cover_image_url: string | null;
+  status: "draft" | "published" | "hidden";
+  created_at: string;
+  author?: Author;
+  category?: Pick<Category, "name" | "slug"> | null;
+};
+
+export type Comment = {
+  id: string;
+  post_id: string;
+  author_id: string;
+  content: string;
+  status: "visible" | "hidden";
+  created_at: string;
+  author?: Author;
+};
+
+export type Thread = {
+  id: string;
+  category_id: string | null;
+  author_id: string | null;
+  title: string;
+  slug: string;
+  body: string;
+  status: "visible" | "hidden";
+  is_pinned: boolean;
+  is_locked: boolean;
+  created_at: string;
+  updated_at: string;
+  author?: Author;
+  category?: Pick<Category, "name" | "slug"> | null;
+  replies?: { count: number }[];
+};
+
+export type Reply = {
+  id: string;
+  thread_id: string;
+  author_id: string;
+  content: string;
+  status: "visible" | "hidden";
+  created_at: string;
+  author?: Author;
+};
+
+export type Report = {
+  id: string;
+  reporter_id: string;
+  target_type: "post" | "comment" | "thread" | "reply";
+  target_id: string;
+  reason: string;
+  details: string;
+  status: "open" | "resolved" | "dismissed";
+  created_at: string;
+  reporter?: Author;
+};
+
+export type Sanction = {
+  id: string;
+  user_id: string;
+  kind: "warning" | "temporary_ban";
+  reason: string;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export type Account = {
+  userId: string;
+  profile: Profile;
+  roles: AppRole[];
+};
+
+export const authorName = (author: Author | undefined) => author?.display_name ?? "Streemo Editorial";

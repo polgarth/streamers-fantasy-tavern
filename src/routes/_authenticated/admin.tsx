@@ -1,0 +1,39 @@
+import { useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Gem, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
+import { toast } from "sonner";
+import { adminQuery, assignUserRole, removeCategory, saveCategory } from "@/lib/community.functions";
+import { seo } from "@/lib/seo";
+import { useAuth } from "@/components/auth-provider";
+import { Button } from "@/components/ui/button";
+import { RoleBadge } from "@/components/community/RoleBadge";
+import { errorMessage } from "@/lib/format";
+import { highestRole, type AppRole } from "@/lib/permissions";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => seo("Administration", "Manage Streemo members, account roles and community categories."),
+  component: AdminPage,
+});
+
+function AdminPage() {
+  const { role, user } = useAuth();
+  const allowed = role === "admin";
+  const { data, isLoading } = useQuery({ ...adminQuery(), enabled: allowed });
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [kind, setKind] = useState<"blog" | "forum">("forum");
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  if (!allowed) return <div className="section-shell py-20"><div className="panel mx-auto max-w-lg p-8 text-center"><Gem className="mx-auto size-8 text-primary" /><h1 className="display-title mt-5 text-3xl">Administrator access required</h1><p className="mt-4 text-sm text-muted-foreground">Only the realm's administrators can enter this chamber.</p><Button asChild className="mt-6"><Link to="/profile">Back to my profile</Link></Button></div></div>;
+  if (isLoading || !data) return <div className="section-shell py-20 text-center text-muted-foreground">Opening the realm ledger…</div>;
+  async function action(work: () => Promise<unknown>, message: string) {
+    try { await work(); toast.success(message); await queryClient.invalidateQueries({ queryKey: ["admin"] }); await router.invalidate(); } catch (error) { toast.error(errorMessage(error)); }
+  }
+  return <div className="section-shell py-12 sm:py-16"><p className="eyebrow">Realm administration</p><h1 className="display-title mt-4 text-4xl">Streemo command center</h1><p className="mt-3 text-sm text-muted-foreground">Shape the community, appoint its keepers and organize every corner of the realm.</p>
+    <div className="mt-8 grid gap-4 sm:grid-cols-3"><div className="panel p-5"><Users className="text-primary" /><p className="mt-4 text-3xl font-display font-bold">{data.profiles.length}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">Registered members</p></div><div className="panel p-5"><ShieldCheck className="text-primary" /><p className="mt-4 text-3xl font-display font-bold">{data.roles.filter((item) => item.role === "moderator").length}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">Moderators</p></div><div className="panel p-5"><Gem className="text-primary" /><p className="mt-4 text-3xl font-display font-bold">{data.categories.length}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">Categories</p></div></div>
+    <section className="panel mt-8 p-6"><h2 className="font-display text-xl font-semibold">Members & roles</h2><div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="border-b text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="pb-3">Member</th><th className="pb-3">Current role</th><th className="pb-3">Assign role</th></tr></thead><tbody>{data.profiles.map((profile) => { const current = highestRole(data.roles.filter((item) => item.user_id === profile.id).map((item) => item.role)); return <tr key={profile.id} className="border-b last:border-0"><td className="py-4"><p className="font-semibold">{profile.display_name}{profile.id === user?.id && <span className="ml-2 text-xs text-primary">You</span>}</p><p className="text-xs text-muted-foreground">@{profile.username}</p></td><td>{current && <RoleBadge role={current} />}</td><td><select aria-label={`Role for ${profile.display_name}`} className="rounded-md border bg-background px-3 py-2 text-xs" value={current ?? "user"} onChange={(event) => void action(() => assignUserRole({ data: { userId: profile.id, role: event.target.value as AppRole } }), `${profile.display_name}'s role updated`)}><option value="user">Adventurer</option><option value="streamer">Streamer</option><option value="moderator">Moderator</option><option value="admin">Administrator</option></select></td></tr>; })}</tbody></table></div></section>
+    <section className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]"><div className="panel p-6"><h2 className="font-display text-xl font-semibold">Categories</h2><div className="mt-4">{data.categories.map((category) => <div key={category.id} className="flex items-start justify-between gap-4 border-b py-4 last:border-0"><div><div className="flex items-center gap-2"><p className="font-semibold">{category.name}</p><span className="rounded-full bg-muted px-2 py-0.5 text-[0.6rem] uppercase tracking-wider text-muted-foreground">{category.kind}</span></div><p className="mt-1 text-xs text-muted-foreground">{category.description}</p></div><button type="button" aria-label={`Delete ${category.name}`} className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => { if (window.confirm(`Delete ${category.name}? Existing content will remain uncategorized.`)) void action(() => removeCategory({ data: { id: category.id } }), "Category deleted"); }}><Trash2 className="size-4" /></button></div>)}</div></div>
+      <form className="panel h-fit p-6" onSubmit={(event) => { event.preventDefault(); void action(() => saveCategory({ data: { name, description, kind, position: data.categories.length + 1 } }), "Category created").then(() => { setName(""); setDescription(""); }); }}><Plus className="text-primary" /><h2 className="mt-3 font-display text-xl font-semibold">New category</h2><label className="form-label mt-5 block">Name<input className="form-field" minLength={2} maxLength={60} value={name} onChange={(event) => setName(event.target.value)} required /></label><label className="form-label mt-4 block">Description<textarea className="form-field min-h-20" maxLength={240} value={description} onChange={(event) => setDescription(event.target.value)} /></label><label className="form-label mt-4 block">Used for<select className="form-field" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}><option value="forum">Forum</option><option value="blog">Blog</option></select></label><Button className="mt-5 w-full"><Plus />Create category</Button></form>
+    </section></div>;
+}

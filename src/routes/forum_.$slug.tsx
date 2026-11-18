@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft, Lock, Pin, Send } from "lucide-react";
+import { toast } from "sonner";
+import { createThreadReply, moderateThread, threadQuery } from "@/lib/community.functions";
+import { seo } from "@/lib/seo";
+import { authorName } from "@/lib/community-types";
+import { errorMessage, formatDate } from "@/lib/format";
+import { Avatar } from "@/components/community/Avatar";
+import { ReportButton } from "@/components/community/ReportButton";
+import { useAuth } from "@/components/auth-provider";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/forum_/$slug")({
+  loader: ({ context, params }) => context.queryClient.ensureQueryData(threadQuery(params.slug)),
+  head: ({ match }) => seo(match.loaderData?.thread.title ?? "Discussion unavailable", match.loaderData?.thread.body.slice(0, 155) ?? "This Streemo discussion is unavailable."),
+  component: ThreadPage,
+});
+
+function ThreadPage() {
+  const { data } = useSuspenseQuery(threadQuery(Route.useParams().slug));
+  const { user, role } = useAuth();
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  async function submit() {
+    setBusy(true);
+    try {
+      await createThreadReply({ data: { threadId: data.thread.id, content: reply } });
+      setReply(""); toast.success("Reply posted");
+      await queryClient.invalidateQueries({ queryKey: ["thread", data.thread.slug] });
+      await router.invalidate();
+    } catch (error) { toast.error(errorMessage(error)); } finally { setBusy(false); }
+  }
+  async function updateModeration(isPinned: boolean, isLocked: boolean) {
+    try {
+      await moderateThread({ data: { id: data.thread.id, isPinned, isLocked } });
+      toast.success("Discussion moderation updated");
+      await queryClient.invalidateQueries({ queryKey: ["thread", data.thread.slug] });
+      await router.invalidate();
+    } catch (error) { toast.error(errorMessage(error)); }
+  }
+  return <div className="section-shell max-w-5xl py-10 sm:py-14">
+    <Link to="/forum" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground hover:text-primary"><ArrowLeft className="size-4" />Back to the tavern</Link>
+    <header className="mt-8 border-b pb-8"><div className="flex flex-wrap items-center gap-3 text-xs font-bold uppercase tracking-wider text-primary">{data.thread.is_pinned && <span className="inline-flex items-center gap-1"><Pin className="size-3.5" />Pinned</span>}{data.thread.is_locked && <span className="inline-flex items-center gap-1 text-muted-foreground"><Lock className="size-3.5" />Locked</span>}<span>{data.thread.category?.name}</span></div><h1 className="display-title mt-4 text-3xl leading-tight sm:text-5xl">{data.thread.title}</h1>{(role === "moderator" || role === "admin") && <div className="mt-5 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void updateModeration(!data.thread.is_pinned, data.thread.is_locked)}><Pin />{data.thread.is_pinned ? "Unpin" : "Pin discussion"}</Button><Button size="sm" variant="outline" onClick={() => void updateModeration(data.thread.is_pinned, !data.thread.is_locked)}><Lock />{data.thread.is_locked ? "Unlock" : "Lock discussion"}</Button></div>}</header>
+    <article className="flex gap-4 border-b py-8"><Avatar author={data.thread.author} name={authorName(data.thread.author)} /><div className="min-w-0 flex-1"><div className="flex flex-wrap gap-2 text-xs"><span className="font-bold">{authorName(data.thread.author)}</span><span className="text-muted-foreground">{formatDate(data.thread.created_at)}</span></div><div className="prose-content mt-4">{data.thread.body}</div><ReportButton targetType="thread" targetId={data.thread.id} /></div></article>
+    <section className="py-8"><h2 className="font-display text-xl font-semibold">{data.replies.length} {data.replies.length === 1 ? "reply" : "replies"}</h2><div className="mt-4">{data.replies.map((item) => <article key={item.id} className="flex gap-4 border-b py-7"><Avatar author={item.author} /><div className="min-w-0 flex-1"><div className="flex flex-wrap gap-2 text-xs"><span className="font-bold">{authorName(item.author)}</span><span className="text-muted-foreground">{formatDate(item.created_at)}</span></div><p className="mt-3 whitespace-pre-line text-sm leading-7 text-foreground/85">{item.content}</p><ReportButton targetType="reply" targetId={item.id} /></div></article>)}</div>
+      <div className="mt-8">{data.thread.is_locked ? <div className="panel p-6 text-center text-sm text-muted-foreground"><Lock className="mx-auto mb-2 text-primary" />This discussion is locked by the moderation team.</div> : user ? <div className="panel p-5"><label htmlFor="reply" className="form-label">Your reply</label><textarea id="reply" className="form-field min-h-32" maxLength={5000} placeholder="Add something useful to the adventure…" value={reply} onChange={(event) => setReply(event.target.value)} /><Button className="mt-3" disabled={busy || !reply.trim()} onClick={() => void submit()}><Send />{busy ? "Posting…" : "Post reply"}</Button></div> : <div className="panel p-6 text-center"><p className="text-sm text-muted-foreground">Join the fellowship to add your reply.</p><Button asChild className="mt-4"><Link to="/auth">Sign in to reply</Link></Button></div>}</div>
+    </section>
+  </div>;
+}

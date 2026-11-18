@@ -1,0 +1,12 @@
+# Streemo — build roadmap
+
+- [x] Dark navy, gold and crystal-teal visual system and responsive community home page
+- [x] Email/password, Google and Lovable sign-in, sign-up, password reset and session-aware navigation
+- [x] Public profiles with avatar URL, bio and stream link (direct uploads blocked by workspace policy)
+- [x] Four secured roles: user, streamer, moderator, admin; initial admin: polgarth@gmail.com
+- [x] Blog posts, comments and streamer publishing tools
+- [x] Forum categories, threads, replies, reporting and moderation tools
+- [x] Admin role/category management and role-specific dashboards
+- [x] Verify public flows, role permission unit tests, route guards, responsive visuals and metadata
+- [ ] Verify signed-in admin/streamer/moderator flows after polgarth@gmail.com registers and confirms the first account
+- [ ] Enable public avatar uploads if the workspace public-bucket policy is changed
