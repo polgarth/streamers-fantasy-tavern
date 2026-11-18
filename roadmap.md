@@ -1,5 +1,7 @@
 # Streemo — build roadmap
 
+- [x] Align crystal with the floating island, remove hero Blog/Forum buttons, and replace hamburger with right-aligned sign-in/register
+
 - [x] Extend the hero crystal into the header; expose login, registration, blog, forum and a large Live jump on desktop/mobile
 
 - [x] Match the original mockup's compact header, panoramic kingdom, and blog/forum composition; verify desktop and mobile
