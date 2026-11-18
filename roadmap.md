@@ -1,5 +1,7 @@
 # Streemo — build roadmap
 
+- [x] Extend the hero crystal into the header; expose login, registration, blog, forum and a large Live jump on desktop/mobile
+
 - [x] Match the original mockup's compact header, panoramic kingdom, and blog/forum composition; verify desktop and mobile
 
 - [x] Dark navy, gold and crystal-teal visual system and responsive community home page

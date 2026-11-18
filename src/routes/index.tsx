@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Flame, Gem, MessageSquare, PlayCircle, Radio, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Flame, Gem, MessageSquare, MessagesSquare, PlayCircle, Radio, Users } from "lucide-react";
 import heroImage from "@/assets/streemo-kingdom.jpg";
 import { homeQuery } from "@/lib/community.functions";
 import { seo } from "@/lib/seo";
@@ -21,11 +21,11 @@ function Index() {
       <img src={heroImage} alt="A crystal floating above a mountain kingdom, with a castle, waterfalls and a cloaked adventurer" width={1920} height={768} className="absolute inset-0 -z-20 size-full object-cover object-center" fetchPriority="high" />
       <div className="kingdom-shade absolute inset-0 -z-10" />
       <div className="section-shell py-12 sm:py-14">
-        <div className="max-w-lg">
+        <div className="max-w-xl">
           <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary"><Gem className="size-3.5 text-crystal" />Stream · Play · Belong</p>
-          <h1 className="font-editorial text-4xl font-bold leading-[1.08] text-foreground sm:text-5xl">Where Fantasy<br />Streamers Gather</h1>
+          <h1 className="font-editorial text-4xl font-bold leading-[1.08] text-foreground md:text-5xl">Where Fantasy<br />Streamers Gather</h1>
           <p className="mt-5 max-w-sm font-editorial text-lg leading-6 text-foreground/90">Blogs, forums and live streams for Final Fantasy, Zelda &amp; beyond.</p>
-          <div className="mt-7 flex flex-wrap gap-3"><Button asChild size="lg" className="guild-button h-11 px-5 font-editorial text-base font-bold"><Link to="/auth" search={{ mode: "signup" }}><Users />Join the Guild</Link></Button><Button asChild variant="outline" size="lg" className="h-11 border-primary/70 bg-background/65 px-5 font-editorial text-base text-foreground hover:bg-background/90"><a href="#streams"><PlayCircle />Watch Live</a></Button></div>
+          <div className="mt-7 grid max-w-sm grid-cols-2 gap-3"><Button asChild variant="outline" size="lg" className="h-11 border-primary/60 bg-background/70 font-editorial text-base"><Link to="/blog"><BookOpen />Blog</Link></Button><Button asChild variant="outline" size="lg" className="h-11 border-primary/60 bg-background/70 font-editorial text-base"><Link to="/forum"><MessagesSquare />Forum</Link></Button><Button asChild size="lg" className="guild-button col-span-2 h-14 font-editorial text-xl font-bold"><Link to="/" hash="streams"><Radio className="size-5" />LIVE<ArrowRight className="size-5" /></Link></Button></div>
         </div>
       </div>
       <p className="absolute bottom-5 right-8 hidden text-right text-[0.6rem] font-semibold uppercase leading-4 tracking-[0.12em] text-foreground lg:block">Different worlds<br />Same community</p>
