@@ -11,17 +11,17 @@ export const profileSchema = z.object({
   displayName: z.string().trim().min(2).max(50),
   bio: z.string().trim().max(500),
   avatarUrl: z.union([z.string().url().max(1000), z.literal(""), z.null()]).optional(),
-  streamUrl: z.union([z.string().url().max(1000), z.literal(""), z.null()]).optional(),
-  isLive: z.boolean(),
-}).superRefine((profile, context) => {
-  if (profile.isLive && !profile.streamUrl) {
-    context.addIssue({
-      code: "custom",
-      path: ["streamUrl"],
-      message: "Add your stream URL before going live",
-    });
-  }
 });
+
+export const maxStreamLinks = 8;
+
+export const streamLinksInput = z.object({
+  urls: z.array(z.string().trim().url("Enter a full link starting with https://").max(1000).regex(/^https?:\/\//i, "Enter a full link starting with https://"))
+    .max(maxStreamLinks, `Add up to ${maxStreamLinks} channels`)
+    .refine((urls) => new Set(urls.map((url) => url.toLowerCase())).size === urls.length, "Each channel can only be added once"),
+});
+
+export const liveStatusInput = z.object({ linkId: z.string().uuid().nullable() });
 
 export const postInput = z.object({
   title: z.string().trim().min(5).max(120),
@@ -30,6 +30,11 @@ export const postInput = z.object({
   categoryId: z.string().uuid(),
   coverImageUrl: z.union([z.string().url().max(1000), z.literal(""), z.null()]).optional(),
   status: z.enum(["draft", "published"]),
+  publishAt: z.string().datetime({ offset: true }).nullable().optional(),
+});
+
+export const bannedWordInput = z.object({
+  word: z.string().trim().toLowerCase().min(2).max(60).regex(/^[\p{L}\p{N}' -]+$/u, "Use letters, numbers, spaces or apostrophes"),
 });
 
 export const threadInput = z.object({

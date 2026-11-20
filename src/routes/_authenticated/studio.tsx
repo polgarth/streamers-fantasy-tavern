@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { EyeOff, FileText, PenLine, Pencil, Radio, X } from "lucide-react";
+import { CalendarClock, EyeOff, FileText, PenLine, Pencil, Radio, X } from "lucide-react";
 import { toast } from "sonner";
 import { createBlogPost, studioQuery, updateBlogPost } from "@/lib/community.functions";
 import { seo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
-import { errorMessage, formatDate } from "@/lib/format";
+import { errorMessage, formatDate, formatDateTime, toDateTimeLocal } from "@/lib/format";
 import type { Post } from "@/lib/community-types";
 
 export const Route = createFileRoute("/_authenticated/studio")({
@@ -26,6 +26,7 @@ function StudioPage() {
   const [content, setContent] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [publishAt, setPublishAt] = useState("");
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -33,6 +34,11 @@ function StudioPage() {
   if (!allowed) return <AccessPanel title="Creator studio is for streamers" text="An administrator can upgrade your account to streamer. You'll then be able to publish stories and appear in the live directory." />;
   if (isLoading || !data) return <div className="section-shell py-20 text-center text-muted-foreground">Opening your studio…</div>;
   const studioData = data;
+  const now = Date.now();
+  const isScheduled = (post: Post) => post.status === "published" && !!post.published_at && new Date(post.published_at).getTime() > now;
+  const scheduled = data.posts.filter(isScheduled).sort((a, b) => new Date(a.published_at!).getTime() - new Date(b.published_at!).getTime());
+  const otherPosts = data.posts.filter((post) => !isScheduled(post));
+  const publishLater = !!publishAt && new Date(publishAt).getTime() > now;
 
   function resetForm() {
     setEditingPostId(null);
@@ -42,6 +48,7 @@ function StudioPage() {
     setContent("");
     setCoverImageUrl("");
     setCategoryId("");
+    setPublishAt("");
   }
 
   function editPost(post: Post) {
@@ -52,6 +59,7 @@ function StudioPage() {
     setContent(post.content);
     setCoverImageUrl(post.cover_image_url ?? "");
     setCategoryId(post.category_id ?? "");
+    setPublishAt(post.published_at ? toDateTimeLocal(post.published_at) : "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -60,17 +68,19 @@ function StudioPage() {
     try {
       const selectedCategory = categoryId || studioData.categories[0]?.id;
       if (!selectedCategory) throw new Error("Ask an administrator to create a blog category first");
-      const input = { title, excerpt, content, categoryId: selectedCategory, coverImageUrl, status };
+      const input = { title, excerpt, content, categoryId: selectedCategory, coverImageUrl, status, publishAt: publishAt ? new Date(publishAt).toISOString() : null };
       const post = editingPostId
         ? await updateBlogPost({ data: { ...input, id: editingPostId } })
         : await createBlogPost({ data: input });
       const hidden = post.status === "hidden";
+      const later = status === "published" && !!post.published_at && new Date(post.published_at).getTime() > Date.now();
       if (hidden) toast.warning("Changes saved, but the story stays hidden by a moderator");
+      else if (later) toast.success(`Scheduled for ${formatDateTime(post.published_at!)}`);
       else toast.success(status === "published" ? "Story published" : "Draft saved");
       resetForm();
       await queryClient.invalidateQueries({ queryKey: ["studio"] });
       await router.invalidate();
-      if (status === "published" && !hidden) await router.navigate({ to: "/blog/$slug", params: { slug: post.slug } });
+      if (status === "published" && !hidden && !later) await router.navigate({ to: "/blog/$slug", params: { slug: post.slug } });
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -112,25 +122,40 @@ function StudioPage() {
         <label className="form-label mt-5 block">Your story
           <textarea className="form-field min-h-80" minLength={30} maxLength={30000} value={content} onChange={(event) => setContent(event.target.value)} placeholder="Begin at the moment everything changed…" required />
         </label>
+        <label className="form-label mt-5 block">Publish date &amp; time (optional)
+          <input type="datetime-local" className="form-field sm:max-w-xs" value={publishAt} onChange={(event) => setPublishAt(event.target.value)} />
+          <span className="mt-1 block text-xs normal-case tracking-normal text-muted-foreground">{publishLater ? "The story goes live automatically at this time (your local time)." : "Leave empty to publish right away, or pick a future time to schedule it."}</span>
+        </label>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button type="button" variant="outline" disabled={busy || !title || !data.categories.length} onClick={() => void submit("draft")}>{busy ? "Saving…" : "Save draft"}</Button>
-          <Button type="button" disabled={busy || !title || !data.categories.length} onClick={() => void submit("published")}><PenLine />{busy ? "Saving…" : editingPostId ? "Save & publish" : "Publish story"}</Button>
+          <Button type="button" disabled={busy || !title || !data.categories.length} onClick={() => void submit("published")}>{publishLater ? <CalendarClock /> : <PenLine />}{busy ? "Saving…" : publishLater ? "Schedule story" : editingPostId ? "Save & publish" : "Publish story"}</Button>
+          {publishAt && <Button type="button" variant="ghost" onClick={() => setPublishAt("")}>Clear date</Button>}
         </div>
       </form>
 
-      <aside>
+      <aside className="grid h-fit gap-6">
+        {scheduled.length > 0 && <div className="panel p-6">
+          <div className="flex items-center gap-2"><CalendarClock className="size-4 text-crystal" /><h2 className="font-display text-lg font-semibold">Publishing schedule</h2></div>
+          <ol className="mt-4">
+            {scheduled.map((post) => <li key={post.id} className="border-b py-4 last:border-0">
+              <span className="text-[0.65rem] font-bold uppercase tracking-wider text-crystal">{formatDateTime(post.published_at!)}</span>
+              <p className="mt-1 text-sm font-semibold">{post.title}</p>
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => editPost(post)}><Pencil />Edit</Button>
+            </li>)}
+          </ol>
+        </div>}
         <div className="panel p-6">
           <div className="flex items-center gap-2"><FileText className="size-4 text-primary" /><h2 className="font-display text-lg font-semibold">Your stories</h2></div>
           <div className="mt-4">
-            {data.posts.length ? data.posts.map((post) => <div key={post.id} className="border-b py-4 last:border-0">
+            {otherPosts.length ? otherPosts.map((post) => <div key={post.id} className="border-b py-4 last:border-0">
               <span className={`text-[0.65rem] font-bold uppercase tracking-wider ${post.status === "published" ? "text-success" : post.status === "hidden" ? "text-destructive" : "text-primary"}`}>{post.status === "hidden" ? "hidden by moderator" : post.status}</span>
               <p className="mt-1 text-sm font-semibold">{post.title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{formatDate(post.created_at)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{formatDate(post.published_at ?? post.created_at)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Button type="button" variant="outline" size="sm" onClick={() => editPost(post)}><Pencil />Edit</Button>
                 {post.status === "published" && <Link to="/blog/$slug" params={{ slug: post.slug }} className="text-xs font-bold text-primary">Read story</Link>}
               </div>
-            </div>) : <p className="py-4 text-sm text-muted-foreground">Your published stories and drafts will appear here.</p>}
+            </div>) : <p className="py-4 text-sm text-muted-foreground">{scheduled.length ? "Your other stories and drafts will appear here." : "Your published stories and drafts will appear here."}</p>}
           </div>
         </div>
       </aside>

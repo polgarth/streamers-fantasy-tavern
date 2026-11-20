@@ -19,3 +19,8 @@
 - [x] Add category editing and require a stream URL before Live status
 - [x] Verify signed-in user, streamer, moderator and admin flows with a temporary account
 - [ ] Enable public avatar uploads if the workspace public-bucket policy is changed
+- [x] Schedule blog posts for a chosen date and time, with a publishing schedule in the creator studio
+- [x] Several streaming channels per profile and a Go live button that opens the chosen platform
+- [x] Live page listing creators who are live, with stream previews where the platform provides one
+- [x] Banned-word dictionary managed by moderators; public pages mask matches with asterisks
+- [ ] Apply migrations 0001 and 0002 to the Supabase database

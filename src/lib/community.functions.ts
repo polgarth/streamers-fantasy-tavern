@@ -4,9 +4,11 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { messageInput, postInput, profileSchema, threadInput } from "@/lib/validation";
+import { bannedWordInput, liveStatusInput, messageInput, postInput, profileSchema, streamLinksInput, threadInput } from "@/lib/validation";
 import { slugify } from "@/lib/format";
-import type { Account, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
+import { createCensor, type Censor } from "@/lib/censor";
+import { detectPlatform } from "@/lib/streaming";
+import type { Account, Author, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
 import type { AppRole } from "@/lib/permissions";
 
 function publicClient(url: string, key: string) {
@@ -36,93 +38,146 @@ function required<T>(value: T | null, message = "The requested content was not f
   return value;
 }
 
-const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,created_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug)";
+const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug)";
 const threadFields = "id,category_id,author_id,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug),replies(count)";
+const profileFields = "id,username,display_name,bio,avatar_url,stream_url,is_live,created_at";
+const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
+const messageFields = "id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url)";
+
+let censorCache: { censor: Censor; expires: number } | null = null;
+
+async function loadCensor(db: ReturnType<typeof client>) {
+  if (censorCache && censorCache.expires > Date.now()) return censorCache.censor;
+  const { data, error } = await db.from("banned_words").select("word");
+  fail(error);
+  const censor = createCensor((data ?? []).map((row) => row.word));
+  censorCache = { censor, expires: Date.now() + 60_000 };
+  return censor;
+}
+
+function cleanAuthor<T extends { author?: Author }>(censor: Censor, item: T): T {
+  return item.author ? { ...item, author: { ...item.author, display_name: censor(item.author.display_name) } } : item;
+}
+const cleanPost = (censor: Censor) => (post: Post): Post => cleanAuthor(censor, { ...post, title: censor(post.title), excerpt: censor(post.excerpt), content: censor(post.content) });
+const cleanThread = (censor: Censor) => (thread: Thread): Thread => cleanAuthor(censor, { ...thread, title: censor(thread.title), body: censor(thread.body) });
+const cleanMessage = (censor: Censor) => <T extends Comment | Reply>(message: T): T => cleanAuthor(censor, { ...message, content: censor(message.content) });
+const cleanProfile = (censor: Censor) => (profile: Profile): Profile => ({ ...profile, display_name: censor(profile.display_name), bio: censor(profile.bio) });
+
+function sortLinks(profile: Profile): Profile {
+  return profile.stream_links ? { ...profile, stream_links: [...profile.stream_links].sort((a, b) => a.position - b.position) } : profile;
+}
 
 export const getCommunityHome = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
-  const [posts, threads, categories, live] = await Promise.all([
-    db.from("posts").select(postFields).eq("status", "published").order("created_at", { ascending: false }).limit(3),
+  const now = new Date().toISOString();
+  const [posts, threads, categories, live, censor] = await Promise.all([
+    db.from("posts").select(postFields).eq("status", "published").lte("published_at", now).order("published_at", { ascending: false }).limit(3),
     db.from("threads").select(threadFields).eq("status", "visible").order("is_pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(4),
     db.from("categories").select("*").order("position"),
-    db.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").eq("is_live", true).limit(4),
+    db.from("profiles").select(profileFields).eq("is_live", true).limit(4),
+    loadCensor(db),
   ]);
   fail(posts.error); fail(threads.error); fail(categories.error); fail(live.error);
   return {
-    posts: (posts.data ?? []) as unknown as Post[],
-    threads: (threads.data ?? []) as unknown as Thread[],
+    posts: ((posts.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
+    threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)),
     categories: (categories.data ?? []) as Category[],
-    live: (live.data ?? []) as Profile[],
+    live: ((live.data ?? []) as Profile[]).map(cleanProfile(censor)),
   };
+});
+
+export const getLiveStreams = createServerFn({ method: "GET" }).handler(async () => {
+  const db = client();
+  const [{ data, error }, censor] = await Promise.all([
+    db.from("profiles").select(profileWithLinksFields).eq("is_live", true).order("updated_at", { ascending: false }),
+    loadCensor(db),
+  ]);
+  fail(error);
+  return { live: ((data ?? []) as unknown as Profile[]).map(sortLinks).map(cleanProfile(censor)) };
 });
 
 export const getBlogPosts = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
-  const [{ data, error }, categories] = await Promise.all([
-    db.from("posts").select(postFields).eq("status", "published").order("created_at", { ascending: false }),
+  const [{ data, error }, categories, censor] = await Promise.all([
+    db.from("posts").select(postFields).eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }),
     db.from("categories").select("*").eq("kind", "blog").order("position"),
+    loadCensor(db),
   ]);
   fail(error); fail(categories.error);
-  return { posts: (data ?? []) as unknown as Post[], categories: (categories.data ?? []) as Category[] };
+  return { posts: ((data ?? []) as unknown as Post[]).map(cleanPost(censor)), categories: (categories.data ?? []) as Category[] };
 });
 
 export const getPost = createServerFn({ method: "GET" })
   .inputValidator(z.object({ slug: z.string().min(1).max(100) }))
   .handler(async ({ data: input }) => {
     const db = client();
-    const { data, error } = await db.from("posts").select(postFields).eq("slug", input.slug).eq("status", "published").single();
+    const [{ data, error }, censor] = await Promise.all([
+      db.from("posts").select(postFields).eq("slug", input.slug).eq("status", "published").lte("published_at", new Date().toISOString()).single(),
+      loadCensor(db),
+    ]);
     fail(error);
     const post = required(data);
-    const comments = await db.from("comments").select("id,post_id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url)").eq("post_id", post.id).eq("status", "visible").order("created_at");
+    const comments = await db.from("comments").select(`post_id,${messageFields}`).eq("post_id", post.id).eq("status", "visible").order("created_at");
     fail(comments.error);
-    return { post: post as unknown as Post, comments: (comments.data ?? []) as unknown as Comment[] };
+    return { post: cleanPost(censor)(post as unknown as Post), comments: ((comments.data ?? []) as unknown as Comment[]).map(cleanMessage(censor)) };
   });
 
 export const getForum = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
-  const [threads, categories] = await Promise.all([
+  const [threads, categories, censor] = await Promise.all([
     db.from("threads").select(threadFields).eq("status", "visible").order("is_pinned", { ascending: false }).order("updated_at", { ascending: false }),
     db.from("categories").select("*").eq("kind", "forum").order("position"),
+    loadCensor(db),
   ]);
   fail(threads.error); fail(categories.error);
-  return { threads: (threads.data ?? []) as unknown as Thread[], categories: (categories.data ?? []) as Category[] };
+  return { threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)), categories: (categories.data ?? []) as Category[] };
 });
 
 export const getThread = createServerFn({ method: "GET" })
   .inputValidator(z.object({ slug: z.string().min(1).max(120) }))
   .handler(async ({ data: input }) => {
     const db = client();
-    const { data, error } = await db.from("threads").select(threadFields).eq("slug", input.slug).eq("status", "visible").single();
+    const [{ data, error }, censor] = await Promise.all([
+      db.from("threads").select(threadFields).eq("slug", input.slug).eq("status", "visible").single(),
+      loadCensor(db),
+    ]);
     fail(error);
     const thread = required(data);
-    const replies = await db.from("replies").select("id,thread_id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url)").eq("thread_id", thread.id).eq("status", "visible").order("created_at");
+    const replies = await db.from("replies").select(`thread_id,${messageFields}`).eq("thread_id", thread.id).eq("status", "visible").order("created_at");
     fail(replies.error);
-    return { thread: thread as unknown as Thread, replies: (replies.data ?? []) as unknown as Reply[] };
+    return { thread: cleanThread(censor)(thread as unknown as Thread), replies: ((replies.data ?? []) as unknown as Reply[]).map(cleanMessage(censor)) };
   });
 
 export const getPublicProfile = createServerFn({ method: "GET" })
   .inputValidator(z.object({ username: z.string().min(3).max(30) }))
   .handler(async ({ data: input }) => {
     const db = client();
-    const { data, error } = await db.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").eq("username", input.username).single();
+    const [{ data, error }, censor] = await Promise.all([
+      db.from("profiles").select(profileWithLinksFields).eq("username", input.username).single(),
+      loadCensor(db),
+    ]);
     fail(error);
-    const profile = required(data);
+    const profile = required(data) as unknown as Profile;
     const [posts, threads] = await Promise.all([
-      db.from("posts").select(postFields).eq("author_id", profile.id).eq("status", "published").order("created_at", { ascending: false }),
+      db.from("posts").select(postFields).eq("author_id", profile.id).eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }),
       db.from("threads").select(threadFields).eq("author_id", profile.id).eq("status", "visible").order("updated_at", { ascending: false }),
     ]);
-    return { profile: profile as Profile, posts: (posts.data ?? []) as unknown as Post[], threads: (threads.data ?? []) as unknown as Thread[] };
+    return {
+      profile: cleanProfile(censor)(sortLinks(profile)),
+      posts: ((posts.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
+      threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)),
+    };
   });
 
 export const getMyAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<Account> => {
     const [{ data: profile, error }, roles] = await Promise.all([
-      context.supabase.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").eq("id", context.userId).single(),
+      context.supabase.from("profiles").select(profileWithLinksFields).eq("id", context.userId).single(),
       context.supabase.from("user_roles").select("role").eq("user_id", context.userId),
     ]);
     fail(error); fail(roles.error);
-    return { userId: context.userId, profile: required(profile) as Profile, roles: (roles.data ?? []).map((row) => row.role) };
+    return { userId: context.userId, profile: sortLinks(required(profile) as unknown as Profile), roles: (roles.data ?? []).map((row) => row.role) };
   });
 
 export const getStudioData = createServerFn({ method: "GET" })
@@ -200,12 +255,51 @@ export const updateMyProfile = createServerFn({ method: "POST" })
       display_name: data.displayName,
       bio: data.bio,
       avatar_url: data.avatarUrl || null,
-      stream_url: data.streamUrl || null,
-      is_live: data.isLive,
       updated_at: new Date().toISOString(),
-    }).eq("id", context.userId).select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").single();
+    }).eq("id", context.userId).select(profileFields).single();
     fail(error);
     return required(profile) as Profile;
+  });
+
+export const saveMyStreamLinks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(streamLinksInput)
+  .handler(async ({ data, context }) => {
+    const removed = await context.supabase.from("stream_links").delete().eq("profile_id", context.userId);
+    fail(removed.error);
+    if (data.urls.length) {
+      const { error } = await context.supabase.from("stream_links").insert(data.urls.map((url, position) => ({ profile_id: context.userId, platform: detectPlatform(url), url, position })));
+      fail(error);
+    }
+    const { data: profile, error: profileError } = await context.supabase.from("profiles").select("stream_url").eq("id", context.userId).single();
+    fail(profileError);
+    if (profile?.stream_url && !data.urls.includes(profile.stream_url)) {
+      const { error } = await context.supabase.from("profiles").update({ is_live: false, stream_url: null, updated_at: new Date().toISOString() }).eq("id", context.userId);
+      fail(error);
+    }
+    return { success: true };
+  });
+
+export const setMyLiveStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(liveStatusInput)
+  .handler(async ({ data, context }) => {
+    if (!data.linkId) {
+      const { error } = await context.supabase.from("profiles").update({ is_live: false, updated_at: new Date().toISOString() }).eq("id", context.userId);
+      fail(error);
+      return { live: false, url: null };
+    }
+    const [{ data: streamer }, { data: admin }] = await Promise.all([
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "streamer" }),
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    if (!streamer && !admin) throw new Error("Ask an administrator for the streamer role to go live");
+    const { data: link, error: linkError } = await context.supabase.from("stream_links").select("url").eq("id", data.linkId).eq("profile_id", context.userId).single();
+    fail(linkError);
+    const url = required(link, "Choose one of your own channels").url;
+    const { error } = await context.supabase.from("profiles").update({ is_live: true, stream_url: url, updated_at: new Date().toISOString() }).eq("id", context.userId);
+    fail(error);
+    return { live: true, url };
   });
 
 export const createBlogPost = createServerFn({ method: "POST" })
@@ -227,7 +321,8 @@ export const createBlogPost = createServerFn({ method: "POST" })
       content: data.content,
       cover_image_url: data.coverImageUrl || null,
       status: data.status,
-    }).select("id,slug,status").single();
+      published_at: data.publishAt ?? null,
+    }).select("id,slug,status,published_at").single();
     fail(error);
     return required(post);
   });
@@ -248,8 +343,9 @@ export const updateBlogPost = createServerFn({ method: "POST" })
       content: data.content,
       cover_image_url: data.coverImageUrl || null,
       status: data.status,
+      published_at: data.publishAt ?? null,
       updated_at: new Date().toISOString(),
-    }).eq("id", data.id).eq("author_id", context.userId).select("id,slug,status").single();
+    }).eq("id", data.id).eq("author_id", context.userId).select("id,slug,status,published_at").single();
     fail(error);
     return required(post);
   });
@@ -437,6 +533,43 @@ export const removeCategory = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+export const getBannedWords = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_moderator", { _user_id: context.userId });
+    if (!allowed) throw new Error("Moderator access required");
+    const { data, error } = await context.supabase.from("banned_words").select("id,word").order("word");
+    fail(error);
+    return data ?? [];
+  });
+
+export const addBannedWord = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(bannedWordInput)
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_moderator", { _user_id: context.userId });
+    if (!allowed) throw new Error("Moderator access required");
+    const { error } = await context.supabase.from("banned_words").insert({ word: data.word, created_by: context.userId });
+    if (error?.code === "23505") throw new Error(`"${data.word}" is already on the list`);
+    fail(error);
+    censorCache = null;
+    return { success: true };
+  });
+
+export const removeBannedWord = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("is_moderator", { _user_id: context.userId });
+    if (!allowed) throw new Error("Moderator access required");
+    const { error } = await context.supabase.from("banned_words").delete().eq("id", data.id);
+    fail(error);
+    censorCache = null;
+    return { success: true };
+  });
+
+export const liveQuery = () => queryOptions({ queryKey: ["live"], queryFn: () => getLiveStreams() });
+export const bannedWordsQuery = () => queryOptions({ queryKey: ["banned-words"], queryFn: () => getBannedWords() });
 export const homeQuery = () => queryOptions({ queryKey: ["community-home"], queryFn: () => getCommunityHome() });
 export const blogQuery = () => queryOptions({ queryKey: ["blog"], queryFn: () => getBlogPosts() });
 export const postQuery = (slug: string) => queryOptions({ queryKey: ["post", slug], queryFn: () => getPost({ data: { slug } }) });

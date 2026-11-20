@@ -15,6 +15,13 @@
       "when": 1795203569493,
       "tag": "0001_protect_moderation_status",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795204327703,
+      "tag": "0002_scheduling_stream_links_banned_words",
+      "breakpoints": true
     }
   ]
 }
