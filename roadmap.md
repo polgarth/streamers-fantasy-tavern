@@ -24,3 +24,6 @@
 - [x] Live page listing creators who are live, with stream previews where the platform provides one
 - [x] Banned-word dictionary managed by moderators; public pages mask matches with asterisks
 - [ ] Apply migrations 0001 and 0002 to the Supabase database
+- [x] SEO: Final Fantasy and Zelda game hubs, structured data, sitemap, robots.txt, noindex for private pages
+- [x] SEO checklist and search preview in the creator studio
+- [ ] Set VITE_SITE_URL to the public domain and submit /sitemap.xml in Google Search Console

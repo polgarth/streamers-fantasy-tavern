@@ -4,14 +4,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, EyeOff, FileText, PenLine, Pencil, Radio, X } from "lucide-react";
 import { toast } from "sonner";
 import { createBlogPost, studioQuery, updateBlogPost } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
+import { SeoChecklist } from "@/components/community/SeoChecklist";
 import { errorMessage, formatDate, formatDateTime, toDateTimeLocal } from "@/lib/format";
 import type { Post } from "@/lib/community-types";
 
 export const Route = createFileRoute("/_authenticated/studio")({
-  head: () => seo("Creator Studio", "Publish fantasy stories and manage your streamer presence on Streemo."),
+  head: () => privateSeo("Creator Studio", "Publish fantasy stories and manage your streamer presence on Streemo."),
   component: StudioPage,
 });
 
@@ -134,6 +135,7 @@ function StudioPage() {
       </form>
 
       <aside className="grid h-fit gap-6">
+        <SeoChecklist title={title} excerpt={excerpt} content={content} coverImageUrl={coverImageUrl} categorySlug={data.categories.find((item) => item.id === (categoryId || data.categories[0]?.id))?.slug} />
         {scheduled.length > 0 && <div className="panel p-6">
           <div className="flex items-center gap-2"><CalendarClock className="size-4 text-crystal" /><h2 className="font-display text-lg font-semibold">Publishing schedule</h2></div>
           <ol className="mt-4">

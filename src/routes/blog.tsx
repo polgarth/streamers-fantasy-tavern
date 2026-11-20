@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { PenLine } from "lucide-react";
 import { blogQuery } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { absoluteUrl, breadcrumbs, organizationJsonLd, seo } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { PageIntro } from "@/components/community/PageIntro";
 import { useAuth } from "@/components/auth-provider";
@@ -11,7 +11,10 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/blog")({
   loader: ({ context }) => context.queryClient.ensureQueryData(blogQuery()),
-  head: () => seo("Fantasy Stories & Guides", "Read original Final Fantasy, Zelda and fantasy gaming stories, guides and streamer perspectives on Streemo."),
+  head: () => seo("Final Fantasy & Zelda Blog: Guides, Lore and Stories", "Final Fantasy and Zelda guides, lore deep dives and stories written by the streamers who play them. New posts every week.", {
+    path: "/blog",
+    jsonLd: [{ "@type": "Blog", name: "The Streemo chronicle", url: absoluteUrl("/blog"), publisher: organizationJsonLd }, breadcrumbs([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog" }])],
+  }),
   component: BlogPage,
 });
 

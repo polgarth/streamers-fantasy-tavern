@@ -6,7 +6,7 @@ import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { signUpSchema } from "@/lib/validation";
 import { errorMessage } from "@/lib/format";
 import { useAuth } from "@/components/auth-provider";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ mode: z.enum(["signin", "signup"]).optional(), redirect: z.string().optional() }),
-  head: () => seo("Sign In or Join the Fellowship", "Sign in to Streemo or create an account to join fantasy discussions, comment on stories and share your stream."),
+  head: () => privateSeo("Sign In or Join the Fellowship", "Sign in to Streemo or create an account to join fantasy discussions, comment on stories and share your stream."),
   component: AuthPage,
 });
 

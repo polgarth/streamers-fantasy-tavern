@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink, Plus, Radio, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
@@ -15,7 +15,7 @@ import { detectPlatform, platformLabels } from "@/lib/streaming";
 import { maxStreamLinks } from "@/lib/validation";
 
 export const Route = createFileRoute("/_authenticated/profile")({
-  head: () => seo("My Profile", "Manage your Streemo identity, bio and streaming channels."),
+  head: () => privateSeo("My Profile", "Manage your Streemo identity, bio and streaming channels."),
   component: ProfilePage,
 });
 

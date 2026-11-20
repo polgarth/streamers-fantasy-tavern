@@ -4,14 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Check, Eye, EyeOff, ExternalLink, Gavel, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { addBannedWord, bannedWordsQuery, editModeratedContent, issueUserSanction, moderateContent, moderationQuery, removeBannedWord, resolveContentReport } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { authorName } from "@/lib/community-types";
 import { errorMessage, formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/moderation")({
-  head: () => seo("Moderation Center", "Review reports, moderate content and uphold the Streemo community code."),
+  head: () => privateSeo("Moderation Center", "Review reports, moderate content and uphold the Streemo community code."),
   component: ModerationPage,
 });
 
