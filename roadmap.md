@@ -17,5 +17,5 @@
 - [x] Add story and draft editing to the creator studio
 - [x] Show reported content with inline correction and restore tools in moderation
 - [x] Add category editing and require a stream URL before Live status
-- [ ] Verify signed-in admin/streamer/moderator flows after polgarth@gmail.com registers and confirms the first account
+- [x] Verify signed-in user, streamer, moderator and admin flows with a temporary account
 - [ ] Enable public avatar uploads if the workspace public-bucket policy is changed

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/moderation")({
 function ModerationPage() {
   const { role, user } = useAuth();
   const allowed = role === "moderator" || role === "admin";
-  const { data, isLoading } = useQuery({ ...moderationQuery(), enabled: allowed });
+  const { data, isLoading, error, refetch } = useQuery({ ...moderationQuery(), enabled: allowed });
   const [userId, setUserId] = useState("");
   const [kind, setKind] = useState<"warning" | "temporary_ban">("warning");
   const [days, setDays] = useState(1);
@@ -30,6 +30,7 @@ function ModerationPage() {
   const router = useRouter();
 
   if (!allowed) return <div className="section-shell py-20"><div className="panel mx-auto max-w-lg p-8 text-center"><Shield className="mx-auto size-8 text-primary" /><h1 className="display-title mt-5 text-3xl">Moderator access required</h1><p className="mt-4 text-sm text-muted-foreground">This chamber is reserved for the keepers of the community code.</p><Button asChild className="mt-6"><Link to="/profile">Back to my profile</Link></Button></div></div>;
+  if (error) return <div className="section-shell py-20"><div className="panel mx-auto max-w-lg p-8 text-center"><Shield className="mx-auto size-8 text-primary" /><h1 className="display-title mt-5 text-3xl">The moderation ledger didn't open</h1><p className="mt-4 text-sm text-muted-foreground">{errorMessage(error)}</p><Button className="mt-6" onClick={() => void refetch()}>Try again</Button></div></div>;
   if (isLoading || !data) return <div className="section-shell py-20 text-center text-muted-foreground">Opening the moderation ledger…</div>;
 
   async function action(work: () => Promise<unknown>, message: string) {

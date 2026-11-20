@@ -143,7 +143,7 @@ export const getModerationData = createServerFn({ method: "GET" })
     fail(permissionError);
     if (!allowed) throw new Error("Moderator access required");
     const [reports, sanctions, profiles] = await Promise.all([
-      context.supabase.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at,reporter:profiles(display_name,username,avatar_url)").order("created_at", { ascending: false }),
+      context.supabase.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at,reporter:profiles!reports_reporter_id_fkey(display_name,username,avatar_url)").order("created_at", { ascending: false }),
       context.supabase.from("user_sanctions").select("id,user_id,kind,reason,expires_at,created_at").order("created_at", { ascending: false }),
       context.supabase.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").order("display_name"),
     ]);
