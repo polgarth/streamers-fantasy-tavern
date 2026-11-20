@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, PenLine, Pencil, Radio, X } from "lucide-react";
+import { EyeOff, FileText, PenLine, Pencil, Radio, X } from "lucide-react";
 import { toast } from "sonner";
 import { createBlogPost, studioQuery, updateBlogPost } from "@/lib/community.functions";
 import { seo } from "@/lib/seo";
@@ -20,6 +20,7 @@ function StudioPage() {
   const allowed = role === "streamer" || role === "admin";
   const { data, isLoading } = useQuery({ ...studioQuery(), enabled: allowed });
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editingHidden, setEditingHidden] = useState(false);
   const [title, setTitle] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [content, setContent] = useState("");
@@ -35,6 +36,7 @@ function StudioPage() {
 
   function resetForm() {
     setEditingPostId(null);
+    setEditingHidden(false);
     setTitle("");
     setExcerpt("");
     setContent("");
@@ -44,6 +46,7 @@ function StudioPage() {
 
   function editPost(post: Post) {
     setEditingPostId(post.id);
+    setEditingHidden(post.status === "hidden");
     setTitle(post.title);
     setExcerpt(post.excerpt);
     setContent(post.content);
@@ -61,11 +64,13 @@ function StudioPage() {
       const post = editingPostId
         ? await updateBlogPost({ data: { ...input, id: editingPostId } })
         : await createBlogPost({ data: input });
-      toast.success(status === "published" ? "Story published" : "Draft saved");
+      const hidden = post.status === "hidden";
+      if (hidden) toast.warning("Changes saved, but the story stays hidden by a moderator");
+      else toast.success(status === "published" ? "Story published" : "Draft saved");
       resetForm();
       await queryClient.invalidateQueries({ queryKey: ["studio"] });
       await router.invalidate();
-      if (status === "published") await router.navigate({ to: "/blog/$slug", params: { slug: post.slug } });
+      if (status === "published" && !hidden) await router.navigate({ to: "/blog/$slug", params: { slug: post.slug } });
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -88,6 +93,7 @@ function StudioPage() {
 
     <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_22rem]">
       <form className="panel p-6 sm:p-8" onSubmit={(event) => event.preventDefault()}>
+        {editingHidden && <HiddenNotice className="mb-6" />}
         <label className="form-label">Category
           <select className="form-field" value={categoryId || data.categories[0]?.id || ""} onChange={(event) => setCategoryId(event.target.value)} required>
             {!data.categories.length && <option value="">No blog categories available</option>}
@@ -117,7 +123,7 @@ function StudioPage() {
           <div className="flex items-center gap-2"><FileText className="size-4 text-primary" /><h2 className="font-display text-lg font-semibold">Your stories</h2></div>
           <div className="mt-4">
             {data.posts.length ? data.posts.map((post) => <div key={post.id} className="border-b py-4 last:border-0">
-              <span className={`text-[0.65rem] font-bold uppercase tracking-wider ${post.status === "published" ? "text-success" : "text-primary"}`}>{post.status}</span>
+              <span className={`text-[0.65rem] font-bold uppercase tracking-wider ${post.status === "published" ? "text-success" : post.status === "hidden" ? "text-destructive" : "text-primary"}`}>{post.status === "hidden" ? "hidden by moderator" : post.status}</span>
               <p className="mt-1 text-sm font-semibold">{post.title}</p>
               <p className="mt-1 text-xs text-muted-foreground">{formatDate(post.created_at)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -129,6 +135,13 @@ function StudioPage() {
         </div>
       </aside>
     </div>
+  </div>;
+}
+
+function HiddenNotice({ className = "" }: { className?: string }) {
+  return <div role="status" className={`flex gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm ${className}`}>
+    <EyeOff className="mt-0.5 size-4 shrink-0 text-destructive" />
+    <p><span className="font-semibold">A moderator has hidden this story.</span> You can still edit it, but readers won't see it until a moderator restores it.</p>
   </div>;
 }
 
