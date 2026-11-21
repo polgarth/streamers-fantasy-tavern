@@ -2,10 +2,8 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { ArrowRight, Gem, KeyRound, Mail } from "lucide-react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { privateSeo } from "@/lib/seo";
 import { signUpSchema } from "@/lib/validation";
 import { errorMessage } from "@/lib/format";
@@ -57,17 +55,17 @@ function AuthPage() {
     } catch (error) { toast.error(errorMessage(error)); } finally { setBusy(false); }
   }
 
-  async function social(provider: "google" | "lovable") {
+  async function signInWithGoogle() {
     setBusy(true);
     try {
       sessionStorage.setItem("streemo:post-auth", destination);
-      const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: `${window.location.origin}/auth/callback` });
-      if (result.error) throw result.error;
-      if (!result.redirected) {
-        sessionStorage.removeItem("streemo:post-auth");
-        await navigate({ to: destination });
-      }
-    } catch (error) { toast.error(errorMessage(error)); setBusy(false); }
+      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
+      if (error) throw error;
+    } catch (error) {
+      sessionStorage.removeItem("streemo:post-auth");
+      toast.error(errorMessage(error));
+      setBusy(false);
+    }
   }
 
   if (user && profile) return <div className="section-shell py-16"><div className="panel mx-auto max-w-lg p-8 text-center"><Gem className="mx-auto size-8 text-primary" /><h1 className="display-title mt-5 text-3xl">Welcome back, {profile.display_name}</h1><p className="mt-3 text-sm text-muted-foreground">Your place in the fellowship is ready.</p><Button asChild className="mt-6"><Link to="/profile">Open my profile <ArrowRight /></Link></Button></div></div>;
@@ -77,7 +75,7 @@ function AuthPage() {
     <div className="panel mx-auto w-full max-w-md p-6 sm:p-8">
       {confirmed ? <div className="py-6 text-center"><Mail className="mx-auto size-9 text-primary" /><h2 className="display-title mt-5 text-2xl">Check your inbox</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">We sent a secure link to <strong className="text-foreground">{email}</strong>. Follow it to continue your adventure.</p><button type="button" className="mt-6 text-xs font-bold text-primary" onClick={() => { setConfirmed(false); setMode("signin"); }}>Back to sign in</button></div> : <>
         <div className="text-center"><Gem className="mx-auto size-7 text-primary" /><h2 className="display-title mt-4 text-2xl">{mode === "signup" ? "Join the fellowship" : mode === "forgot" ? "Recover your account" : "Welcome back"}</h2><p className="mt-2 text-sm text-muted-foreground">{mode === "signup" ? "Your next adventure starts with a name." : mode === "forgot" ? "We'll send you a secure reset link." : "The tavern kept your seat warm."}</p></div>
-        {mode !== "forgot" && <><div className="mt-7 grid gap-3"><Button type="button" variant="outline" className="h-11 w-full border-provider-border bg-provider text-provider-foreground hover:bg-provider/90" disabled={busy} onClick={() => void social("google")}><GoogleMark />Continue with Google</Button><Button type="button" variant="outline" className="h-11 w-full" disabled={busy} onClick={() => void social("lovable")}><LovableMark className="size-[18px]" />Continue with Lovable</Button></div><div className="my-6 flex items-center gap-3 text-[0.65rem] uppercase tracking-widest text-muted-foreground"><span className="h-px flex-1 bg-border" />or use email<span className="h-px flex-1 bg-border" /></div></>}
+        {mode !== "forgot" && <><div className="mt-7 grid gap-3"><Button type="button" variant="outline" className="h-11 w-full border-provider-border bg-provider text-provider-foreground hover:bg-provider/90" disabled={busy} onClick={() => void signInWithGoogle()}><GoogleMark />Continue with Google</Button></div><div className="my-6 flex items-center gap-3 text-[0.65rem] uppercase tracking-widest text-muted-foreground"><span className="h-px flex-1 bg-border" />or use email<span className="h-px flex-1 bg-border" /></div></>}
         <form onSubmit={(event) => { event.preventDefault(); void passwordAuth(); }}>
           {mode === "signup" && <label className="form-label block">Display name<input className="form-field" autoComplete="nickname" maxLength={50} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="e.g. CrystalRanger" required /></label>}
           <label className="form-label mt-4 block">Email address<input type="email" className="form-field" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required /></label>
