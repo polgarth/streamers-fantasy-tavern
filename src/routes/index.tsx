@@ -27,7 +27,7 @@ function Index() {
           <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary"><Gem className="size-3.5 text-crystal" />Stream · Play · Belong</p>
           <h1 className="font-editorial text-4xl font-bold leading-[1.08] text-foreground md:text-5xl">Where Fantasy<br />Streamers Gather</h1>
           <p className="mt-5 max-w-sm font-editorial text-lg leading-6 text-foreground/90">Blogs, forums and live streams for Final Fantasy, Zelda &amp; beyond.</p>
-          <Button asChild size="lg" className="guild-button mt-7 h-14 w-full max-w-sm font-editorial text-xl font-bold"><Link to="/" hash="streams"><Radio className="size-5" />LIVE<ArrowRight className="size-5" /></Link></Button>
+          <Button asChild size="lg" className="guild-button mt-7 h-14 w-full max-w-sm font-editorial text-xl font-bold"><Link to="/live"><Radio className="size-5" />LIVE<ArrowRight className="size-5" /></Link></Button>
         </div>
       </div>
       <p className="absolute bottom-5 right-8 hidden text-right text-[0.6rem] font-semibold uppercase leading-4 tracking-[0.12em] text-foreground lg:block">Different worlds<br />Same community</p>

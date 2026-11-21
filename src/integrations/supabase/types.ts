@@ -14,6 +14,35 @@ export type Database = {
   }
   public: {
     Tables: {
+      banned_words: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          word: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          word?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banned_words_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           created_at: string
@@ -98,6 +127,7 @@ export type Database = {
           created_at: string
           excerpt: string
           id: string
+          published_at: string | null
           slug: string
           status: string
           title: string
@@ -111,6 +141,7 @@ export type Database = {
           created_at?: string
           excerpt?: string
           id?: string
+          published_at?: string | null
           slug: string
           status?: string
           title: string
@@ -124,6 +155,7 @@ export type Database = {
           created_at?: string
           excerpt?: string
           id?: string
+          published_at?: string | null
           slug?: string
           status?: string
           title?: string
@@ -275,6 +307,41 @@ export type Database = {
           {
             foreignKeyName: "reports_resolved_by_fkey"
             columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stream_links: {
+        Row: {
+          created_at: string
+          id: string
+          platform: string
+          position: number
+          profile_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          platform: string
+          position?: number
+          profile_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          platform?: string
+          position?: number
+          profile_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stream_links_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

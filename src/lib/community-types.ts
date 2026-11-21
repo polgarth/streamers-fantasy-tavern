@@ -1,4 +1,12 @@
 import type { AppRole } from "@/lib/permissions";
+import type { StreamPlatform } from "@/lib/streaming";
+
+export type StreamLink = {
+  id: string;
+  platform: StreamPlatform;
+  url: string;
+  position: number;
+};
 
 export type Profile = {
   id: string;
@@ -9,6 +17,7 @@ export type Profile = {
   stream_url: string | null;
   is_live: boolean;
   created_at: string;
+  stream_links?: StreamLink[];
 };
 
 export type Category = {
@@ -31,6 +40,7 @@ export type Post = {
   content: string;
   cover_image_url: string | null;
   status: "draft" | "published" | "hidden";
+  published_at: string | null;
   created_at: string;
   author?: Author;
   category?: Pick<Category, "name" | "slug"> | null;

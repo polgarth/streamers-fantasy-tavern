@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Eye, EyeOff, ExternalLink, Gavel, Pencil, Shield, Trash2, X } from "lucide-react";
+import { Ban, Check, Eye, EyeOff, ExternalLink, Gavel, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { editModeratedContent, issueUserSanction, moderateContent, moderationQuery, resolveContentReport } from "@/lib/community.functions";
+import { addBannedWord, bannedWordsQuery, editModeratedContent, issueUserSanction, moderateContent, moderationQuery, removeBannedWord, resolveContentReport } from "@/lib/community.functions";
 import { seo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -142,5 +142,65 @@ function ModerationPage() {
         </div>
       </aside>
     </div>
+
+    <BannedWords />
   </div>;
+}
+
+function BannedWords() {
+  const { data: words = [], isLoading } = useQuery(bannedWordsQuery());
+  const [word, setWord] = useState("");
+  const [filter, setFilter] = useState("");
+  const [showList, setShowList] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const matches = filter.trim() ? words.filter((item) => item.word.includes(filter.trim().toLowerCase())) : words;
+
+  async function change(work: () => Promise<unknown>, message: string) {
+    setBusy(true);
+    try {
+      await work();
+      toast.success(message);
+      await queryClient.invalidateQueries({ queryKey: ["banned-words"] });
+      await router.invalidate();
+      return true;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel mt-8 p-6">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div className="flex items-center gap-2"><Ban className="size-5 text-primary" /><h2 className="font-display text-xl font-semibold">Banned words</h2></div>
+        <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">These words show up as **** in public posts, comments, forum threads and profiles. Moderators still see the original text in reports. {isLoading ? "" : `${words.length} words on the list.`}</p>
+      </div>
+      <form className="flex w-full max-w-sm items-end gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        void change(() => addBannedWord({ data: { word } }), `"${word.trim().toLowerCase()}" added`).then((added) => { if (added) setWord(""); });
+      }}>
+        <label className="form-label flex-1">Add a word or phrase<input className="form-field" minLength={2} maxLength={60} value={word} onChange={(event) => setWord(event.target.value)} required /></label>
+        <Button className="mb-0.5" disabled={busy}><Plus />Add</Button>
+      </form>
+    </div>
+    <div className="mt-5 border-t pt-5">
+      {!showList ? <Button type="button" variant="outline" size="sm" onClick={() => setShowList(true)}><Eye />Show the list</Button> : <>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="form-label w-full max-w-xs">Search<input className="form-field" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Type to filter…" /></label>
+          <Button type="button" variant="ghost" size="sm" className="mb-1" onClick={() => setShowList(false)}><EyeOff />Hide the list</Button>
+        </div>
+        <ul className="mt-4 flex max-h-72 flex-wrap gap-2 overflow-y-auto">
+          {matches.map((item) => <li key={item.id} className="inline-flex items-center gap-1 rounded-full border bg-background/40 py-1 pl-3 pr-1 text-xs">
+            {item.word}
+            <button type="button" disabled={busy} aria-label={`Remove ${item.word}`} className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-destructive/15 hover:text-destructive" onClick={() => void change(() => removeBannedWord({ data: { id: item.id } }), `"${item.word}" removed`)}><X className="size-3" /></button>
+          </li>)}
+          {!matches.length && <li className="text-sm text-muted-foreground">No matching words.</li>}
+        </ul>
+      </>}
+    </div>
+  </section>;
 }
