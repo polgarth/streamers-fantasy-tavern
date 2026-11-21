@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, PlayCircle, Radio } from "lucide-react";
-import heroImage from "@/assets/streemo-kingdom.jpg";
+import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
 import { liveQuery } from "@/lib/community.functions";
 import { breadcrumbs, seo } from "@/lib/seo";
 import { can } from "@/lib/permissions";

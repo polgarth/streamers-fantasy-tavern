@@ -13,7 +13,7 @@ import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Category } from "@/lib/community-types";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => privateSeo("Administration", "Manage Streemo members, account roles and community categories."),
+  head: () => privateSeo("Administration", "Manage Crystal Tavern members, account roles and community categories."),
   component: AdminPage,
 });
 
@@ -79,7 +79,7 @@ function AdminPage() {
 
   return <div className="section-shell py-12 sm:py-16">
     <p className="eyebrow">Realm administration</p>
-    <h1 className="display-title mt-4 text-4xl">Streemo command center</h1>
+    <h1 className="display-title mt-4 text-4xl">Tavern command center</h1>
     <p className="mt-3 text-sm text-muted-foreground">Shape the community, appoint its keepers and organize every corner of the realm.</p>
 
     <div className="mt-8 grid gap-4 sm:grid-cols-3">

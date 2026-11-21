@@ -17,7 +17,7 @@ export const Route = createFileRoute("/games/$slug")({
   head: ({ match }) => {
     const loaderData = match.loaderData;
     const hub = findGameHub(match.params.slug);
-    if (!hub) return seo("Game not found", "This game hub doesn't exist on Streemo.", { noindex: true });
+    if (!hub) return seo("Game not found", "This game hub doesn't exist on The Crystal Tavern.", { noindex: true });
     const path = `/games/${hub.slug}`;
     return seo(hub.title, hub.description, {
       path,

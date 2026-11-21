@@ -1,8 +1,8 @@
-import defaultShareImage from "@/assets/streemo-kingdom.jpg";
+import defaultShareImage from "@/assets/crystal-tavern-kingdom.jpg";
 
-export const siteName = "Streemo";
+export const siteName = "The Crystal Tavern";
 
-/** Public origin of the site, e.g. https://streemo.gg. Set VITE_SITE_URL in the environment. */
+/** Public origin of the site, e.g. https://thecrystaltavern.com. Set VITE_SITE_URL in the environment. */
 export function siteUrl() {
   const value = (import.meta.env["VITE_SITE_URL"] as string | undefined) ?? "";
   return value.replace(/\/+$/, "");

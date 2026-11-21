@@ -11,7 +11,7 @@ import { useAuth } from "@/components/auth-provider";
 
 export const Route = createFileRoute("/forum")({
   loader: ({ context }) => context.queryClient.ensureQueryData(forumQuery()),
-  head: () => seo("Final Fantasy & Zelda Forum", "Ask questions, share Final Fantasy and Zelda tips and lore, find a party or meet fellow streamers in the Streemo community forum.", {
+  head: () => seo("Final Fantasy & Zelda Forum", "Ask questions, share Final Fantasy and Zelda tips and lore, find a party or meet fellow streamers in the Crystal Tavern community forum.", {
     path: "/forum",
     jsonLd: breadcrumbs([{ name: "Home", path: "/" }, { name: "Forum", path: "/forum" }]),
   }),

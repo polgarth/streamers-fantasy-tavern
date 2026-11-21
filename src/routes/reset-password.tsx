@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => privateSeo("Choose a New Password", "Securely choose a new password for your Streemo account."),
+  head: () => privateSeo("Choose a New Password", "Securely choose a new password for your Crystal Tavern account."),
   component: ResetPasswordPage,
 });
 

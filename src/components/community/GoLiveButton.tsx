@@ -14,7 +14,7 @@ import { platformLabels } from "@/lib/streaming";
 import { cn } from "@/lib/utils";
 
 // Phones hand https links for TikTok, Twitch, YouTube etc. to the installed app
-// when the page itself navigates, so we leave Streemo there; on desktop the
+// when the page itself navigates, so we leave The Crystal Tavern there; on desktop the
 // channel opens in a new tab.
 const prefersSameTab = () => window.matchMedia("(pointer: coarse)").matches;
 

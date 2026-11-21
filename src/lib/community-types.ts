@@ -119,4 +119,4 @@ export type Account = {
   roles: AppRole[];
 };
 
-export const authorName = (author: Author | undefined) => author?.display_name ?? "Streemo Editorial";
+export const authorName = (author: Author | undefined) => author?.display_name ?? "Crystal Tavern Editorial";

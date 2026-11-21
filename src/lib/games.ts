@@ -1,4 +1,4 @@
-// Landing pages for the game series Streemo covers. Each hub matches a blog
+// Landing pages for the game series The Crystal Tavern covers. Each hub matches a blog
 // category slug and targets the searches players of that series make.
 
 export type GameHub = {
@@ -22,10 +22,10 @@ export const gameHubs: GameHub[] = [
     shortName: "Final Fantasy",
     title: "Final Fantasy Guides, Stories & Streamers",
     heading: "Final Fantasy guides, stories and streamers",
-    description: "Final Fantasy guides, lore deep dives and live streamers, from the classics to FF7 Rebirth, FFXIV and FFXVI. Join the Streemo community.",
+    description: "Final Fantasy guides, lore deep dives and live streamers, from the classics to FF7 Rebirth, FFXIV and FFXVI. Join the Crystal Tavern community.",
     intro: [
       "Final Fantasy has reinvented itself with almost every entry since 1987: new worlds, new battle systems and new casts, held together by crystals, chocobos, summons and a party that refuses to give up.",
-      "On Streemo, streamers and players share what they learned along the way: builds and job setups, boss strategies, story theories and memories of the first time a soundtrack stopped them in their tracks. Read the guides, join the discussion in the forum or catch someone playing live.",
+      "At The Crystal Tavern, streamers and players share what they learned along the way: builds and job setups, boss strategies, story theories and memories of the first time a soundtrack stopped them in their tracks. Read the guides, join the discussion in the forum or catch someone playing live.",
     ],
     topics: ["Final Fantasy VII Remake & Rebirth", "Final Fantasy XIV raids and jobs", "Final Fantasy XVI", "Pixel Remaster classics", "Materia, jobs and builds", "Lore and story theories"],
     keywords: ["final fantasy", "ffvii", "ff7", "ffxiv", "ff14", "ffxvi", "ff16", "chocobo", "materia", "rebirth"],
@@ -36,10 +36,10 @@ export const gameHubs: GameHub[] = [
     shortName: "Zelda",
     title: "Zelda Guides, Stories & Streamers",
     heading: "The Legend of Zelda guides, stories and streamers",
-    description: "The Legend of Zelda guides, theories and live streamers, from Ocarina of Time to Breath of the Wild and Tears of the Kingdom. Explore Hyrule with Streemo.",
+    description: "The Legend of Zelda guides, theories and live streamers, from Ocarina of Time to Breath of the Wild and Tears of the Kingdom. Explore Hyrule with The Crystal Tavern.",
     intro: [
       "Since 1986, The Legend of Zelda has sent players into Hyrule to find their own way: through dungeons and puzzles, across open fields and up to the sky islands.",
-      "Streemo collects the community's best routes, shrine and dungeon tips, timeline theories and speedrun stories, written by people who stream these games. Read a guide, ask the forum for help or watch someone explore live.",
+      "The Crystal Tavern collects the community's best routes, shrine and dungeon tips, timeline theories and speedrun stories, written by people who stream these games. Read a guide, ask the forum for help or watch someone explore live.",
     ],
     topics: ["Tears of the Kingdom", "Breath of the Wild", "Echoes of Wisdom", "Ocarina of Time and the classics", "Shrines, Koroks and dungeons", "Timeline and lore theories"],
     keywords: ["zelda", "hyrule", "link", "tears of the kingdom", "totk", "breath of the wild", "botw", "ocarina", "ganon", "korok"],

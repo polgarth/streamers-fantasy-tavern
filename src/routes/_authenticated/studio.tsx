@@ -12,7 +12,7 @@ import { errorMessage, formatDate, formatDateTime, toDateTimeLocal } from "@/lib
 import type { Post } from "@/lib/community-types";
 
 export const Route = createFileRoute("/_authenticated/studio")({
-  head: () => privateSeo("Creator Studio", "Publish fantasy stories and manage your streamer presence on Streemo."),
+  head: () => privateSeo("Creator Studio", "Publish fantasy stories and manage your streamer presence on The Crystal Tavern."),
   component: StudioPage,
 });
 
