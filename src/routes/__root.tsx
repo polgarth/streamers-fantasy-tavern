@@ -24,9 +24,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Streemo — Where Fantasy Legends Gather" },
+      { title: "The Crystal Tavern — Where Fantasy Legends Gather" },
       { name: "description", content: "Stories, streams and fellowship for Final Fantasy, Zelda and fantasy gaming adventurers." },
-      { name: "author", content: "Streemo" },
+      { name: "author", content: "The Crystal Tavern" },
       { name: "theme-color", content: "#101a2c" },
     ],
     links: [

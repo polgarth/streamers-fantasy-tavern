@@ -1,4 +1,4 @@
-# Streemo — build roadmap
+# The Crystal Tavern — build roadmap
 
 - [x] Align crystal with the floating island, remove hero Blog/Forum buttons, and replace hamburger with right-aligned sign-in/register
 

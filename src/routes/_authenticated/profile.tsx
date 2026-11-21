@@ -15,7 +15,7 @@ import { detectPlatform, platformLabels } from "@/lib/streaming";
 import { maxStreamLinks } from "@/lib/validation";
 
 export const Route = createFileRoute("/_authenticated/profile")({
-  head: () => privateSeo("My Profile", "Manage your Streemo identity, bio and streaming channels."),
+  head: () => privateSeo("My Profile", "Manage your Crystal Tavern identity, bio and streaming channels."),
   component: ProfilePage,
 });
 

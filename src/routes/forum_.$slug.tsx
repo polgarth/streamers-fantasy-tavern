@@ -16,7 +16,7 @@ export const Route = createFileRoute("/forum_/$slug")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(threadQuery(params.slug)),
   head: ({ match }) => {
     const data = match.loaderData;
-    if (!data) return seo("Discussion unavailable", "This Streemo discussion is unavailable.", { noindex: true });
+    if (!data) return seo("Discussion unavailable", "This Crystal Tavern discussion is unavailable.", { noindex: true });
     const { thread, replies } = data;
     const path = `/forum/${thread.slug}`;
     return seo(thread.title, thread.body.replace(/\s+/g, " "), {
@@ -30,13 +30,13 @@ export const Route = createFileRoute("/forum_/$slug")({
           url: absoluteUrl(path),
           datePublished: thread.created_at,
           dateModified: thread.updated_at,
-          author: thread.author ? { "@type": "Person", name: thread.author.display_name, url: absoluteUrl(`/members/${thread.author.username}`) } : { "@type": "Organization", name: "Streemo" },
+          author: thread.author ? { "@type": "Person", name: thread.author.display_name, url: absoluteUrl(`/members/${thread.author.username}`) } : { "@type": "Organization", name: "The Crystal Tavern" },
           commentCount: replies.length,
           comment: replies.slice(0, 20).map((reply) => ({
             "@type": "Comment",
             text: reply.content.slice(0, 1000),
             datePublished: reply.created_at,
-            author: { "@type": "Person", name: reply.author?.display_name ?? "Streemo member", ...(reply.author ? { url: absoluteUrl(`/members/${reply.author.username}`) } : {}) },
+            author: { "@type": "Person", name: reply.author?.display_name ?? "Crystal Tavern member", ...(reply.author ? { url: absoluteUrl(`/members/${reply.author.username}`) } : {}) },
           })),
         },
         breadcrumbs([{ name: "Forum", path: "/forum" }, ...(thread.category ? [{ name: thread.category.name, path: "/forum" }] : []), { name: thread.title, path }]),

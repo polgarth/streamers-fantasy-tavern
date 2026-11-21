@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { privateSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth_/callback")({
-  head: () => privateSeo("Completing Sign In", "Completing your secure sign in to Streemo."),
+  head: () => privateSeo("Completing Sign In", "Completing your secure sign in to The Crystal Tavern."),
   component: AuthCallback,
 });
 
@@ -15,8 +15,8 @@ function AuthCallback() {
   useEffect(() => {
     void supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) { setFailed(true); return; }
-      const stored = sessionStorage.getItem("streemo:post-auth") ?? "/profile";
-      sessionStorage.removeItem("streemo:post-auth");
+      const stored = sessionStorage.getItem("crystal-tavern:post-auth") ?? "/profile";
+      sessionStorage.removeItem("crystal-tavern:post-auth");
       const destination = stored.startsWith("/") && !stored.startsWith("//") ? stored : "/profile";
       await navigate({ to: destination, replace: true });
     });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { can, highestRole } from "@/lib/permissions";
 
-describe("Streemo role permissions", () => {
+describe("The Crystal Tavern role permissions", () => {
   it("lets a user participate but not publish blog posts", () => {
     expect(can("user", "participate")).toBe(true);
     expect(can("user", "publish")).toBe(false);

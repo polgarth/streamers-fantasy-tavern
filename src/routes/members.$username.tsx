@@ -13,14 +13,14 @@ export const Route = createFileRoute("/members/$username")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(profileQuery(params.username)),
   head: ({ match }) => {
     const data = match.loaderData;
-    if (!data) return seo("Member unavailable", "This Streemo member couldn't be found.", { noindex: true });
+    if (!data) return seo("Member unavailable", "This Crystal Tavern member couldn't be found.", { noindex: true });
     const { profile } = data;
     const path = `/members/${profile.username}`;
     const isStreamer = (profile.stream_links?.length ?? 0) > 0;
     const title = isStreamer ? `${profile.display_name}: Fantasy Streamer` : profile.display_name;
     const fallback = isStreamer
-      ? `Watch ${profile.display_name} stream fantasy games and read their Final Fantasy and Zelda stories on Streemo.`
-      : `Meet ${profile.display_name}, a member of the Streemo Final Fantasy and Zelda community.`;
+      ? `Watch ${profile.display_name} stream fantasy games and read their Final Fantasy and Zelda stories on The Crystal Tavern.`
+      : `Meet ${profile.display_name}, a member of the Crystal Tavern Final Fantasy and Zelda community.`;
     return seo(title, profile.bio || fallback, {
       path,
       type: "profile",

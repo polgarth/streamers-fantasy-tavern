@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/new-thread")({
   loader: ({ context }) => context.queryClient.ensureQueryData(forumQuery()),
-  head: () => privateSeo("Start a Discussion", "Start a new fantasy gaming discussion with the Streemo community."),
+  head: () => privateSeo("Start a Discussion", "Start a new fantasy gaming discussion with the Crystal Tavern community."),
   component: NewThreadPage,
 });
 

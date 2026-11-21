@@ -11,7 +11,7 @@ import { authorName } from "@/lib/community-types";
 import { errorMessage, formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/moderation")({
-  head: () => privateSeo("Moderation Center", "Review reports, moderate content and uphold the Streemo community code."),
+  head: () => privateSeo("Moderation Center", "Review reports, moderate content and uphold the Crystal Tavern community code."),
   component: ModerationPage,
 });
 

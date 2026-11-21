@@ -10,8 +10,8 @@ export function SeoChecklist(props: { title: string; excerpt: string; content: s
   return <div className="panel p-6">
     <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><Search className="size-4 text-primary" /><h2 className="font-display text-lg font-semibold">Search preview</h2></div><span className="text-xs font-bold text-muted-foreground">{passed}/{checks.length} checks</span></div>
     <div className="mt-4 rounded-md border bg-background/50 p-4">
-      <p className="truncate text-xs text-muted-foreground">streemo › blog › {slugify(props.title) || "your-story"}</p>
-      <p className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-crystal">{title.length > 60 ? `${title.slice(0, 57)}…` : title} | Streemo</p>
+      <p className="truncate text-xs text-muted-foreground">thecrystaltavern › blog › {slugify(props.title) || "your-story"}</p>
+      <p className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-crystal">{title.length > 60 ? `${title.slice(0, 57)}…` : title} | The Crystal Tavern</p>
       <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{props.excerpt.trim() || "Your short introduction appears here in search results."}</p>
     </div>
     <ul className="mt-4 grid gap-3">

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/blog_/$slug")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(postQuery(params.slug)),
   head: ({ match }) => {
     const post = match.loaderData?.post;
-    if (!post) return seo("Story unavailable", "This Streemo story is unavailable.", { noindex: true });
+    if (!post) return seo("Story unavailable", "This Crystal Tavern story is unavailable.", { noindex: true });
     const path = `/blog/${post.slug}`;
     const image = absoluteUrl(coverImage(post.cover_image_url));
     const hub = post.category ? findGameHub(post.category.slug) : null;

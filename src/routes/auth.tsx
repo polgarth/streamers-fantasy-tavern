@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ mode: z.enum(["signin", "signup"]).optional(), redirect: z.string().optional() }),
-  head: () => privateSeo("Sign In or Join the Fellowship", "Sign in to Streemo or create an account to join fantasy discussions, comment on stories and share your stream."),
+  head: () => privateSeo("Sign In or Join the Fellowship", "Sign in to The Crystal Tavern or create an account to join fantasy discussions, comment on stories and share your stream."),
   component: AuthPage,
 });
 
@@ -58,11 +58,11 @@ function AuthPage() {
   async function signInWithGoogle() {
     setBusy(true);
     try {
-      sessionStorage.setItem("streemo:post-auth", destination);
+      sessionStorage.setItem("crystal-tavern:post-auth", destination);
       const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
       if (error) throw error;
     } catch (error) {
-      sessionStorage.removeItem("streemo:post-auth");
+      sessionStorage.removeItem("crystal-tavern:post-auth");
       toast.error(errorMessage(error));
       setBusy(false);
     }
@@ -82,7 +82,7 @@ function AuthPage() {
           {mode !== "forgot" && <label className="form-label mt-4 block">Password<input type="password" className="form-field" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required /></label>}
           <Button type="submit" className="mt-6 h-11 w-full" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : "Sign in"}<ArrowRight /></Button>
         </form>
-        <div className="mt-5 text-center text-xs text-muted-foreground">{mode === "signin" && <button type="button" className="mb-4 inline-flex items-center gap-1.5 text-primary" onClick={() => setMode("forgot")}><KeyRound className="size-3.5" />Forgot password?</button>}{mode === "forgot" ? <button type="button" onClick={() => setMode("signin")} className="font-bold text-primary">Back to sign in</button> : <p>{mode === "signup" ? "Already one of us?" : "New to Streemo?"} <button type="button" className="font-bold text-primary" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Sign in" : "Create an account"}</button></p>}</div>
+        <div className="mt-5 text-center text-xs text-muted-foreground">{mode === "signin" && <button type="button" className="mb-4 inline-flex items-center gap-1.5 text-primary" onClick={() => setMode("forgot")}><KeyRound className="size-3.5" />Forgot password?</button>}{mode === "forgot" ? <button type="button" onClick={() => setMode("signin")} className="font-bold text-primary">Back to sign in</button> : <p>{mode === "signup" ? "Already one of us?" : "New to the Tavern?"} <button type="button" className="font-bold text-primary" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Sign in" : "Create an account"}</button></p>}</div>
       </>}
     </div>
   </div>;
