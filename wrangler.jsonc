@@ -1,4 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "crystal-tavern"
+  "name": "crystal-tavern",
+  // Public values (same as .env). The server reads them from process.env at
+  // runtime; .env itself is not shipped to the Worker. Never put secrets here.
+  "vars": {
+    "SUPABASE_URL": "https://rugemymjkobxdtacvbke.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Fzb8k-2MKtbR3fp7Alu7aA_NT5eH_04"
+  }
 }
