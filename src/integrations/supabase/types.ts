@@ -350,6 +350,7 @@ export type Database = {
       }
       threads: {
         Row: {
+          author_deleted: boolean
           author_id: string | null
           body: string
           category_id: string | null
@@ -363,6 +364,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          author_deleted?: boolean
           author_id?: string | null
           body: string
           category_id?: string | null
@@ -376,6 +378,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          author_deleted?: boolean
           author_id?: string | null
           body?: string
           category_id?: string | null
@@ -476,6 +479,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_my_account: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

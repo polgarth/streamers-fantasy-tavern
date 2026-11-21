@@ -42,7 +42,7 @@ function required<T>(value: T | null, message = "The requested content was not f
 
 const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug)";
 const postDetailFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,bio,stream_links(id,platform,url,position)),category:categories(name,slug)";
-const threadFields ="id,category_id,author_id,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug),replies(count)";
+const threadFields ="id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug),replies(count)";
 const profileFields = "id,username,display_name,bio,avatar_url,stream_url,is_live,created_at";
 const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
 const messageFields = "id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url)";
@@ -253,6 +253,45 @@ export const getMyAccount = createServerFn({ method: "GET" })
     ]);
     fail(error); fail(roles.error);
     return { userId: context.userId, profile: sortLinks(required(profile) as unknown as Profile), roles: (roles.data ?? []).map((row) => row.role) };
+  });
+
+/** Everything the database holds about the signed-in member (GDPR access and portability). */
+export const exportMyData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = context.supabase;
+    const id = context.userId;
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports] = await Promise.all([
+      db.from("profiles").select("*").eq("id", id).maybeSingle(),
+      db.from("user_roles").select("role,created_at").eq("user_id", id),
+      db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
+      db.from("posts").select("title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at").eq("author_id", id).order("created_at"),
+      db.from("comments").select("post_id,content,status,created_at").eq("author_id", id).order("created_at"),
+      db.from("threads").select("title,slug,body,status,created_at,updated_at").eq("author_id", id).order("created_at"),
+      db.from("replies").select("thread_id,content,status,created_at").eq("author_id", id).order("created_at"),
+      db.from("reports").select("target_type,target_id,reason,details,status,created_at").eq("reporter_id", id).order("created_at"),
+    ]);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies]) fail(result.error);
+    return {
+      profile: profile.data,
+      roles: roles.data ?? [],
+      streamLinks: streamLinks.data ?? [],
+      blogPosts: posts.data ?? [],
+      comments: comments.data ?? [],
+      forumThreads: threads.data ?? [],
+      forumReplies: replies.data ?? [],
+      // Reports are visible to moderators only, so a member may not be able to read their own.
+      reportsFiled: reports.error ? [] : (reports.data ?? []),
+    };
+  });
+
+/** Permanently deletes the signed-in member's account. See drizzle/migrations/0003_account_deletion.sql. */
+export const deleteMyAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await context.supabase.rpc("delete_my_account");
+    fail(error);
+    return { deleted: true };
   });
 
 export const getStudioData = createServerFn({ method: "GET" })

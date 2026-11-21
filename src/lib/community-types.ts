@@ -67,6 +67,8 @@ export type Thread = {
   status: "visible" | "hidden";
   is_pinned: boolean;
   is_locked: boolean;
+  /** The author deleted their account; the thread stays for the replies. */
+  author_deleted?: boolean;
   created_at: string;
   updated_at: string;
   author?: Author;
@@ -119,4 +121,6 @@ export type Account = {
   roles: AppRole[];
 };
 
-export const authorName = (author: Author | undefined) => author?.display_name ?? "Crystal Tavern Editorial";
+export const deletedMemberName = "Deleted member";
+
+export const authorName = (author: Author | undefined, deleted = false) => author?.display_name ?? (deleted ? deletedMemberName : "Crystal Tavern Editorial");
