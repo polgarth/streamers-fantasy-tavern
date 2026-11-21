@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { notFound } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
@@ -130,11 +131,12 @@ export const getPost = createServerFn({ method: "GET" })
     const db = client();
     const now = new Date().toISOString();
     const [{ data, error }, censor] = await Promise.all([
-      db.from("posts").select(postDetailFields).eq("slug", input.slug).eq("status", "published").lte("published_at", now).single(),
+      db.from("posts").select(postDetailFields).eq("slug", input.slug).eq("status", "published").lte("published_at", now).maybeSingle(),
       loadCensor(db),
     ]);
     fail(error);
-    const post = required(data);
+    if (!data) throw notFound();
+    const post = data;
     const related = await db.from("posts").select(postFields).eq("status", "published").lte("published_at", now).neq("id", post.id)
       .eq("category_id", post.category_id ?? "00000000-0000-0000-0000-000000000000").order("published_at", { ascending: false }).limit(3);
     fail(related.error);
@@ -209,11 +211,12 @@ export const getThread = createServerFn({ method: "GET" })
   .handler(async ({ data: input }) => {
     const db = client();
     const [{ data, error }, censor] = await Promise.all([
-      db.from("threads").select(threadFields).eq("slug", input.slug).eq("status", "visible").single(),
+      db.from("threads").select(threadFields).eq("slug", input.slug).eq("status", "visible").maybeSingle(),
       loadCensor(db),
     ]);
     fail(error);
-    const thread = required(data);
+    if (!data) throw notFound();
+    const thread = data;
     const replies = await db.from("replies").select(`thread_id,${messageFields}`).eq("thread_id", thread.id).eq("status", "visible").order("created_at");
     fail(replies.error);
     return { thread: cleanThread(censor)(thread as unknown as Thread), replies: ((replies.data ?? []) as unknown as Reply[]).map(cleanMessage(censor)) };
@@ -224,11 +227,12 @@ export const getPublicProfile = createServerFn({ method: "GET" })
   .handler(async ({ data: input }) => {
     const db = client();
     const [{ data, error }, censor] = await Promise.all([
-      db.from("profiles").select(profileWithLinksFields).eq("username", input.username).single(),
+      db.from("profiles").select(profileWithLinksFields).eq("username", input.username).maybeSingle(),
       loadCensor(db),
     ]);
     fail(error);
-    const profile = required(data) as unknown as Profile;
+    if (!data) throw notFound();
+    const profile = data as unknown as Profile;
     const [posts, threads] = await Promise.all([
       db.from("posts").select(postFields).eq("author_id", profile.id).eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }),
       db.from("threads").select(threadFields).eq("author_id", profile.id).eq("status", "visible").order("updated_at", { ascending: false }),

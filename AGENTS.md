@@ -29,9 +29,12 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+## Database
+- The app now runs on its own Supabase project (`rugemymjkobxdtacvbke`), not Lovable Cloud; this overrides the "Database" rule in the Lovable block above. Add schema changes as new files in `drizzle/migrations/` with a `meta/_journal.json` entry and apply them with `npx drizzle-kit migrate` using `DATABASE_URL` from `.env.local` (never commit it).
+
 ## Architecture
 - Anchor the pointer-inert crystal to the homepage hero image's floating-island coordinates using container-relative sizing; let it overlap the header and account for the mobile header in Live scrolling.
 - Keep the homepage's compact story cards as a presentation variant of the shared PostCard; reuse live profiles and forum data without fabricating broadcast activity.
-- Streemo uses TanStack Start route modules for pages, `src/lib/community.functions.ts` for all community data operations, and Lovable Cloud tables with RLS as the permission boundary so role checks cannot be bypassed by the browser.
+- Streemo uses TanStack Start route modules for pages, `src/lib/community.functions.ts` for all community data operations, and Supabase tables with RLS as the permission boundary so role checks cannot be bypassed by the browser.
 - Public profile, blog, and forum reads use public server functions; mutations and staff dashboards require authenticated server functions, with moderator/admin checks repeated inside privileged handlers.
 - Account roles live separately from profiles and are reduced to the highest role for navigation; never store permissions in editable profile metadata.
