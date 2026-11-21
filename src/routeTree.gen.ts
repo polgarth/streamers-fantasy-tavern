@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ForumRouteImport } from './routes/forum'
 import { Route as LiveRouteImport } from './routes/live'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -56,6 +57,11 @@ const ForumRoute = ForumRouteImport.update({
 const LiveRoute = LiveRouteImport.update({
   id: '/live',
   path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRoute
   '/forum': typeof ForumRoute
   '/live': typeof LiveRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogRoute
   '/forum': typeof ForumRoute
   '/live': typeof LiveRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/blog': typeof BlogRoute
   '/forum': typeof ForumRoute
   '/live': typeof LiveRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/forum'
     | '/live'
+    | '/privacy'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -214,6 +224,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/forum'
     | '/live'
+    | '/privacy'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/forum'
     | '/live'
+    | '/privacy'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRoute
   ForumRoute: typeof ForumRoute
   LiveRoute: typeof LiveRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -309,6 +322,13 @@ declare module '@tanstack/react-router' {
       path: '/live'
       fullPath: '/live'
       preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -431,6 +451,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRoute,
   ForumRoute: ForumRoute,
   LiveRoute: LiveRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

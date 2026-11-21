@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { privateSeo } from "@/lib/seo";
 import { signUpSchema } from "@/lib/validation";
 import { errorMessage } from "@/lib/format";
+import { minimumAge } from "@/lib/legal";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 
@@ -82,6 +83,7 @@ function AuthPage() {
           {mode !== "forgot" && <label className="form-label mt-4 block">Password<input type="password" className="form-field" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required /></label>}
           <Button type="submit" className="mt-6 h-11 w-full" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : "Sign in"}<ArrowRight /></Button>
         </form>
+        {mode === "signup" && <p className="mt-4 text-center text-xs leading-5 text-muted-foreground">By creating an account you confirm you are {minimumAge} or older. See how we handle your data in our <Link to="/privacy" className="font-semibold text-primary underline-offset-4 hover:underline">privacy policy</Link>.</p>}
         <div className="mt-5 text-center text-xs text-muted-foreground">{mode === "signin" && <button type="button" className="mb-4 inline-flex items-center gap-1.5 text-primary" onClick={() => setMode("forgot")}><KeyRound className="size-3.5" />Forgot password?</button>}{mode === "forgot" ? <button type="button" onClick={() => setMode("signin")} className="font-bold text-primary">Back to sign in</button> : <p>{mode === "signup" ? "Already one of us?" : "New to the Tavern?"} <button type="button" className="font-bold text-primary" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Sign in" : "Create an account"}</button></p>}</div>
       </>}
     </div>

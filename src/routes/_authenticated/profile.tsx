@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { RoleBadge } from "@/components/community/RoleBadge";
+import { YourData } from "@/components/community/YourData";
 import { Button } from "@/components/ui/button";
 import { saveMyStreamLinks, updateMyProfile } from "@/lib/community.functions";
 import { errorMessage } from "@/lib/format";
@@ -48,6 +49,7 @@ function ProfilePage() {
         <Button className="mt-7" disabled={busy}><Save />{busy ? "Saving…" : "Save profile"}</Button>
       </form></section>
       <StreamChannels />
+      <YourData />
     </div>
   </div></div>;
 }
