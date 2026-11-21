@@ -16,6 +16,8 @@ export type Profile = {
   avatar_url: string | null;
   stream_url: string | null;
   is_live: boolean;
+  /** Highest role, public copy of user_roles kept in sync by the database. */
+  role?: AppRole;
   created_at: string;
   stream_links?: StreamLink[];
 };
@@ -29,7 +31,7 @@ export type Category = {
   position: number;
 };
 
-export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links">>) | null;
+export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live">>) | null;
 export type Post = {
   id: string;
   author_id: string | null;

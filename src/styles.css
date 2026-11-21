@@ -108,6 +108,14 @@
   .section-shell { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12; }
   .eyebrow { @apply text-[0.68rem] font-bold uppercase tracking-[0.28em] text-primary; }
   .panel { background: var(--gradient-panel); box-shadow: var(--shadow-elegant); @apply rounded-xl border; }
+
+  /* Avatar borders by role (see src/lib/avatar-ring.ts). */
+  .avatar-ring { border: 2px solid var(--avatar-ring); }
+  .avatar-ring-admin { --avatar-ring: oklch(0.64 0.24 27); animation: avatar-pulse 1.6s ease-out infinite; }
+  .avatar-ring-moderator { --avatar-ring: oklch(0.76 0.17 60); animation: avatar-pulse-soft 3.2s ease-in-out infinite; }
+  .avatar-ring-streamer { --avatar-ring: oklch(0.74 0.14 235); }
+  .avatar-ring-live { animation: avatar-pulse 1.6s ease-out infinite; }
+  .avatar-ring-user { --avatar-ring: oklch(0.74 0.17 150); }
   .display-title { @apply font-display font-semibold; }
   .kingdom-hero { min-height: 350px; container-type: size; height: 410px; }
   .kingdom-shade { background: var(--gradient-kingdom); }
@@ -143,4 +151,19 @@
   background: var(--gradient-gold);
   background-clip: text;
   color: transparent;
+}
+
+@keyframes avatar-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--avatar-ring) 70%, transparent); }
+  70% { box-shadow: 0 0 0 7px color-mix(in oklch, var(--avatar-ring) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--avatar-ring) 0%, transparent); }
+}
+
+@keyframes avatar-pulse-soft {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--avatar-ring) 30%, transparent); }
+  50% { box-shadow: 0 0 0 3px color-mix(in oklch, var(--avatar-ring) 30%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-ring { animation: none; box-shadow: 0 0 0 2px color-mix(in oklch, var(--avatar-ring) 35%, transparent); }
 }

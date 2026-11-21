@@ -186,6 +186,7 @@ export type Database = {
           display_name: string
           id: string
           is_live: boolean
+          role: Database["public"]["Enums"]["app_role"]
           stream_url: string | null
           updated_at: string
           username: string
@@ -197,6 +198,7 @@ export type Database = {
           display_name: string
           id: string
           is_live?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
           stream_url?: string | null
           updated_at?: string
           username: string
@@ -208,6 +210,7 @@ export type Database = {
           display_name?: string
           id?: string
           is_live?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
           stream_url?: string | null
           updated_at?: string
           username?: string

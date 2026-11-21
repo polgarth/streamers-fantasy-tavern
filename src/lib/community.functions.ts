@@ -40,12 +40,12 @@ function required<T>(value: T | null, message = "The requested content was not f
   return value;
 }
 
-const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug)";
-const postDetailFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,bio,stream_links(id,platform,url,position)),category:categories(name,slug)";
-const threadFields ="id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug),replies(count)";
-const profileFields = "id,username,display_name,bio,avatar_url,stream_url,is_live,created_at";
+const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url,role,is_live),category:categories(name,slug)";
+const postDetailFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live,bio,stream_links(id,platform,url,position)),category:categories(name,slug)";
+const threadFields ="id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live),category:categories(name,slug),replies(count)";
+const profileFields = "id,username,display_name,bio,avatar_url,stream_url,is_live,role,created_at";
 const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
-const messageFields = "id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url)";
+const messageFields = "id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url,role,is_live)";
 
 let censorCache: { censor: Censor; expires: number } | null = null;
 
@@ -312,7 +312,7 @@ export const getModerationData = createServerFn({ method: "GET" })
     fail(permissionError);
     if (!allowed) throw new Error("Moderator access required");
     const [reports, sanctions, profiles] = await Promise.all([
-      context.supabase.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at,reporter:profiles!reports_reporter_id_fkey(display_name,username,avatar_url)").order("created_at", { ascending: false }),
+      context.supabase.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at,reporter:profiles!reports_reporter_id_fkey(display_name,username,avatar_url,role,is_live)").order("created_at", { ascending: false }),
       context.supabase.from("user_sanctions").select("id,user_id,kind,reason,expires_at,created_at").order("created_at", { ascending: false }),
       context.supabase.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").order("display_name"),
     ]);
