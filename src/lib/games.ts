@@ -4,6 +4,8 @@
 export type GameHub = {
   slug: string;
   name: string;
+  /** Short name used inside sentences, e.g. "Zelda". */
+  shortName: string;
   title: string;
   heading: string;
   description: string;
@@ -17,6 +19,7 @@ export const gameHubs: GameHub[] = [
   {
     slug: "final-fantasy",
     name: "Final Fantasy",
+    shortName: "Final Fantasy",
     title: "Final Fantasy Guides, Stories & Streamers",
     heading: "Final Fantasy guides, stories and streamers",
     description: "Final Fantasy guides, lore deep dives and live streamers, from the classics to FF7 Rebirth, FFXIV and FFXVI. Join the Streemo community.",
@@ -30,6 +33,7 @@ export const gameHubs: GameHub[] = [
   {
     slug: "zelda",
     name: "The Legend of Zelda",
+    shortName: "Zelda",
     title: "Zelda Guides, Stories & Streamers",
     heading: "The Legend of Zelda guides, stories and streamers",
     description: "The Legend of Zelda guides, theories and live streamers, from Ocarina of Time to Breath of the Wild and Tears of the Kingdom. Explore Hyrule with Streemo.",
@@ -43,6 +47,7 @@ export const gameHubs: GameHub[] = [
   {
     slug: "fantasy-realms",
     name: "Fantasy Realms",
+    shortName: "fantasy RPG",
     title: "Fantasy RPG Guides, Stories & Streamers",
     heading: "Fantasy RPG guides, stories and streamers",
     description: "Guides, stories and live streamers for fantasy RPGs beyond Final Fantasy and Zelda: dragons, dungeon crawls and worlds worth getting lost in.",

@@ -56,15 +56,15 @@ function GameHubPage() {
     </section>
 
     <section className="section-shell py-12">
-      <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="display-title text-3xl">Latest {hub.name} stories</h2><Link to="/blog" className="inline-flex items-center gap-2 text-xs text-muted-foreground underline underline-offset-4 hover:text-primary">All blog posts <ArrowRight className="size-3.5" /></Link></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="display-title text-3xl">Latest {hub.shortName} stories</h2><Link to="/blog" className="inline-flex items-center gap-2 text-xs text-muted-foreground underline underline-offset-4 hover:text-primary">All blog posts <ArrowRight className="size-3.5" /></Link></div>
       {data.posts.length ? <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">{data.posts.map((post) => <PostCard key={post.id} post={post} />)}</div>
-        : <p className="panel mt-6 p-8 text-sm text-muted-foreground">The first {hub.name} stories are being written. Streamers can publish one from the creator studio.</p>}
+        : <p className="panel mt-6 p-8 text-sm text-muted-foreground">The first {hub.shortName} stories are being written. Streamers can publish one from the creator studio.</p>}
     </section>
 
     <section className="section-shell grid gap-8 pb-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="display-title flex items-center gap-2 text-2xl"><MessageSquare className="size-5 text-primary" />{hub.name} discussions</h2><Link to="/forum" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-primary">Open the forum</Link></div>
-        <div className="panel mt-4 px-6">{data.threads.length ? data.threads.map((thread) => <ThreadRow key={thread.id} thread={thread} />) : <p className="py-8 text-sm text-muted-foreground">No {hub.name} threads yet. Ask a question or share a tip to start one.</p>}</div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="display-title flex items-center gap-2 text-2xl"><MessageSquare className="size-5 text-primary" />{hub.shortName} discussions</h2><Link to="/forum" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-primary">Open the forum</Link></div>
+        <div className="panel mt-4 px-6">{data.threads.length ? data.threads.map((thread) => <ThreadRow key={thread.id} thread={thread} />) : <p className="py-8 text-sm text-muted-foreground">No {hub.shortName} threads yet. Ask a question or share a tip to start one.</p>}</div>
       </div>
       <aside className="min-w-0 grid h-fit gap-6">
         <div className="panel p-6">
