@@ -6,13 +6,14 @@ export type Capability =
   | "stream_live"
   | "moderate"
   | "manage_roles"
-  | "manage_categories";
+  | "manage_categories"
+  | "see_presence";
 
 const roleCapabilities: Record<AppRole, readonly Capability[]> = {
   user: ["participate"],
-  streamer: ["participate", "publish", "stream_live"],
-  moderator: ["participate", "moderate"],
-  admin: ["participate", "publish", "stream_live", "moderate", "manage_roles", "manage_categories"],
+  streamer: ["participate", "publish", "stream_live", "see_presence"],
+  moderator: ["participate", "moderate", "see_presence"],
+  admin: ["participate", "publish", "stream_live", "moderate", "manage_roles", "manage_categories", "see_presence"],
 };
 
 export function can(role: AppRole | null | undefined, capability: Capability) {
