@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarDays, ExternalLink, Radio } from "lucide-react";
 import { profileQuery } from "@/lib/community.functions";
 import { platformLabels } from "@/lib/streaming";
-import { seo } from "@/lib/seo";
+import { absoluteUrl, seo } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
 import { Avatar } from "@/components/community/Avatar";
 import { PostCard } from "@/components/community/PostCard";
@@ -11,7 +11,38 @@ import { ThreadRow } from "@/components/community/ThreadRow";
 
 export const Route = createFileRoute("/members/$username")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(profileQuery(params.username)),
-  head: ({ match }) => seo(match.loaderData?.profile.display_name ?? "Member unavailable", match.loaderData?.profile.bio || "Meet this member of the Streemo fantasy community."),
+  head: ({ match }) => {
+    const data = match.loaderData;
+    if (!data) return seo("Member unavailable", "This Streemo member couldn't be found.", { noindex: true });
+    const { profile } = data;
+    const path = `/members/${profile.username}`;
+    const isStreamer = (profile.stream_links?.length ?? 0) > 0;
+    const title = isStreamer ? `${profile.display_name}: Fantasy Streamer` : profile.display_name;
+    const fallback = isStreamer
+      ? `Watch ${profile.display_name} stream fantasy games and read their Final Fantasy and Zelda stories on Streemo.`
+      : `Meet ${profile.display_name}, a member of the Streemo Final Fantasy and Zelda community.`;
+    return seo(title, profile.bio || fallback, {
+      path,
+      type: "profile",
+      image: profile.avatar_url,
+      imageAlt: profile.display_name,
+      // Members with nothing public yet would only add thin pages to search results.
+      noindex: !isStreamer && data.posts.length === 0 && data.threads.length === 0,
+      jsonLd: {
+        "@type": "ProfilePage",
+        dateCreated: profile.created_at,
+        mainEntity: {
+          "@type": "Person",
+          name: profile.display_name,
+          alternateName: profile.username,
+          description: profile.bio || undefined,
+          image: profile.avatar_url || undefined,
+          url: absoluteUrl(path),
+          sameAs: profile.stream_links?.map((link) => link.url) ?? [],
+        },
+      },
+    });
+  },
   component: PublicProfilePage,
 });
 

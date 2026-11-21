@@ -8,6 +8,7 @@ import { bannedWordInput, liveStatusInput, messageInput, postInput, profileSchem
 import { slugify } from "@/lib/format";
 import { createCensor, type Censor } from "@/lib/censor";
 import { detectPlatform } from "@/lib/streaming";
+import { findGameHub } from "@/lib/games";
 import type { Account, Author, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
 import type { AppRole } from "@/lib/permissions";
 
@@ -39,7 +40,8 @@ function required<T>(value: T | null, message = "The requested content was not f
 }
 
 const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug)";
-const threadFields = "id,category_id,author_id,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug),replies(count)";
+const postDetailFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,bio,stream_links(id,platform,url,position)),category:categories(name,slug)";
+const threadFields ="id,category_id,author_id,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url),category:categories(name,slug),replies(count)";
 const profileFields = "id,username,display_name,bio,avatar_url,stream_url,is_live,created_at";
 const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
 const messageFields = "id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url)";
@@ -56,7 +58,22 @@ async function loadCensor(db: ReturnType<typeof client>) {
 }
 
 function cleanAuthor<T extends { author?: Author }>(censor: Censor, item: T): T {
-  return item.author ? { ...item, author: { ...item.author, display_name: censor(item.author.display_name) } } : item;
+  if (!item.author) return item;
+  const author = { ...item.author, display_name: censor(item.author.display_name) };
+  if (author.bio !== undefined) author.bio = censor(author.bio);
+  return { ...item, author };
+}
+
+/** Readable slug from a title; adds a short suffix only when the plain one is taken. */
+async function insertWithSlug<T>(title: string, insert: (slug: string) => PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>): Promise<NonNullable<T>> {
+  const base = slugify(title) || "story";
+  for (const slug of [base, `${base}-${crypto.randomUUID().slice(0, 4)}`, `${base}-${crypto.randomUUID().slice(0, 8)}`]) {
+    const { data, error } = await insert(slug);
+    if (error?.code === "23505") continue;
+    fail(error);
+    return required(data) as NonNullable<T>;
+  }
+  throw new Error("Couldn't create a unique link for this title. Try a slightly different title.");
 }
 const cleanPost = (censor: Censor) => (post: Post): Post => cleanAuthor(censor, { ...post, title: censor(post.title), excerpt: censor(post.excerpt), content: censor(post.content) });
 const cleanThread = (censor: Censor) => (thread: Thread): Thread => cleanAuthor(censor, { ...thread, title: censor(thread.title), body: censor(thread.body) });
@@ -111,16 +128,70 @@ export const getPost = createServerFn({ method: "GET" })
   .inputValidator(z.object({ slug: z.string().min(1).max(100) }))
   .handler(async ({ data: input }) => {
     const db = client();
+    const now = new Date().toISOString();
     const [{ data, error }, censor] = await Promise.all([
-      db.from("posts").select(postFields).eq("slug", input.slug).eq("status", "published").lte("published_at", new Date().toISOString()).single(),
+      db.from("posts").select(postDetailFields).eq("slug", input.slug).eq("status", "published").lte("published_at", now).single(),
       loadCensor(db),
     ]);
     fail(error);
     const post = required(data);
+    const related = await db.from("posts").select(postFields).eq("status", "published").lte("published_at", now).neq("id", post.id)
+      .eq("category_id", post.category_id ?? "00000000-0000-0000-0000-000000000000").order("published_at", { ascending: false }).limit(3);
+    fail(related.error);
     const comments = await db.from("comments").select(`post_id,${messageFields}`).eq("post_id", post.id).eq("status", "visible").order("created_at");
     fail(comments.error);
-    return { post: cleanPost(censor)(post as unknown as Post), comments: ((comments.data ?? []) as unknown as Comment[]).map(cleanMessage(censor)) };
+    const detail = post as unknown as Post;
+    if (detail.author?.stream_links) detail.author.stream_links.sort((a, b) => a.position - b.position);
+    return {
+      post: cleanPost(censor)(detail),
+      comments: ((comments.data ?? []) as unknown as Comment[]).map(cleanMessage(censor)),
+      related: ((related.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
+    };
   });
+
+export const getGameHub = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ slug: z.string().min(1).max(60) }))
+  .handler(async ({ data: input }) => {
+    const hub = required(findGameHub(input.slug), "This game hub doesn't exist");
+    const db = client();
+    const now = new Date().toISOString();
+    const { data: category, error: categoryError } = await db.from("categories").select("*").eq("kind", "blog").eq("slug", hub.slug).maybeSingle();
+    fail(categoryError);
+    const keywordFilter = hub.keywords.map((word) => `title.ilike.%${word.replace(/[%,()]/g, "")}%`).join(",");
+    const [posts, threads, live, censor] = await Promise.all([
+      category
+        ? db.from("posts").select(postFields).eq("status", "published").lte("published_at", now).eq("category_id", category.id).order("published_at", { ascending: false }).limit(12)
+        : Promise.resolve({ data: [], error: null }),
+      db.from("threads").select(threadFields).eq("status", "visible").or(keywordFilter).order("updated_at", { ascending: false }).limit(6),
+      db.from("profiles").select(profileFields).eq("is_live", true).limit(4),
+      loadCensor(db),
+    ]);
+    fail(posts.error); fail(threads.error); fail(live.error);
+    return {
+      posts: ((posts.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
+      threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)),
+      live: ((live.data ?? []) as Profile[]).map(cleanProfile(censor)),
+    };
+  });
+
+export const getSitemapData = createServerFn({ method: "GET" }).handler(async () => {
+  const db = client();
+  const [posts, threads, streamers] = await Promise.all([
+    db.from("posts").select("slug,published_at,updated_at,author:profiles(username)").eq("status", "published").lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(5000),
+    db.from("threads").select("slug,updated_at").eq("status", "visible").order("updated_at", { ascending: false }).limit(5000),
+    db.from("profiles").select("username,updated_at,stream_links!inner(id)").limit(5000),
+  ]);
+  fail(posts.error); fail(threads.error); fail(streamers.error);
+  const postRows = (posts.data ?? []) as unknown as { slug: string; published_at: string; updated_at: string; author: { username: string } | null }[];
+  const members = new Map<string, string | null>();
+  for (const row of streamers.data ?? []) members.set(row.username, row.updated_at);
+  for (const row of postRows) if (row.author && !members.has(row.author.username)) members.set(row.author.username, null);
+  return {
+    posts: postRows.map((row) => ({ slug: row.slug, lastmod: row.updated_at > row.published_at ? row.updated_at : row.published_at })),
+    threads: (threads.data ?? []).map((row) => ({ slug: row.slug, lastmod: row.updated_at })),
+    members: [...members].map(([username, lastmod]) => ({ username, lastmod })),
+  };
+});
 
 export const getForum = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
@@ -311,8 +382,7 @@ export const createBlogPost = createServerFn({ method: "POST" })
     const { data: admin, error: adminError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     fail(adminError);
     if (!allowed && !admin) throw new Error("Streamer access required");
-    const slug = `${slugify(data.title)}-${crypto.randomUUID().slice(0, 8)}`;
-    const { data: post, error } = await context.supabase.from("posts").insert({
+    return insertWithSlug(data.title, (slug) => context.supabase.from("posts").insert({
       author_id: context.userId,
       category_id: data.categoryId,
       title: data.title,
@@ -322,9 +392,7 @@ export const createBlogPost = createServerFn({ method: "POST" })
       cover_image_url: data.coverImageUrl || null,
       status: data.status,
       published_at: data.publishAt ?? null,
-    }).select("id,slug,status,published_at").single();
-    fail(error);
-    return required(post);
+    }).select("id,slug,status,published_at").single());
   });
 
 export const updateBlogPost = createServerFn({ method: "POST" })
@@ -354,10 +422,7 @@ export const createForumThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(threadInput)
   .handler(async ({ data, context }) => {
-    const slug = `${slugify(data.title)}-${crypto.randomUUID().slice(0, 8)}`;
-    const { data: thread, error } = await context.supabase.from("threads").insert({ title: data.title, body: data.body, category_id: data.categoryId, author_id: context.userId, slug }).select("id,slug").single();
-    fail(error);
-    return required(thread);
+    return insertWithSlug<{ id: string; slug: string }>(data.title, (slug) => context.supabase.from("threads").insert({ title: data.title, body: data.body, category_id: data.categoryId, author_id: context.userId, slug }).select("id,slug").single());
   });
 
 export const createPostComment = createServerFn({ method: "POST" })
@@ -568,6 +633,7 @@ export const removeBannedWord = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+export const gameHubQuery = (slug: string) => queryOptions({ queryKey: ["game-hub", slug], queryFn: () => getGameHub({ data: { slug } }) });
 export const liveQuery = () => queryOptions({ queryKey: ["live"], queryFn: () => getLiveStreams() });
 export const bannedWordsQuery = () => queryOptions({ queryKey: ["banned-words"], queryFn: () => getBannedWords() });
 export const homeQuery = () => queryOptions({ queryKey: ["community-home"], queryFn: () => getCommunityHome() });

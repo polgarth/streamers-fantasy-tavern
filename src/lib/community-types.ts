@@ -29,7 +29,7 @@ export type Category = {
   position: number;
 };
 
-export type Author = Pick<Profile, "display_name" | "username" | "avatar_url"> | null;
+export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links">>) | null;
 export type Post = {
   id: string;
   author_id: string | null;
@@ -42,6 +42,7 @@ export type Post = {
   status: "draft" | "published" | "hidden";
   published_at: string | null;
   created_at: string;
+  updated_at?: string;
   author?: Author;
   category?: Pick<Category, "name" | "slug"> | null;
 };

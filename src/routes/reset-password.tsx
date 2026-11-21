@@ -3,12 +3,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { errorMessage } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => seo("Choose a New Password", "Securely choose a new password for your Streemo account."),
+  head: () => privateSeo("Choose a New Password", "Securely choose a new password for your Streemo account."),
   component: ResetPasswordPage,
 });
 

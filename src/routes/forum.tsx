@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { forumQuery } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { breadcrumbs, seo } from "@/lib/seo";
 import { PageIntro } from "@/components/community/PageIntro";
 import { ThreadRow } from "@/components/community/ThreadRow";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,10 @@ import { useAuth } from "@/components/auth-provider";
 
 export const Route = createFileRoute("/forum")({
   loader: ({ context }) => context.queryClient.ensureQueryData(forumQuery()),
-  head: () => seo("The Adventurer's Forum", "Find a party, share fantasy game guides and lore, or meet fellow streamers in the Streemo community forum."),
+  head: () => seo("Final Fantasy & Zelda Forum", "Ask questions, share Final Fantasy and Zelda tips and lore, find a party or meet fellow streamers in the Streemo community forum.", {
+    path: "/forum",
+    jsonLd: breadcrumbs([{ name: "Home", path: "/" }, { name: "Forum", path: "/forum" }]),
+  }),
   component: ForumPage,
 });
 

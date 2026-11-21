@@ -4,14 +4,20 @@ import { ArrowRight, Flame, Gem, MessageSquare, PlayCircle, Radio } from "lucide
 import heroCrystal from "@/assets/hero-crystal.png";
 import heroImage from "@/assets/streemo-kingdom.jpg";
 import { homeQuery } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
-  head: () => seo("Fantasy Streamers, Stories & Forums", "Blogs, forums and live streams for Final Fantasy, Zelda and beyond. Find your fellowship on Streemo."),
+  head: () => seo("Streemo: Final Fantasy & Zelda Streamers, Guides and Forums", "Final Fantasy and Zelda guides, lore, forums and live streamers in one place. Find fantasy streamers to watch and a community to play with.", {
+    path: "/",
+    jsonLd: [
+      { "@type": "WebSite", name: siteName, url: absoluteUrl("/"), description: "Final Fantasy and Zelda guides, forums and live streamers." },
+      organizationJsonLd,
+    ],
+  }),
   component: Index,
 });
 

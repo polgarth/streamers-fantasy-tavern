@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Gem } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth_/callback")({
-  head: () => seo("Completing Sign In", "Completing your secure sign in to Streemo."),
+  head: () => privateSeo("Completing Sign In", "Completing your secure sign in to Streemo."),
   component: AuthCallback,
 });
 

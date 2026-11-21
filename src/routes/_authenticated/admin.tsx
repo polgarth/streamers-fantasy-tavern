@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gem, Pencil, Plus, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { adminQuery, assignUserRole, removeCategory, saveCategory } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/community/RoleBadge";
@@ -13,7 +13,7 @@ import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Category } from "@/lib/community-types";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => seo("Administration", "Manage Streemo members, account roles and community categories."),
+  head: () => privateSeo("Administration", "Manage Streemo members, account roles and community categories."),
   component: AdminPage,
 });
 

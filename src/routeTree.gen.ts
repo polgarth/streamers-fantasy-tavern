@@ -16,6 +16,8 @@ import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ForumRouteImport } from './routes/forum'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedNewThreadRouteImport } from './routes/_authenticated/new-thread'
@@ -24,6 +26,7 @@ import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as ForumSlugRouteImport } from './routes/forum_.$slug'
+import { Route as GamesSlugRouteImport } from './routes/games.$slug'
 import { Route as MembersUsernameRouteImport } from './routes/members.$username'
 
 const IndexRoute = IndexRouteImport.update({
@@ -58,6 +61,16 @@ const LiveRoute = LiveRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -100,6 +113,11 @@ const ForumSlugRoute = ForumSlugRouteImport.update({
   path: '/forum/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamesSlugRoute = GamesSlugRouteImport.update({
+  id: '/games/$slug',
+  path: '/games/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MembersUsernameRoute = MembersUsernameRouteImport.update({
   id: '/members/$username',
   path: '/members/$username',
@@ -113,6 +131,8 @@ export interface FileRoutesByFullPath {
   '/forum': typeof ForumRoute
   '/live': typeof LiveRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/new-thread': typeof AuthenticatedNewThreadRoute
@@ -121,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/forum/$slug': typeof ForumSlugRoute
+  '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
 }
 export interface FileRoutesByTo {
@@ -130,6 +151,8 @@ export interface FileRoutesByTo {
   '/forum': typeof ForumRoute
   '/live': typeof LiveRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/new-thread': typeof AuthenticatedNewThreadRoute
@@ -138,6 +161,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/forum/$slug': typeof ForumSlugRoute
+  '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
 }
 export interface FileRoutesById {
@@ -149,6 +173,8 @@ export interface FileRoutesById {
   '/forum': typeof ForumRoute
   '/live': typeof LiveRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/new-thread': typeof AuthenticatedNewThreadRoute
@@ -157,6 +183,7 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/blog_/$slug': typeof BlogSlugRoute
   '/forum_/$slug': typeof ForumSlugRoute
+  '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
 }
 export interface FileRouteTypes {
@@ -168,6 +195,8 @@ export interface FileRouteTypes {
     | '/forum'
     | '/live'
     | '/reset-password'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/admin'
     | '/moderation'
     | '/new-thread'
@@ -176,6 +205,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/blog/$slug'
     | '/forum/$slug'
+    | '/games/$slug'
     | '/members/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -185,6 +215,8 @@ export interface FileRouteTypes {
     | '/forum'
     | '/live'
     | '/reset-password'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/admin'
     | '/moderation'
     | '/new-thread'
@@ -193,6 +225,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/blog/$slug'
     | '/forum/$slug'
+    | '/games/$slug'
     | '/members/$username'
   id:
     | '__root__'
@@ -203,6 +236,8 @@ export interface FileRouteTypes {
     | '/forum'
     | '/live'
     | '/reset-password'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/_authenticated/moderation'
     | '/_authenticated/new-thread'
@@ -211,6 +246,7 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/blog_/$slug'
     | '/forum_/$slug'
+    | '/games/$slug'
     | '/members/$username'
   fileRoutesById: FileRoutesById
 }
@@ -222,9 +258,12 @@ export interface RootRouteChildren {
   ForumRoute: typeof ForumRoute
   LiveRoute: typeof LiveRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BlogSlugRoute: typeof BlogSlugRoute
   ForumSlugRoute: typeof ForumSlugRoute
+  GamesSlugRoute: typeof GamesSlugRoute
   MembersUsernameRoute: typeof MembersUsernameRoute
 }
 
@@ -277,6 +316,20 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -335,6 +388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForumSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/games/$slug': {
+      id: '/games/$slug'
+      path: '/games/$slug'
+      fullPath: '/games/$slug'
+      preLoaderRoute: typeof GamesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/members/$username': {
       id: '/members/$username'
       path: '/members/$username'
@@ -372,9 +432,12 @@ const rootRouteChildren: RootRouteChildren = {
   ForumRoute: ForumRoute,
   LiveRoute: LiveRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BlogSlugRoute: BlogSlugRoute,
   ForumSlugRoute: ForumSlugRoute,
+  GamesSlugRoute: GamesSlugRoute,
   MembersUsernameRoute: MembersUsernameRoute,
 }
 export const routeTree = rootRouteImport

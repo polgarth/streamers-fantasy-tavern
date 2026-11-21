@@ -4,13 +4,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { createForumThread, forumQuery } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { privateSeo } from "@/lib/seo";
 import { errorMessage } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/new-thread")({
   loader: ({ context }) => context.queryClient.ensureQueryData(forumQuery()),
-  head: () => seo("Start a Discussion", "Start a new fantasy gaming discussion with the Streemo community."),
+  head: () => privateSeo("Start a Discussion", "Start a new fantasy gaming discussion with the Streemo community."),
   component: NewThreadPage,
 });
 

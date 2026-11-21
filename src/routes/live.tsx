@@ -3,7 +3,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, PlayCircle, Radio } from "lucide-react";
 import heroImage from "@/assets/streemo-kingdom.jpg";
 import { liveQuery } from "@/lib/community.functions";
-import { seo } from "@/lib/seo";
+import { breadcrumbs, seo } from "@/lib/seo";
+import { can } from "@/lib/permissions";
 import { detectPlatform, platformLabels, streamThumbnail } from "@/lib/streaming";
 import type { Profile } from "@/lib/community-types";
 import { useAuth } from "@/components/auth-provider";
@@ -13,13 +14,16 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/live")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery()),
-  head: () => seo("Live Now", "Fantasy streamers broadcasting right now on Twitch, YouTube, TikTok and more."),
+  head: () => seo("Final Fantasy & Zelda Streams Live Now", "Watch Final Fantasy, Zelda and fantasy RPG streamers live right now on Twitch, YouTube, TikTok and Kick.", {
+    path: "/live",
+    jsonLd: breadcrumbs([{ name: "Home", path: "/" }, { name: "Live", path: "/live" }]),
+  }),
   component: LivePage,
 });
 
 function LivePage() {
   const { data } = useSuspenseQuery(liveQuery());
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   return <div className="section-shell py-12 sm:py-16">
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
       <div>
@@ -27,7 +31,7 @@ function LivePage() {
         <h1 className="display-title mt-4 text-4xl">Streams in the realm</h1>
         <p className="mt-3 text-sm text-muted-foreground">{data.live.length ? `${data.live.length} ${data.live.length === 1 ? "creator is" : "creators are"} live right now.` : "Nobody is live at the moment."}</p>
       </div>
-      {user ? <GoLiveButton className="h-11 px-6 text-base" /> : <Button asChild variant="outline"><Link to="/auth" search={{ mode: "signin" }}>Sign in to go live <ArrowRight /></Link></Button>}
+      {can(role, "stream_live") ? <GoLiveButton className="h-11 px-6 text-base" /> : !user && <Button asChild variant="outline"><Link to="/auth" search={{ mode: "signin" }}>Streamer? Sign in <ArrowRight /></Link></Button>}
     </div>
 
     {data.live.length > 0 ? <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{data.live.map((profile) => <LiveCard key={profile.id} profile={profile} />)}</div>
