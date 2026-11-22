@@ -8,6 +8,7 @@ import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/community/RoleBadge";
+import { SiteStats } from "@/components/admin/SiteStats";
 import { errorMessage } from "@/lib/format";
 import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Category } from "@/lib/community-types";
@@ -87,6 +88,8 @@ function AdminPage() {
       <div className="panel p-5"><ShieldCheck className="text-primary" /><p className="mt-4 font-display text-3xl font-bold">{data.roles.filter((item) => item.role === "moderator").length}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">Moderators</p></div>
       <div className="panel p-5"><Gem className="text-primary" /><p className="mt-4 font-display text-3xl font-bold">{data.categories.length}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">Categories</p></div>
     </div>
+
+    <SiteStats />
 
     <section className="panel mt-8 p-6">
       <h2 className="font-display text-xl font-semibold">Members & roles</h2>

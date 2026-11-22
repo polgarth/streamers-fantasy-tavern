@@ -482,6 +482,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_site_bot_stats: { Args: { p_days: number }; Returns: { bot: string; views: number }[] }
+      get_site_stats: { Args: { p_days: number }; Returns: { day: string; page_views: number; unique_visitors: number; bot_views: number }[] }
+      record_page_view: { Args: { p_key: string; p_visitor_hash: string | null; p_bot?: string | null }; Returns: undefined }
       delete_my_account: { Args: never; Returns: undefined }
       has_role: {
         Args: {

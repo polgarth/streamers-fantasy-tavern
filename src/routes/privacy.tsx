@@ -56,6 +56,7 @@ function PrivacyPage() {
           ["Blog posts, forum threads, replies and comments", "To publish what you write. These are public.", "Providing the service (Art. 6(1)(b))"],
           ["Reports you file and moderation actions on your account", "To keep the community safe", "Our legitimate interest in moderation (Art. 6(1)(f))"],
           ["Anonymous visitor ID, whether you're signed in, the page you're on", "Live count of people on the site, shown to staff and streamers", "Your consent (Art. 6(1)(a)), only if you allow it"],
+          ["When a page is loaded: an anonymous ID made from your IP address and browser with a key that changes every day, and the name of a search engine crawler if it is one", "Daily visit totals for our administrators (unique visitors, visits, crawler visits). Your IP address itself is never stored.", "Our legitimate interest in understanding how the site is used (Art. 6(1)(f))"],
           ["IP address and basic request data handled by our hosting providers", "To deliver the site and protect it from abuse", "Our legitimate interest in running a secure site (Art. 6(1)(f))"],
         ]} />
         <p>Your email address is never shown on the site. Other members only see your display name, username and what you choose to publish. We don't sell your data, show ads or use it for profiling.</p>
@@ -95,6 +96,7 @@ function PrivacyPage() {
 
       <Section id="retention" title="How long we keep it">
         <p>We keep your account data for as long as you have an account. When you delete it, it's removed from our live database immediately. Copies may remain in our hosting provider's backups for a short time before they are overwritten.</p>
+        <p>For visit statistics we keep only daily totals. The anonymous daily IDs are deleted after one day, so visits can't be linked across days or back to you.</p>
         <p>Hosting providers keep technical request logs for a short period for security, under their own policies.</p>
       </Section>
 

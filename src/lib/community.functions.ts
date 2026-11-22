@@ -677,6 +677,22 @@ export const removeBannedWord = createServerFn({ method: "POST" })
   });
 
 export const gameHubQuery = (slug: string) => queryOptions({ queryKey: ["game-hub", slug], queryFn: () => getGameHub({ data: { slug } }) });
+/** Admin-only visit statistics: one row per day (Polish time), oldest first, plus crawler totals. */
+export const getSiteStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ days: z.number().int().min(1).max(366) }))
+  .handler(async ({ context, data }) => {
+    const [days, bots] = await Promise.all([
+      context.supabase.rpc("get_site_stats", { p_days: data.days }),
+      context.supabase.rpc("get_site_bot_stats", { p_days: data.days }),
+    ]);
+    fail(days.error); fail(bots.error);
+    return {
+      days: (days.data ?? []).map((row) => ({ day: row.day, visits: row.page_views, unique: row.unique_visitors, bots: row.bot_views })),
+      bots: (bots.data ?? []).map((row) => ({ bot: row.bot, views: Number(row.views) })),
+    };
+  });
+
 export const liveQuery = () => queryOptions({ queryKey: ["live"], queryFn: () => getLiveStreams() });
 export const bannedWordsQuery = () => queryOptions({ queryKey: ["banned-words"], queryFn: () => getBannedWords() });
 export const homeQuery = () => queryOptions({ queryKey: ["community-home"], queryFn: () => getCommunityHome() });
@@ -688,3 +704,4 @@ export const profileQuery = (username: string) => queryOptions({ queryKey: ["pub
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
 export const moderationQuery = () => queryOptions({ queryKey: ["moderation"], queryFn: () => getModerationData() });
 export const adminQuery = () => queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });
+export const siteStatsQuery = (days: number) => queryOptions({ queryKey: ["site-stats", days], queryFn: () => getSiteStats({ data: { days } }), refetchInterval: 30_000 });
