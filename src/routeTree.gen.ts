@@ -23,6 +23,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedNewThreadRouteImport } from './routes/_authenticated/new-thread'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedStreamerRouteImport } from './routes/_authenticated/streamer'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
@@ -99,6 +100,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStreamerRoute = AuthenticatedStreamerRouteImport.update({
+  id: '/streamer',
+  path: '/streamer',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
   id: '/studio',
   path: '/studio',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/moderation': typeof AuthenticatedModerationRoute
   '/new-thread': typeof AuthenticatedNewThreadRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/streamer': typeof AuthenticatedStreamerRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/moderation': typeof AuthenticatedModerationRoute
   '/new-thread': typeof AuthenticatedNewThreadRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/streamer': typeof AuthenticatedStreamerRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/new-thread': typeof AuthenticatedNewThreadRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/streamer': typeof AuthenticatedStreamerRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/blog_/$slug': typeof BlogSlugRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/moderation'
     | '/new-thread'
     | '/profile'
+    | '/streamer'
     | '/studio'
     | '/auth/callback'
     | '/blog/$slug'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/moderation'
     | '/new-thread'
     | '/profile'
+    | '/streamer'
     | '/studio'
     | '/auth/callback'
     | '/blog/$slug'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/_authenticated/moderation'
     | '/_authenticated/new-thread'
     | '/_authenticated/profile'
+    | '/_authenticated/streamer'
     | '/_authenticated/studio'
     | '/auth_/callback'
     | '/blog_/$slug'
@@ -380,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/streamer': {
+      id: '/_authenticated/streamer'
+      path: '/streamer'
+      fullPath: '/streamer'
+      preLoaderRoute: typeof AuthenticatedStreamerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/studio': {
       id: '/_authenticated/studio'
       path: '/studio'
@@ -430,6 +449,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedNewThreadRoute: typeof AuthenticatedNewThreadRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedStreamerRoute: typeof AuthenticatedStreamerRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
@@ -438,6 +458,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedNewThreadRoute: AuthenticatedNewThreadRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedStreamerRoute: AuthenticatedStreamerRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
 }
 

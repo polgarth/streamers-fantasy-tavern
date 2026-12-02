@@ -54,6 +54,7 @@ function PrivacyPage() {
           ["Name, email and profile picture from Google, if you sign in with Google", "To create or sign in to your account", "Providing the service (Art. 6(1)(b))"],
           ["Bio, avatar link and streaming channel links you add", "To show your public profile and stream", "Providing the service (Art. 6(1)(b))"],
           ["Blog posts, forum threads, replies and comments", "To publish what you write. These are public.", "Providing the service (Art. 6(1)(b))"],
+          ["Premium periods: length, start and end dates, and whether it was paid or granted by us", "To give you the premium features you're entitled to", "Providing the service (Art. 6(1)(b))"],
           ["Reports you file and moderation actions on your account", "To keep the community safe", "Our legitimate interest in moderation (Art. 6(1)(f))"],
           ["Anonymous visitor ID, whether you're signed in, the page you're on", "Live count of people on the site, shown to staff and streamers", "Your consent (Art. 6(1)(a)), only if you allow it"],
           ["When a page is loaded: an anonymous ID made from your IP address and browser with a key that changes every day, and the name of a search engine crawler if it is one", "Daily visit totals for our administrators (unique visitors, visits, crawler visits). Your IP address itself is never stored.", "Our legitimate interest in understanding how the site is used (Art. 6(1)(f))"],

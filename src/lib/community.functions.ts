@@ -12,6 +12,7 @@ import { detectPlatform } from "@/lib/streaming";
 import { findGameHub } from "@/lib/games";
 import type { Account, Author, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
 import type { AppRole } from "@/lib/permissions";
+import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 
 function publicClient(url: string, key: string) {
   return createClient<Database>(url, key, {
@@ -261,7 +262,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -270,8 +271,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.from("threads").select("title,slug,body,status,created_at,updated_at").eq("author_id", id).order("created_at"),
       db.from("replies").select("thread_id,content,status,created_at").eq("author_id", id).order("created_at"),
       db.from("reports").select("target_type,target_id,reason,details,status,created_at").eq("reporter_id", id).order("created_at"),
+      db.from("premium_periods").select("term_months,starts_at,ends_at,source,created_at").eq("user_id", id).order("starts_at"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -280,6 +282,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       comments: comments.data ?? [],
       forumThreads: threads.data ?? [],
       forumReplies: replies.data ?? [],
+      premiumPeriods: premium.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };
@@ -292,6 +295,29 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("delete_my_account");
     fail(error);
     return { deleted: true };
+  });
+
+export type MyPlan = {
+  features: PremiumFeature[];
+  /** The active premium period that ends last, if any. */
+  period: { term: PremiumTerm; startsAt: string; endsAt: string; source: string } | null;
+};
+
+/** What the signed-in member may use. The database decides; see drizzle/migrations/0006_premium_entitlements.sql. */
+export const getMyPlan = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MyPlan> => {
+    const now = new Date().toISOString();
+    const [features, periods] = await Promise.all([
+      context.supabase.rpc("my_entitlements"),
+      context.supabase.from("premium_periods").select("term_months,starts_at,ends_at,source").eq("user_id", context.userId).lte("starts_at", now).gt("ends_at", now).order("ends_at", { ascending: false }).limit(1),
+    ]);
+    fail(features.error); fail(periods.error);
+    const active = periods.data?.[0];
+    return {
+      features: (features.data ?? []).filter(isPremiumFeature),
+      period: active ? { term: active.term_months as PremiumTerm, startsAt: active.starts_at, endsAt: active.ends_at, source: active.source } : null,
+    };
   });
 
 export const getStudioData = createServerFn({ method: "GET" })
@@ -701,6 +727,7 @@ export const postQuery = (slug: string) => queryOptions({ queryKey: ["post", slu
 export const forumQuery = () => queryOptions({ queryKey: ["forum"], queryFn: () => getForum() });
 export const threadQuery = (slug: string) => queryOptions({ queryKey: ["thread", slug], queryFn: () => getThread({ data: { slug } }) });
 export const profileQuery = (username: string) => queryOptions({ queryKey: ["public-profile", username], queryFn: () => getPublicProfile({ data: { username } }) });
+export const myPlanQuery = () => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
 export const moderationQuery = () => queryOptions({ queryKey: ["moderation"], queryFn: () => getModerationData() });
 export const adminQuery = () => queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });

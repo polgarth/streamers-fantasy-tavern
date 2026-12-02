@@ -32,6 +32,7 @@ use the editor.
 ## Database
 - The app now runs on its own Supabase project (`rugemymjkobxdtacvbke`), not Lovable Cloud; this overrides the "Database" rule in the Lovable block above. Add schema changes as new files in `drizzle/migrations/` with a `meta/_journal.json` entry and apply them with `npx drizzle-kit migrate` using `DATABASE_URL` from `.env.local` (never commit it).
 - Visit statistics are recorded by `src/server.ts` in production only. The Worker needs the secret `STATS_INGEST_KEY` (Cloudflare → crystal-tavern → Settings → Variables and Secrets); its SHA-256 hash lives in `site_stats_ingest_keys`. To rotate it, insert the new hash there, update the secret, then delete the old hash.
+- Premium features are decided by the database: `premium_periods` (written only by the payment webhook as service_role) and `premium_features` (which term unlocks what); check them on the server with `has_entitlement(user, feature)`. `src/lib/premium.ts` only describes features for the interface and must match the seeded list (a test checks this).
 
 ## Architecture
 - Anchor the pointer-inert crystal to the homepage hero image's floating-island coordinates using container-relative sizing; let it overlap the header and account for the mobile header in Live scrolling.
