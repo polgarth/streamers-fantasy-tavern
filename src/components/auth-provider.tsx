@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,13 +26,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const currentUserId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) {
+      currentUserId.current = null;
       setUser(null); setProfile(null); setRole(null); setLoading(false);
       return;
     }
+    currentUserId.current = data.user.id;
     try {
       const account = await getMyAccount();
       setUser(data.user);
@@ -45,8 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
-    const { data } = supabase.auth.onAuthStateChange((event) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // Supabase also reports SIGNED_IN when it restores the session after the tab or app
+      // comes back into view (e.g. after a file picker or camera on a phone). That's the
+      // same person: reloading everything then would re-render open pages and lose their
+      // state, such as a file just chosen for upload.
+      const nextUserId = session?.user.id ?? null;
+      if (event === "SIGNED_IN" && nextUserId && nextUserId === currentUserId.current) return;
+      currentUserId.current = event === "SIGNED_OUT" ? null : nextUserId;
       window.setTimeout(() => {
         void refresh();
         void router.invalidate();
