@@ -77,6 +77,20 @@ export async function visitorHash(key: string, day: string, ip: string, userAgen
 
 type StatsEnv = { supabaseUrl?: string | undefined; publishableKey?: string | undefined; ingestKey?: string | undefined };
 
+// Nitro passes Cloudflare bindings on the request: req.waitUntil and req.runtime.cloudflare.env.
+export type NitroRequest = Request & { waitUntil?: (promise: Promise<unknown>) => void; runtime?: { cloudflare?: { env?: unknown } } };
+
+/** Settings for recording statistics: Worker bindings first, then process.env. */
+export function statsEnv(request: Request, bindings?: unknown): StatsEnv {
+  const vars = (bindings ?? (request as NitroRequest).runtime?.cloudflare?.env ?? {}) as Record<string, string | undefined>;
+  const read = (name: string) => vars[name] ?? (typeof process === "undefined" ? undefined : process.env[name]);
+  return { supabaseUrl: read("SUPABASE_URL"), publishableKey: read("SUPABASE_PUBLISHABLE_KEY"), ingestKey: read("STATS_INGEST_KEY") };
+}
+
+function clientIp(request: Request) {
+  return request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+}
+
 /** Sends one visit to the database. Never throws: statistics must not break the page. */
 export async function recordVisit(request: Request, kind: NonNullable<VisitKind>, env: StatsEnv) {
   const { supabaseUrl, publishableKey, ingestKey } = env;
@@ -84,8 +98,7 @@ export async function recordVisit(request: Request, kind: NonNullable<VisitKind>
   try {
     let hash: string | null = null;
     if (!kind.bot) {
-      const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-      hash = await visitorHash(ingestKey, statsDay(), ip, request.headers.get("user-agent") ?? "");
+      hash = await visitorHash(ingestKey, statsDay(), clientIp(request), request.headers.get("user-agent") ?? "");
     }
     const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/record_page_view`, {
       method: "POST",
@@ -95,5 +108,33 @@ export async function recordVisit(request: Request, kind: NonNullable<VisitKind>
     if (!response.ok) console.error(`[stats] record_page_view failed: ${response.status} ${await response.text()}`);
   } catch (error) {
     console.error("[stats] record_page_view failed", error);
+  }
+}
+
+/**
+ * Counts one view of a streamer's profile (drizzle/migrations/0007_profile_stats.sql).
+ * The visitor's own sign-in token is passed on so the database can skip owners
+ * looking at their own profile. Never throws.
+ */
+export async function recordProfileVisit(request: Request, username: string, env: StatsEnv) {
+  const { supabaseUrl, publishableKey, ingestKey } = env;
+  if (!supabaseUrl || !publishableKey || !ingestKey) return false;
+  if (detectBot(request.headers.get("user-agent"))) return false;
+  try {
+    const hash = await visitorHash(ingestKey, statsDay(), clientIp(request), request.headers.get("user-agent") ?? "");
+    const bearer = request.headers.get("authorization");
+    const signedIn = bearer?.startsWith("Bearer ") && bearer.split(".").length === 3;
+    const headers: Record<string, string> = { apikey: publishableKey, "content-type": "application/json" };
+    if (signedIn) headers["authorization"] = bearer!;
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/record_profile_view`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_key: ingestKey, p_username: username, p_visitor_hash: hash }),
+    });
+    if (!response.ok) console.error(`[stats] record_profile_view failed: ${response.status} ${await response.text()}`);
+    return response.ok;
+  } catch (error) {
+    console.error("[stats] record_profile_view failed", error);
+    return false;
   }
 }

@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
+import { ProfileStats } from "@/components/stats/ProfileStats";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { myPlanQuery, type MyPlan } from "@/lib/community.functions";
@@ -64,9 +65,14 @@ function StreamerPanel() {
 
       <TabsContent value="profile" className="mt-6 grid gap-8"><ProfileSettings /><StreamChannels /></TabsContent>
       <TabsContent value="stats" className="mt-6">
-        <PremiumTab plan={plan} features={["profile_stats"]} title="Profile statistics" onSeePlans={() => setTab("subscription")}>
+        {plan?.features.includes("profile_stats") ? <section className="panel p-6 sm:p-8">
+          <div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><p className="eyebrow">Included in your plan</p></div>
+          <h2 className="display-title mt-3 text-2xl">Profile statistics</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">How many people visit your public profile each day. A visitor is counted once a day, however many times they look.</p>
+          <div className="mt-6"><ProfileStats /></div>
+        </section> : <PremiumTab plan={plan} features={["profile_stats"]} title="Profile statistics" ready onSeePlans={() => setTab("subscription")}>
           How many people visit your profile each day, unique visitors and the trend over 7 to 365 days, as numbers or a chart. Bots and your own visits aren't counted.
-        </PremiumTab>
+        </PremiumTab>}
       </TabsContent>
       <TabsContent value="notifications" className="mt-6">
         <PremiumTab plan={plan} features={["custom_tag", "viewer_push"]} title="Your tag and live notifications" onSeePlans={() => setTab("subscription")}>
@@ -89,13 +95,13 @@ function PlanBadge({ plan }: { plan: MyPlan | undefined }) {
   return <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground">Free plan</span>;
 }
 
-function PremiumTab({ plan, features, title, children, onSeePlans }: { plan: MyPlan | undefined; features: PremiumFeature[]; title: string; children: ReactNode; onSeePlans: () => void }) {
+function PremiumTab({ plan, features, title, children, ready = false, onSeePlans }: { plan: MyPlan | undefined; features: PremiumFeature[]; title: string; children: ReactNode; ready?: boolean; onSeePlans: () => void }) {
   const unlocked = !!plan && features.every((feature) => plan.features.includes(feature));
   return <section className="panel p-6 sm:p-8">
     <div className="flex items-center gap-2">{unlocked ? <Sparkles className="size-4 text-primary" /> : <Lock className="size-4 text-muted-foreground" />}<p className="eyebrow">{unlocked ? "Included in your plan" : "Premium"}</p></div>
     <h2 className="display-title mt-3 text-2xl">{title}</h2>
     <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{children}</p>
-    <p className="mt-5 rounded-md border border-dashed p-4 text-sm text-muted-foreground">We're building this now. It will appear here as soon as it's ready{unlocked ? "." : ", for streamers with Premium."}</p>
+    <p className="mt-5 rounded-md border border-dashed p-4 text-sm text-muted-foreground">{ready ? "Your profile visits are already being counted. Premium shows you the numbers, including the days before you upgrade." : `We're building this now. It will appear here as soon as it's ready${unlocked ? "." : ", for streamers with Premium."}`}</p>
     {!unlocked && <Button variant="outline" className="mt-5" onClick={onSeePlans}><Crown />See Premium plans</Button>}
   </section>;
 }

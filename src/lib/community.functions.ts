@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { notFound } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { queryOptions } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { detectPlatform } from "@/lib/streaming";
 import { findGameHub } from "@/lib/games";
 import type { Account, Author, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
 import type { AppRole } from "@/lib/permissions";
+import { recordProfileVisit, statsEnv } from "@/lib/visit-tracking";
 import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 
 function publicClient(url: string, key: string) {
@@ -262,7 +264,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -272,8 +274,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.from("replies").select("thread_id,content,status,created_at").eq("author_id", id).order("created_at"),
       db.from("reports").select("target_type,target_id,reason,details,status,created_at").eq("reporter_id", id).order("created_at"),
       db.from("premium_periods").select("term_months,starts_at,ends_at,source,created_at").eq("user_id", id).order("starts_at"),
+      db.rpc("my_profile_stats"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -283,6 +286,8 @@ export const exportMyData = createServerFn({ method: "GET" })
       forumThreads: threads.data ?? [],
       forumReplies: replies.data ?? [],
       premiumPeriods: premium.data ?? [],
+      // Daily totals only; visitors are anonymous.
+      profileVisits: profileVisits.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };
@@ -704,6 +709,36 @@ export const removeBannedWord = createServerFn({ method: "POST" })
 
 export const gameHubQuery = (slug: string) => queryOptions({ queryKey: ["game-hub", slug], queryFn: () => getGameHub({ data: { slug } }) });
 /** Admin-only visit statistics: one row per day (Polish time), oldest first, plus crawler totals. */
+/** Counts a view of a streamer's profile. Called by the profile page; never fails the page. */
+export const recordProfileView = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ username: z.string().regex(/^[a-zA-Z0-9_]{3,30}$/) }))
+  .handler(async ({ data }) => {
+    // Local development shares the production database; keep test traffic out of the statistics.
+    if (import.meta.env.DEV) return { counted: false };
+    const request = getRequest();
+    return { counted: await recordProfileVisit(request, data.username, statsEnv(request)) };
+  });
+
+/** Daily profile visits: the owner's own (Premium), or any profile for administrators. */
+export const getProfileStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ days: z.number().int().min(1).max(366), profileId: z.string().uuid().optional() }))
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.rpc("get_profile_stats", { p_profile_id: data.profileId ?? context.userId, p_days: data.days });
+    fail(error);
+    return { days: (rows ?? []).map((row) => ({ day: row.day, visits: row.views, unique: row.unique_visitors })) };
+  });
+
+/** Administrators: streamer profiles ranked by visits. */
+export const getProfileStatsRanking = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ days: z.number().int().min(1).max(366) }))
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.rpc("get_profile_stats_ranking", { p_days: data.days });
+    fail(error);
+    return (rows ?? []).map((row) => ({ profileId: row.profile_id, username: row.username, displayName: row.display_name, visits: Number(row.views), unique: Number(row.unique_visitors) }));
+  });
+
 export const getSiteStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ days: z.number().int().min(1).max(366) }))
@@ -731,4 +766,6 @@ export const myPlanQuery = () => queryOptions({ queryKey: ["my-plan"], queryFn: 
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
 export const moderationQuery = () => queryOptions({ queryKey: ["moderation"], queryFn: () => getModerationData() });
 export const adminQuery = () => queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });
+export const profileStatsQuery = (days: number, profileId?: string) => queryOptions({ queryKey: ["profile-stats", profileId ?? "me", days], queryFn: () => getProfileStats({ data: { days, profileId } }), refetchInterval: 60_000 });
+export const profileStatsRankingQuery = (days: number) => queryOptions({ queryKey: ["profile-stats-ranking", days], queryFn: () => getProfileStatsRanking({ data: { days } }) });
 export const siteStatsQuery = (days: number) => queryOptions({ queryKey: ["site-stats", days], queryFn: () => getSiteStats({ data: { days } }), refetchInterval: 30_000 });

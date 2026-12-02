@@ -2,7 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { classifyVisit, recordVisit } from "./lib/visit-tracking";
+import { classifyVisit, recordVisit, statsEnv, type NitroRequest } from "./lib/visit-tracking";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -46,8 +46,6 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 type WorkerContext = { waitUntil?: (promise: Promise<unknown>) => void };
-// Nitro passes Cloudflare bindings on the request: req.waitUntil and req.runtime.cloudflare.env.
-type NitroRequest = Request & WorkerContext & { runtime?: { cloudflare?: { env?: unknown } } };
 
 /** Counts the visit for the admin statistics without delaying the response. */
 function trackVisit(request: Request, response: Response, env: unknown, ctx: unknown) {
@@ -56,9 +54,7 @@ function trackVisit(request: Request, response: Response, env: unknown, ctx: unk
   const kind = classifyVisit(request, response.status, response.headers.get("content-type"));
   if (!kind) return;
   const nitroRequest = request as NitroRequest;
-  const vars = (env ?? nitroRequest.runtime?.cloudflare?.env ?? {}) as Record<string, string | undefined>;
-  const read = (name: string) => vars[name] ?? (typeof process === "undefined" ? undefined : process.env[name]);
-  const work = recordVisit(request, kind, { supabaseUrl: read("SUPABASE_URL"), publishableKey: read("SUPABASE_PUBLISHABLE_KEY"), ingestKey: read("STATS_INGEST_KEY") });
+  const work = recordVisit(request, kind, statsEnv(request, env));
   // Without waitUntil a Worker may stop the write as soon as the response is sent.
   const context = (ctx as WorkerContext | undefined)?.waitUntil ? (ctx as WorkerContext) : nitroRequest;
   if (context.waitUntil) context.waitUntil(work);

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { classifyVisit, detectBot, statsDay, visitorHash } from "@/lib/visit-tracking";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { classifyVisit, detectBot, recordProfileVisit, statsDay, visitorHash } from "@/lib/visit-tracking";
 
 const chrome = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
@@ -58,5 +58,36 @@ describe("Anonymous visitor ids", () => {
 
   it("use the Polish calendar day", () => {
     expect(statsDay(new Date("2026-11-22T23:30:00Z"))).toBe("2026-11-23");
+  });
+});
+
+describe("Profile views", () => {
+  const env = { supabaseUrl: "https://db.example/", publishableKey: "sb_publishable_x", ingestKey: "key" };
+  const call = (headers: Record<string, string>) => new Request("https://crystal-tavern.example/_serverFn/x", { method: "POST", headers: { "user-agent": chrome, "cf-connecting-ip": "203.0.113.7", ...headers } });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("skip bots and missing settings without calling the database", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await recordProfileVisit(call({ "user-agent": googlebot }), "hero", env)).toBe(false);
+    expect(await recordProfileVisit(call({}), "hero", { ...env, ingestKey: undefined })).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("send an anonymous hash, never the IP, and pass on the visitor's sign-in so owners aren't counted", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await recordProfileVisit(call({ authorization: "Bearer a.b.c" }), "hero", env)).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://db.example/rest/v1/rpc/record_profile_view");
+    const body = JSON.parse(init.body as string);
+    expect(body).toMatchObject({ p_key: "key", p_username: "hero" });
+    expect(body.p_visitor_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(init.body).not.toContain("203.0.113.7");
+    expect((init.headers as Record<string, string>)["authorization"]).toBe("Bearer a.b.c");
+
+    await recordProfileVisit(call({}), "hero", env);
+    expect((fetchMock.mock.calls[1]![1] as RequestInit).headers).not.toHaveProperty("authorization");
   });
 });
