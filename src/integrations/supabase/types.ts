@@ -500,6 +500,10 @@ export type Database = {
       delete_my_account: { Args: never; Returns: undefined }
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean }
       my_entitlements: { Args: never; Returns: string[] }
+      record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
+      get_profile_stats: { Args: { p_profile_id: string; p_days: number }; Returns: { day: string; views: number; unique_visitors: number }[] }
+      get_profile_stats_ranking: { Args: { p_days: number }; Returns: { profile_id: string; username: string; display_name: string; views: number; unique_visitors: number }[] }
+      my_profile_stats: { Args: never; Returns: { day: string; views: number; unique_visitors: number }[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

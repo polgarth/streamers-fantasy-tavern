@@ -27,7 +27,7 @@
 - [x] SEO: Final Fantasy and Zelda game hubs, structured data, sitemap, robots.txt, noindex for private pages
 - [x] SEO checklist and search preview in the creator studio
 - [x] Streamer panel (Profile, Statistics, Notifications, Subscription tabs) and the premium entitlements foundation (stage E1)
-- [ ] E2: profile visit statistics in the Statistics tab (Premium)
+- [x] E2: profile visit statistics in the Statistics tab (Premium), plus a streamer profile ranking for administrators
 - [ ] E3: streamer tags for viewers and notification preferences
 - [ ] E4: Web Push live notifications (VAPID, service worker, manifest); admin-only sending at first
 - [ ] E5: payments, plans, webhooks, Subscription tab, terms of sale
