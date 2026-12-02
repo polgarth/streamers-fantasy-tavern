@@ -351,6 +351,17 @@ export const getMyTags = createServerFn({ method: "GET" })
     };
   });
 
+export type TagFollower = { username: string; display_name: string; avatar_url: string | null; role: AppRole; is_live: boolean; followed_at: string; shows_tag: boolean };
+
+/** Streamer panel: who follows your tag (public profile fields only). Empty if you have no tag. */
+export const getMyTagFollowers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TagFollower[]> => {
+    const { data, error } = await context.supabase.rpc("my_tag_followers");
+    fail(error);
+    return (data ?? []) as TagFollower[];
+  });
+
 const tagIdInput = z.object({ tagId: z.string().uuid() });
 
 export const followTag = createServerFn({ method: "POST" })
@@ -905,6 +916,7 @@ export const forumQuery = () => queryOptions({ queryKey: ["forum"], queryFn: () 
 export const threadQuery = (slug: string) => queryOptions({ queryKey: ["thread", slug], queryFn: () => getThread({ data: { slug } }) });
 export const profileQuery = (username: string) => queryOptions({ queryKey: ["public-profile", username], queryFn: () => getPublicProfile({ data: { username } }) });
 export const myTagsQuery = () => queryOptions({ queryKey: ["my-tags"], queryFn: () => getMyTags() });
+export const myTagFollowersQuery = () => queryOptions({ queryKey: ["my-tags", "followers"], queryFn: () => getMyTagFollowers() });
 export const myPlanQuery =() => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
 export const moderationQuery = () => queryOptions({ queryKey: ["moderation"], queryFn: () => getModerationData() });
