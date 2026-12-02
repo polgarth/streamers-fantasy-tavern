@@ -63,16 +63,17 @@ export function FollowedTags() {
           <input type="radio" name="shown-tag" className="accent-primary" checked={!data.shownTagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: null } }), "No tag shown", true)} />
           <span className="text-muted-foreground">Don't show a tag</span>
         </label>
-        {data.follows.map((follow) => <div key={follow.tagId} className="flex flex-wrap items-center gap-3 rounded-md border px-4 py-3">
-          <label className="flex min-w-0 flex-1 items-center gap-3 text-sm">
+        {data.follows.map((follow) => <div key={follow.tagId} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-4 py-3">
+          {/* Phones: tag and streamer on the first line, notifications and unfollow below. */}
+          <label className="flex min-w-0 basis-full items-center gap-3 text-sm sm:basis-0 sm:flex-1">
             <input type="radio" name="shown-tag" className="accent-primary" checked={data.shownTagId === follow.tagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: follow.tagId } }), `${follow.name} is shown next to your name`, true)} />
-            <TagBadge tag={{ name: follow.name, active_logo: follow.logo }} />
-            {follow.streamer && <Link to="/members/$username" params={{ username: follow.streamer.username }} className="truncate text-xs text-muted-foreground hover:text-primary">{follow.streamer.display_name}</Link>}
+            <TagBadge tag={{ name: follow.name, active_logo: follow.logo }} className="shrink-0" />
+            {follow.streamer && <Link to="/members/$username" params={{ username: follow.streamer.username }} className="min-w-0 truncate text-xs text-muted-foreground hover:text-primary">{follow.streamer.display_name}</Link>}
           </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground"><Bell className="size-3.5" />Live notifications
+          <label className="ml-7 flex flex-1 items-center gap-2 text-xs text-muted-foreground sm:ml-0 sm:flex-none"><Bell className="size-3.5 shrink-0" />Live notifications
             <Switch checked={follow.notify} disabled={busy} onCheckedChange={(notify) => void run(() => setTagNotify({ data: { tagId: follow.tagId, notify } }))} aria-label={`Live notifications for ${follow.name}`} />
           </label>
-          <Button variant="ghost" size="icon" disabled={busy} aria-label={`Unfollow ${follow.name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${follow.name}`, data.shownTagId === follow.tagId)}><X /></Button>
+          <Button variant="ghost" size="icon" className="shrink-0" disabled={busy} aria-label={`Unfollow ${follow.name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${follow.name}`, data.shownTagId === follow.tagId)}><X /></Button>
         </div>)}
       </div>}
   </section>;
