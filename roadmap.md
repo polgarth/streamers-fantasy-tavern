@@ -28,7 +28,7 @@
 - [x] SEO checklist and search preview in the creator studio
 - [x] Streamer panel (Profile, Statistics, Notifications, Subscription tabs) and the premium entitlements foundation (stage E1)
 - [x] E2: profile visit statistics in the Statistics tab (Premium), plus a streamer profile ranking for administrators
-- [ ] E3: streamer tags for viewers and notification preferences
+- [x] E3: streamer tags (name and logo, Premium), followed by viewers who show one next to their name and choose live notifications per streamer
 - [ ] E4: Web Push live notifications (VAPID, service worker, manifest); admin-only sending at first
 - [ ] E5: payments, plans, webhooks, Subscription tab, terms of sale
 - [ ] E6: premium avatar frame, profile customisation, animated avatar

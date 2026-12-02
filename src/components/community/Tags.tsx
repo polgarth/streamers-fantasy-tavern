@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, BellOff, Check, ImageUp, Plus, Save, Tag, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/components/auth-provider";
+import { TagBadge } from "@/components/community/TagBadge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { followTag, myTagsQuery, removeMyTagLogo, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/community.functions";
+import { errorMessage } from "@/lib/format";
+import { tagLogoRules } from "@/lib/image-check";
+import { tagLogoUrl, type TagBadge as TagBadgeData } from "@/lib/tags";
+
+function useTagActions() {
+  const queryClient = useQueryClient();
+  const { refresh } = useAuth();
+  const [busy, setBusy] = useState(false);
+  async function run(action: () => Promise<unknown>, success?: string, refreshProfile = false) {
+    setBusy(true);
+    try {
+      await action();
+      await queryClient.invalidateQueries({ queryKey: ["my-tags"] });
+      if (refreshProfile) { await refresh(); await queryClient.invalidateQueries(); }
+      if (success) toast.success(success);
+    } catch (error) { toast.error(errorMessage(error)); } finally { setBusy(false); }
+  }
+  return { busy, run };
+}
+
+/** On a streamer's public profile: follow their tag and switch live notifications on or off. */
+export function FollowTagButton({ tag }: { tag: TagBadgeData & { profile_id: string } }) {
+  const { user, loading } = useAuth();
+  const { data } = useQuery({ ...myTagsQuery(), enabled: Boolean(user) });
+  const { busy, run } = useTagActions();
+  if (loading) return null;
+  if (!user) return <Button asChild variant="outline" size="sm"><Link to="/auth" search={{ mode: "signin", redirect: typeof window === "undefined" ? undefined : window.location.pathname }}><Plus />Follow {tag.name}</Link></Button>;
+  if (user.id === tag.profile_id || !data) return null;
+  const follow = data.follows.find((item) => item.tagId === tag.profile_id);
+  if (!follow) return <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => followTag({ data: { tagId: tag.profile_id } }), `You follow ${tag.name}. Choose it in My profile to show it next to your name.`)}><Plus />Follow {tag.name}</Button>;
+  return <div className="flex flex-wrap gap-2">
+    <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => unfollowTag({ data: { tagId: tag.profile_id } }), `You no longer follow ${tag.name}`, data.shownTagId === tag.profile_id)} className="border-crystal/50 text-crystal"><Check />Following</Button>
+    <Button variant="outline" size="sm" disabled={busy} aria-pressed={follow.notify} onClick={() => void run(() => setTagNotify({ data: { tagId: tag.profile_id, notify: !follow.notify } }), follow.notify ? "Live notifications off" : "Live notifications on. They start arriving once notifications launch.")}>
+      {follow.notify ? <><Bell />Notifying</> : <><BellOff />Notify me</>}
+    </Button>
+  </div>;
+}
+
+/** On My profile: the tags this member follows, which one they show, and per-streamer notifications. */
+export function FollowedTags() {
+  const { data, isLoading } = useQuery(myTagsQuery());
+  const { busy, run } = useTagActions();
+  return <section className="panel p-6 sm:p-8">
+    <div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><p className="eyebrow">Streamer tags</p></div>
+    <h2 className="display-title mt-3 text-2xl">Tags you follow</h2>
+    <p className="mt-2 text-sm text-muted-foreground">Follow streamers' tags on their profiles. Pick one to show next to your name, and choose whose live streams you want to hear about. Notifications will start once they launch on the site.</p>
+    {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading your tags…</p> : !data.follows.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">You don't follow any tags yet. Look for "Follow" on a streamer's profile.</p> :
+      <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
+        <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
+          <input type="radio" name="shown-tag" className="accent-primary" checked={!data.shownTagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: null } }), "No tag shown", true)} />
+          <span className="text-muted-foreground">Don't show a tag</span>
+        </label>
+        {data.follows.map((follow) => <div key={follow.tagId} className="flex flex-wrap items-center gap-3 rounded-md border px-4 py-3">
+          <label className="flex min-w-0 flex-1 items-center gap-3 text-sm">
+            <input type="radio" name="shown-tag" className="accent-primary" checked={data.shownTagId === follow.tagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: follow.tagId } }), `${follow.name} is shown next to your name`, true)} />
+            <TagBadge tag={{ name: follow.name, active_logo: follow.logo }} />
+            {follow.streamer && <Link to="/members/$username" params={{ username: follow.streamer.username }} className="truncate text-xs text-muted-foreground hover:text-primary">{follow.streamer.display_name}</Link>}
+          </label>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground"><Bell className="size-3.5" />Live notifications
+            <Switch checked={follow.notify} disabled={busy} onCheckedChange={(notify) => void run(() => setTagNotify({ data: { tagId: follow.tagId, notify } }))} aria-label={`Live notifications for ${follow.name}`} />
+          </label>
+          <Button variant="ghost" size="icon" disabled={busy} aria-label={`Unfollow ${follow.name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${follow.name}`, data.shownTagId === follow.tagId)}><X /></Button>
+        </div>)}
+      </div>}
+  </section>;
+}
+
+async function fileToBase64(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  return btoa(binary);
+}
+
+/** Streamer panel: create or rename your tag and set its logo (Premium). */
+export function TagEditor() {
+  const { data } = useQuery(myTagsQuery());
+  const { busy, run } = useTagActions();
+  const [name, setName] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const own = data?.own ?? null;
+  useEffect(() => { setName(own?.name ?? ""); }, [own?.name]);
+  if (!data) return <p className="text-sm text-muted-foreground">Loading your tag…</p>;
+  const logo = tagLogoUrl(own?.activeLogo);
+
+  async function upload(file: File) {
+    if (file.size > tagLogoRules.maxBytes) { toast.error("The logo must be 256 KB or smaller."); return; }
+    await run(async () => uploadMyTagLogo({ data: { base64: await fileToBase64(file) } }), "Logo updated", true);
+  }
+
+  return <div className="grid gap-6">
+    <form className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={(event) => { event.preventDefault(); void run(() => saveMyTag({ data: { name } }), own ? "Tag renamed" : "Tag created", true); }}>
+      <label className="form-label">Tag name<input className="form-field" minLength={2} maxLength={20} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Crystal Guard" required /><span className="mt-1 block text-xs font-normal text-muted-foreground">2–20 characters. Viewers wear it next to their name.</span></label>
+      <Button disabled={busy || name.trim() === own?.name}><Save />{own ? "Rename tag" : "Create tag"}</Button>
+    </form>
+
+    {own && <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-[auto_1fr] sm:items-center">
+      <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border bg-background/40">{logo ? <img src={logo} alt={`${own.name} logo`} className="size-full object-cover" /> : <Tag className="size-6 text-muted-foreground" />}</div>
+      <div>
+        <p className="text-sm font-semibold">Logo</p>
+        <p className="mt-1 text-xs text-muted-foreground">PNG, JPG or WebP, up to 256 KB, between {tagLogoRules.minSide}×{tagLogoRules.minSide} and {tagLogoRules.maxSide}×{tagLogoRules.maxSide} pixels. Square images look best.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}><ImageUp />{own.logoPath ? "Replace logo" : "Upload logo"}</Button>
+          {own.logoPath && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => removeMyTagLogo(), "Logo removed", true)}><Trash2 />Remove</Button>}
+        </div>
+      </div>
+    </div>}
+
+    {own && <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <span className="text-muted-foreground">Preview <TagBadge tag={{ name: own.name, active_logo: own.activeLogo }} className="ml-2" /></span>
+      <span><span className="font-semibold tabular-nums">{own.followers}</span> <span className="text-muted-foreground">{own.followers === 1 ? "follower" : "followers"}</span></span>
+      <span><span className="font-semibold tabular-nums">{own.notifyOn}</span> <span className="text-muted-foreground">want live notifications</span></span>
+    </div>}
+  </div>;
+}

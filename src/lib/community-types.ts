@@ -1,5 +1,6 @@
 import type { AppRole } from "@/lib/permissions";
 import type { StreamPlatform } from "@/lib/streaming";
+import type { TagBadge } from "@/lib/tags";
 
 export type StreamLink = {
   id: string;
@@ -20,6 +21,10 @@ export type Profile = {
   role?: AppRole;
   created_at: string;
   stream_links?: StreamLink[];
+  /** The streamer tag this member shows next to their name. */
+  shown_tag?: TagBadge | null;
+  /** This streamer's own tag (public profile only). */
+  tag?: (TagBadge & { profile_id: string }) | null;
 };
 
 export type Category = {
@@ -31,7 +36,7 @@ export type Category = {
   position: number;
 };
 
-export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live">>) | null;
+export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live" | "shown_tag">>) | null;
 export type Post = {
   id: string;
   author_id: string | null;

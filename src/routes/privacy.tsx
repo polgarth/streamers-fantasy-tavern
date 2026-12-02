@@ -55,6 +55,8 @@ function PrivacyPage() {
           ["Bio, avatar link and streaming channel links you add", "To show your public profile and stream", "Providing the service (Art. 6(1)(b))"],
           ["Blog posts, forum threads, replies and comments", "To publish what you write. These are public.", "Providing the service (Art. 6(1)(b))"],
           ["Premium periods: length, start and end dates, and whether it was paid or granted by us", "To give you the premium features you're entitled to", "Providing the service (Art. 6(1)(b))"],
+          ["Streamer tags you follow, the one you show next to your name, and whether you want live notifications from each streamer", "To show your chosen tag (public) and, once notifications launch, to tell you when those streamers go live. Streamers only see how many people follow them, not who.", "Providing the service (Art. 6(1)(b))"],
+          ["A streamer's own tag name and logo", "To show the tag on the site. These are public.", "Providing the service (Art. 6(1)(b))"],
           ["Reports you file and moderation actions on your account", "To keep the community safe", "Our legitimate interest in moderation (Art. 6(1)(f))"],
           ["Anonymous visitor ID, whether you're signed in, the page you're on", "Live count of people on the site, shown to staff and streamers", "Your consent (Art. 6(1)(a)), only if you allow it"],
           ["When a page is loaded: an anonymous ID made from your IP address and browser with a key that changes every day, and the name of a search engine crawler if it is one", "Daily visit totals for our administrators (unique visitors, visits, crawler visits), and daily totals of visits to each streamer's profile, which the streamer can see with Premium. Your IP address itself is never stored, and nobody can see who visited.", "Our legitimate interest in understanding how the site is used (Art. 6(1)(f))"],
@@ -65,7 +67,7 @@ function PrivacyPage() {
 
       <Section id="where" title="Where your data is stored">
         <Table head={["Provider", "What it does", "Location"]} rows={[
-          [<strong key="s">Supabase</strong>, "Database and sign-in: your account, email, profile and everything you post", "Amazon Web Services, US West (Oregon, USA)"],
+          [<strong key="s">Supabase</strong>, "Database, sign-in and file storage (tag logos): your account, email, profile and everything you post", "Amazon Web Services, US West (Oregon, USA)"],
           [<strong key="c">Cloudflare</strong>, "Hosts the website and delivers pages", "Cloudflare's global network, nearest data centre to you"],
           [<strong key="g">Google</strong>, "Sign-in with Google, only if you use it", "Google's global infrastructure"],
         ]} />
