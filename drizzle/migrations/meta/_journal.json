@@ -64,6 +64,13 @@
       "when": 1796236688700,
       "tag": "0008_streamer_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796238178282,
+      "tag": "0009_web_push",
+      "breakpoints": true
     }
   ]
 }

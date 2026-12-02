@@ -30,10 +30,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Stories, streams and fellowship for Final Fantasy, Zelda and fantasy gaming adventurers." },
       { name: "author", content: "The Crystal Tavern" },
       { name: "theme-color", content: "#101a2c" },
+      // Needed on iPhone and iPad, where notifications work only from the home-screen app.
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Crystal Tavern" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,

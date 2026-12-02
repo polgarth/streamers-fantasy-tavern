@@ -7,7 +7,8 @@ import { useAuth } from "@/components/auth-provider";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { followTag, myTagsQuery, removeMyTagLogo, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/community.functions";
+import { followTag, myPushStatusQuery, myTagsQuery, removeMyTagLogo, removePushSubscription, savePushSubscription, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/community.functions";
+import { currentPushSubscription, pushSupport, subscribeThisDevice, unsubscribeThisDevice, type PushSupport } from "@/lib/push-client";
 import { errorMessage } from "@/lib/format";
 import { tagLogoRules } from "@/lib/image-check";
 import { tagLogoUrl, type TagBadge as TagBadgeData } from "@/lib/tags";
@@ -40,7 +41,7 @@ export function FollowTagButton({ tag }: { tag: TagBadgeData & { profile_id: str
   if (!follow) return <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => followTag({ data: { tagId: tag.profile_id } }), `You follow ${tag.name}. Choose it in My profile to show it next to your name.`)}><Plus />Follow {tag.name}</Button>;
   return <div className="flex flex-wrap gap-2">
     <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => unfollowTag({ data: { tagId: tag.profile_id } }), `You no longer follow ${tag.name}`, data.shownTagId === tag.profile_id)} className="border-crystal/50 text-crystal"><Check />Following</Button>
-    <Button variant="outline" size="sm" disabled={busy} aria-pressed={follow.notify} onClick={() => void run(() => setTagNotify({ data: { tagId: tag.profile_id, notify: !follow.notify } }), follow.notify ? "Live notifications off" : "Live notifications on. They start arriving once notifications launch.")}>
+    <Button variant="outline" size="sm" disabled={busy} aria-pressed={follow.notify} onClick={() => void run(() => setTagNotify({ data: { tagId: tag.profile_id, notify: !follow.notify } }), follow.notify ? "Live notifications off" : "Live notifications on. Make sure notifications are turned on for this device in My profile.")}>
       {follow.notify ? <><Bell />Notifying</> : <><BellOff />Notify me</>}
     </Button>
   </div>;
@@ -53,7 +54,8 @@ export function FollowedTags() {
   return <section className="panel p-6 sm:p-8">
     <div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><p className="eyebrow">Streamer tags</p></div>
     <h2 className="display-title mt-3 text-2xl">Tags you follow</h2>
-    <p className="mt-2 text-sm text-muted-foreground">Follow streamers' tags on their profiles. Pick one to show next to your name, and choose whose live streams you want to hear about. Notifications will start once they launch on the site.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Follow streamers' tags on their profiles. Pick one to show next to your name, and choose whose live streams you want to hear about.</p>
+    <div className="mt-5"><DeviceNotifications /></div>
     {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading your tags…</p> : !data.follows.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">You don't follow any tags yet. Look for "Follow" on a streamer's profile.</p> :
       <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
         <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
@@ -73,6 +75,70 @@ export function FollowedTags() {
         </div>)}
       </div>}
   </section>;
+}
+
+/** Turns live notifications on or off for the device the member is using now. */
+export function DeviceNotifications() {
+  const queryClient = useQueryClient();
+  const { data: status } = useQuery(myPushStatusQuery());
+  const [support, setSupport] = useState<PushSupport | null>(null);
+  const [endpoint, setEndpoint] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setSupport(pushSupport());
+    void currentPushSubscription().then((subscription) => setEndpoint(subscription?.endpoint ?? null)).catch(() => setEndpoint(null));
+  }, []);
+  const enabled = Boolean(endpoint && status?.endpoints.includes(endpoint));
+  const otherDevices = (status?.endpoints.length ?? 0) - (enabled ? 1 : 0);
+
+  async function toggle() {
+    setBusy(true);
+    try {
+      if (enabled) {
+        const removed = await unsubscribeThisDevice();
+        await removePushSubscription({ data: { endpoint: removed ?? endpoint } });
+        setEndpoint(null);
+        toast.success("Notifications are off on this device");
+      } else {
+        const subscription = await subscribeThisDevice();
+        await savePushSubscription({ data: subscription });
+        setEndpoint(subscription.endpoint);
+        toast.success("Notifications are on for this device");
+      }
+      await queryClient.invalidateQueries({ queryKey: ["my-push"] });
+    } catch (error) {
+      toast.error(errorMessage(error));
+      setSupport(pushSupport());
+    } finally { setBusy(false); }
+  }
+
+  return <div className="rounded-lg border bg-background/40 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2 text-sm font-semibold">{enabled ? <Bell className="size-4 text-crystal" /> : <BellOff className="size-4 text-muted-foreground" />}Notifications on this device</div>
+      {support === "available" && <Button size="sm" variant={enabled ? "outline" : "default"} disabled={busy || !status} onClick={() => void toggle()}>{enabled ? "Turn off" : "Turn on"}</Button>}
+    </div>
+    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+      {support === null ? "Checking this browser…"
+        : support === "unsupported" ? "This browser can't receive notifications. Try Chrome, Edge, Firefox or Safari."
+        : support === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings, then reload this page."
+        : support === "ios-home-screen" ? <>On iPhone and iPad, notifications work from the home-screen app (iOS 16.4 or later): tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>, open The Crystal Tavern from your home screen, sign in and turn notifications on there.</>
+        : enabled ? "You'll get a notification when a streamer you've switched on below goes live. You can turn this off at any time."
+        : "Your browser will ask for permission. We only send notifications for the streamers you switch on below."}
+      {otherDevices > 0 && ` Also on ${otherDevices} other ${otherDevices === 1 ? "device" : "devices"}.`}
+    </p>
+  </div>;
+}
+
+/** Streamer panel: whether going live sends notifications, and how many are left today. */
+export function LivePushStatus() {
+  const { data } = useQuery(myPushStatusQuery());
+  if (!data) return <p className="text-sm text-muted-foreground">Checking notifications…</p>;
+  if (!data.maySend) return <p className="text-sm leading-6 text-muted-foreground">Followers can already switch notifications on for you. Sending is being tested by the Tavern's administrators first and will open to Premium streamers soon.</p>;
+  const left = Math.max(data.dailyLimit - data.sentLast24h, 0);
+  return <div className="grid gap-2 text-sm leading-6">
+    <p className="text-muted-foreground">When you press Go live, followers who switched notifications on for you get "<span className="text-foreground">… is streaming</span>", which opens the channel you picked. Switching channels while you're already live doesn't send another one.</p>
+    <p><span className="font-semibold tabular-nums">{data.reachableDevices}</span> <span className="text-muted-foreground">{data.reachableDevices === 1 ? "device" : "devices"} would be notified now ·</span> <span className="font-semibold tabular-nums">{left}</span> <span className="text-muted-foreground">of {data.dailyLimit} notifications left in the last 24 hours</span></p>
+  </div>;
 }
 
 async function fileToBase64(file: File) {

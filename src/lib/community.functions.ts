@@ -9,11 +9,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { bannedWordInput, liveStatusInput, messageInput, postInput, profileSchema, streamLinksInput, threadInput } from "@/lib/validation";
 import { slugify } from "@/lib/format";
 import { createCensor, type Censor } from "@/lib/censor";
-import { detectPlatform } from "@/lib/streaming";
+import { detectPlatform, platformLabels } from "@/lib/streaming";
+import { sendPush, type PushResult, type VapidKeys } from "@/lib/web-push";
+import { privacyEmail } from "@/lib/legal";
 import { findGameHub } from "@/lib/games";
 import type { Account, Author, Category, Comment, Post, Profile, Reply, Report, ReportTarget, Sanction, Thread } from "@/lib/community-types";
 import type { AppRole } from "@/lib/permissions";
-import { recordProfileVisit, statsEnv } from "@/lib/visit-tracking";
+import { recordProfileVisit, statsEnv, type NitroRequest } from "@/lib/visit-tracking";
 import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 import { tagLogoBucket, tagNameInput, type FollowedTag, type MyTags } from "@/lib/tags";
 import { imageMimeTypes, readImageInfo, tagLogoProblem, tagLogoRules } from "@/lib/image-check";
@@ -268,7 +270,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, pushDevices] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -281,8 +283,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.rpc("my_profile_stats"),
       db.from("streamer_tags").select("name,logo_path,created_at,updated_at").eq("profile_id", id).maybeSingle(),
       db.from("tag_follows").select("notify,created_at,tag:streamer_tags(name)").eq("follower_id", id).order("created_at"),
+      db.from("push_subscriptions").select("created_at,last_success_at").eq("user_id", id).order("created_at"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, pushDevices]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -296,6 +299,8 @@ export const exportMyData = createServerFn({ method: "GET" })
       profileVisits: profileVisits.data ?? [],
       streamerTag: ownTag.data,
       followedTags: follows.data ?? [],
+      // Devices with live notifications on. Their push addresses and keys are left out on purpose.
+      notificationDevices: pushDevices.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };
@@ -584,9 +589,99 @@ export const setMyLiveStatus = createServerFn({ method: "POST" })
     const { data: link, error: linkError } = await context.supabase.from("stream_links").select("url").eq("id", data.linkId).eq("profile_id", context.userId).single();
     fail(linkError);
     const url = required(link, "Choose one of your own channels").url;
+    const { data: before, error: beforeError } = await context.supabase.from("profiles").select("is_live").eq("id", context.userId).single();
+    fail(beforeError);
     const { error } = await context.supabase.from("profiles").update({ is_live: true, stream_url: url, updated_at: new Date().toISOString() }).eq("id", context.userId);
     fail(error);
+    // Only going live (not switching channel while live) notifies followers.
+    if (!before?.is_live) {
+      const request = getRequest() as NitroRequest;
+      const work = notifyLiveFollowers(context.supabase, context.userId, url, request);
+      // Let the Worker finish sending after the response, so Go live stays instant.
+      if (request.waitUntil) request.waitUntil(work); else await work;
+    }
     return { live: true, url };
+  });
+
+function vapidKeys(request: NitroRequest): VapidKeys | null {
+  const bindings = (request.runtime?.cloudflare?.env ?? {}) as Record<string, string | undefined>;
+  const privateKey = bindings["VAPID_PRIVATE_KEY"] ?? process.env["VAPID_PRIVATE_KEY"];
+  const publicKey = import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined;
+  return privateKey && publicKey ? { privateKey, publicKey, subject: `mailto:${privacyEmail}` } : null;
+}
+
+/** Sends "<name> is streaming" to followers who asked for it. Never throws: going live must not fail because of it. */
+async function notifyLiveFollowers(db: AuthedClient, userId: string, url: string, request: NitroRequest) {
+  try {
+    const vapid = vapidKeys(request);
+    if (!vapid) { console.warn("[push] VAPID_PRIVATE_KEY is not set; live notifications are off"); return; }
+    const { data: devices, error } = await db.rpc("claim_live_push");
+    if (error) { if (error.code !== "42501") console.warn(`[push] ${error.message}`); return; }
+    if (!devices?.length) return;
+    const { data: me } = await db.from("profiles").select("display_name,username").eq("id", userId).single();
+    const name = me?.display_name ?? "A streamer";
+    const message = { title: `${name} is streaming`, body: `Live now on ${platformLabels[detectPlatform(url)]}. Tap to watch.`, url, tag: `live-${me?.username ?? userId}` };
+    const topic = `live${userId.replace(/-/g, "").slice(0, 28)}`;
+    const results: PushResult[] = [];
+    for (let index = 0; index < devices.length; index += 25) {
+      results.push(...await Promise.all(devices.slice(index, index + 25).map((device) => sendPush(device, message, vapid, { topic }))));
+    }
+    const { error: finishError } = await db.rpc("finish_live_push", {
+      p_send_id: devices[0]!.send_id,
+      p_delivered: results.filter((result) => result.ok).length,
+      p_delivered_endpoints: results.filter((result) => result.ok).map((result) => result.endpoint),
+      p_gone_endpoints: results.filter((result) => result.gone).map((result) => result.endpoint),
+    });
+    if (finishError) console.warn(`[push] ${finishError.message}`);
+  } catch (error) {
+    console.error("[push] live notification failed", error);
+  }
+}
+
+const pushSubscriptionInput = z.object({
+  endpoint: z.string().url().max(1000).startsWith("https://"),
+  p256dh: z.string().regex(/^[A-Za-z0-9_-]{80,100}$/),
+  auth: z.string().regex(/^[A-Za-z0-9_-]{16,32}$/),
+});
+
+/** Saves this device for live notifications, after the member allowed them in their browser. */
+export const savePushSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(pushSubscriptionInput)
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("save_push_subscription", { p_endpoint: data.endpoint, p_p256dh: data.p256dh, p_auth: data.auth });
+    fail(error);
+    return { saved: true };
+  });
+
+export const removePushSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ endpoint: z.string().max(1000).nullable() }))
+  .handler(async ({ context, data }) => {
+    let query = context.supabase.from("push_subscriptions").delete().eq("user_id", context.userId);
+    if (data.endpoint) query = query.eq("endpoint", data.endpoint);
+    const { error } = await query;
+    fail(error);
+    return { removed: true };
+  });
+
+/** Devices the signed-in member gets notifications on, and (for streamers) their sending allowance. */
+export const getMyPushStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [devices, status] = await Promise.all([
+      context.supabase.from("push_subscriptions").select("endpoint,created_at").eq("user_id", context.userId),
+      context.supabase.rpc("my_live_push_status"),
+    ]);
+    fail(devices.error); fail(status.error);
+    const row = status.data?.[0];
+    return {
+      endpoints: (devices.data ?? []).map((device) => device.endpoint),
+      maySend: row?.may_send ?? false,
+      sentLast24h: row?.sent_last_24h ?? 0,
+      dailyLimit: row?.daily_limit ?? 3,
+      reachableDevices: row?.reachable_devices ?? 0,
+    };
   });
 
 export const createBlogPost = createServerFn({ method: "POST" })
@@ -904,7 +999,8 @@ export const postQuery = (slug: string) => queryOptions({ queryKey: ["post", slu
 export const forumQuery = () => queryOptions({ queryKey: ["forum"], queryFn: () => getForum() });
 export const threadQuery = (slug: string) => queryOptions({ queryKey: ["thread", slug], queryFn: () => getThread({ data: { slug } }) });
 export const profileQuery = (username: string) => queryOptions({ queryKey: ["public-profile", username], queryFn: () => getPublicProfile({ data: { username } }) });
-export const myTagsQuery = () => queryOptions({ queryKey: ["my-tags"], queryFn: () => getMyTags() });
+export const myPushStatusQuery = () => queryOptions({ queryKey: ["my-push"], queryFn: () => getMyPushStatus() });
+export const myTagsQuery =() => queryOptions({ queryKey: ["my-tags"], queryFn: () => getMyTags() });
 export const myPlanQuery =() => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
 export const moderationQuery = () => queryOptions({ queryKey: ["moderation"], queryFn: () => getModerationData() });

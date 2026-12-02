@@ -57,6 +57,7 @@ function PrivacyPage() {
           ["Premium periods: length, start and end dates, and whether it was paid or granted by us", "To give you the premium features you're entitled to", "Providing the service (Art. 6(1)(b))"],
           ["Streamer tags you follow, the one you show next to your name, and whether you want live notifications from each streamer", "To show your chosen tag (public) and, once notifications launch, to tell you when those streamers go live. Streamers only see how many people follow them, not who.", "Providing the service (Art. 6(1)(b))"],
           ["A streamer's own tag name and logo", "To show the tag on the site. These are public.", "Providing the service (Art. 6(1)(b))"],
+          ["For each device where you turn on live notifications: the address your browser's push service gave us and the keys to encrypt messages to it", "To send the live notifications you asked for", "Your consent (Art. 6(1)(a)), given by turning notifications on. Turn them off at any time in My profile or your browser."],
           ["Reports you file and moderation actions on your account", "To keep the community safe", "Our legitimate interest in moderation (Art. 6(1)(f))"],
           ["Anonymous visitor ID, whether you're signed in, the page you're on", "Live count of people on the site, shown to staff and streamers", "Your consent (Art. 6(1)(a)), only if you allow it"],
           ["When a page is loaded: an anonymous ID made from your IP address and browser with a key that changes every day, and the name of a search engine crawler if it is one", "Daily visit totals for our administrators (unique visitors, visits, crawler visits), and daily totals of visits to each streamer's profile, which the streamer can see with Premium. Your IP address itself is never stored, and nobody can see who visited.", "Our legitimate interest in understanding how the site is used (Art. 6(1)(f))"],
@@ -70,6 +71,7 @@ function PrivacyPage() {
           [<strong key="s">Supabase</strong>, "Database, sign-in and file storage (tag logos): your account, email, profile and everything you post", "Amazon Web Services, US West (Oregon, USA)"],
           [<strong key="c">Cloudflare</strong>, "Hosts the website and delivers pages", "Cloudflare's global network, nearest data centre to you"],
           [<strong key="g">Google</strong>, "Sign-in with Google, only if you use it", "Google's global infrastructure"],
+          [<strong key="p">Your browser's push service</strong>, "Delivers live notifications, only if you turn them on: Google (Chrome, Edge, Android), Mozilla (Firefox) or Apple (Safari). Messages are encrypted so the service can't read them.", "The provider's global infrastructure"],
         ]} />
         <p>Because some of these providers process data outside the European Economic Area, transfers are covered by their data processing agreements, which include the European Commission's Standard Contractual Clauses, and where applicable the EU–US Data Privacy Framework.</p>
         <p>The <Link to="/live" className="font-semibold text-primary underline-offset-4 hover:underline">Live</Link> page shows stream previews loaded directly from Twitch and YouTube, so those services can see your IP address when you open it. Fonts are served from our own site.</p>
@@ -100,6 +102,7 @@ function PrivacyPage() {
       <Section id="retention" title="How long we keep it">
         <p>We keep your account data for as long as you have an account. When you delete it, it's removed from our live database immediately. Copies may remain in our hosting provider's backups for a short time before they are overwritten.</p>
         <p>For visit statistics, including visits to streamers' profiles, we keep only daily totals. The anonymous daily IDs are deleted after one day, so visits can't be linked across days or back to you.</p>
+        <p>A device stays registered for live notifications until you turn them off, unfollow, delete your account, or the browser tells us the registration has expired.</p>
         <p>Hosting providers keep technical request logs for a short period for security, under their own policies.</p>
       </Section>
 
@@ -121,7 +124,7 @@ function PrivacyPage() {
           <li><strong>correct</strong> it: edit your profile at any time,</li>
           <li><strong>delete</strong> it: delete your account on your profile,</li>
           <li><strong>restrict</strong> or <strong>object</strong> to processing based on our legitimate interest,</li>
-          <li><strong>withdraw consent</strong> to the visitor count at any time in the cookie settings, without affecting anything done before.</li>
+          <li><strong>withdraw consent</strong> to the visitor count at any time in the cookie settings, and to live notifications in My profile or your browser, without affecting anything done before.</li>
         </ul>
         <p>Write to <Mail /> for anything you can't do yourself. You can also complain to a data protection authority. In Poland that's the President of the Personal Data Protection Office (UODO, <a href="https://uodo.gov.pl" className="font-semibold text-primary underline-offset-4 hover:underline" rel="noopener noreferrer" target="_blank">uodo.gov.pl</a>), or the authority where you live.</p>
         <p>You must be at least {minimumAge} to create an account. We'll update this page if anything changes and show the new date at the top.</p>

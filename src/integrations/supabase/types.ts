@@ -499,6 +499,18 @@ export type Database = {
           { foreignKeyName: "tag_follows_tag_id_fkey"; columns: ["tag_id"]; isOneToOne: false; referencedRelation: "streamer_tags"; referencedColumns: ["profile_id"] },
         ]
       }
+      push_subscriptions: {
+        Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string; last_success_at: string | null }
+        Insert: { id?: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at?: string; last_success_at?: string | null }
+        Update: { id?: string; user_id?: string; endpoint?: string; p256dh?: string; auth?: string; created_at?: string; last_success_at?: string | null }
+        Relationships: []
+      }
+      push_sends: {
+        Row: { id: string; streamer_id: string; sent_at: string; recipients: number; delivered: number | null }
+        Insert: { id?: string; streamer_id: string; sent_at?: string; recipients?: number; delivered?: number | null }
+        Update: { id?: string; streamer_id?: string; sent_at?: string; recipients?: number; delivered?: number | null }
+        Relationships: []
+      }
       premium_features: {
         Row: { feature: string; min_term_months: number }
         Insert: { feature: string; min_term_months: number }
@@ -523,6 +535,10 @@ export type Database = {
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean }
       my_entitlements: { Args: never; Returns: string[] }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
+      save_push_subscription: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string }; Returns: undefined }
+      claim_live_push: { Args: never; Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[] }
+      finish_live_push: { Args: { p_send_id: string; p_delivered: number; p_delivered_endpoints: string[]; p_gone_endpoints: string[] }; Returns: undefined }
+      my_live_push_status: { Args: never; Returns: { may_send: boolean; sent_last_24h: number; daily_limit: number; reachable_devices: number }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
       get_profile_stats: { Args: { p_profile_id: string; p_days: number }; Returns: { day: string; views: number; unique_visitors: number }[] }
       get_profile_stats_ranking: { Args: { p_days: number }; Returns: { profile_id: string; username: string; display_name: string; views: number; unique_visitors: number }[] }
