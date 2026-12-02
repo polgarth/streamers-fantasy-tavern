@@ -8,6 +8,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
 import { ProfileStats } from "@/components/stats/ProfileStats";
+import { TagEditor } from "@/components/community/Tags";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { myPlanQuery, type MyPlan } from "@/lib/community.functions";
@@ -75,9 +76,21 @@ function StreamerPanel() {
         </PremiumTab>}
       </TabsContent>
       <TabsContent value="notifications" className="mt-6">
-        <PremiumTab plan={plan} features={["custom_tag", "viewer_push"]} title="Your tag and live notifications" onSeePlans={() => setTab("subscription")}>
-          Viewers follow your tag and can switch on notifications for you. When you go live they get a "{profile.display_name} is streaming" notification that opens the channel you choose.
-        </PremiumTab>
+        {plan?.features.includes("custom_tag") ? <div className="grid gap-8">
+          <section className="panel p-6 sm:p-8">
+            <div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><p className="eyebrow">Included in your plan</p></div>
+            <h2 className="display-title mt-3 text-2xl">Your tag</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Viewers follow your tag from your profile and can wear it next to their name across the Tavern. They can also ask to be notified when you go live.</p>
+            <div className="mt-6"><TagEditor /></div>
+          </section>
+          <section className="panel p-6 sm:p-8">
+            <div className="flex items-center gap-2"><BellRing className="size-4 text-primary" /><p className="eyebrow">Coming next</p></div>
+            <h2 className="display-title mt-3 text-2xl">Live notifications</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Followers can already switch notifications on for you. When sending launches, they'll get a "{profile.display_name} is streaming" notification that opens the channel you choose.</p>
+          </section>
+        </div> : <PremiumTab plan={plan} features={["custom_tag", "viewer_push"]} title="Your tag and live notifications" onSeePlans={() => setTab("subscription")}>
+          Viewers follow your tag and wear it next to their name, and can switch on notifications for you. When you go live they get a "{profile.display_name} is streaming" notification that opens the channel you choose.
+        </PremiumTab>}
       </TabsContent>
       <TabsContent value="subscription" className="mt-6"><Subscription plan={plan} /></TabsContent>
     </Tabs>

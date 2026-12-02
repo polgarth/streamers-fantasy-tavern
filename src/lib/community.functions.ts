@@ -15,6 +15,8 @@ import type { Account, Author, Category, Comment, Post, Profile, Reply, Report, 
 import type { AppRole } from "@/lib/permissions";
 import { recordProfileVisit, statsEnv } from "@/lib/visit-tracking";
 import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
+import { tagLogoBucket, tagNameInput, type FollowedTag, type MyTags } from "@/lib/tags";
+import { imageMimeTypes, readImageInfo, tagLogoProblem, tagLogoRules } from "@/lib/image-check";
 
 function publicClient(url: string, key: string) {
   return createClient<Database>(url, key, {
@@ -43,12 +45,14 @@ function required<T>(value: T | null, message = "The requested content was not f
   return value;
 }
 
-const postFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url,role,is_live),category:categories(name,slug)";
-const postDetailFields = "id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live,bio,stream_links(id,platform,url,position)),category:categories(name,slug)";
-const threadFields ="id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live),category:categories(name,slug),replies(count)";
-const profileFields = "id,username,display_name,bio,avatar_url,stream_url,is_live,role,created_at";
+// Embedded with every author: the tag they show next to their name.
+const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo)";
+const postFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug)`;
+const postDetailFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag},bio,stream_links(id,platform,url,position)),category:categories(name,slug)`;
+const threadFields = `id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug),replies(count)`;
+const profileFields = `id,username,display_name,bio,avatar_url,stream_url,is_live,role,created_at,${shownTag}`;
 const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
-const messageFields = "id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url,role,is_live)";
+const messageFields = `id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag})`;
 
 let censorCache: { censor: Censor; expires: number } | null = null;
 
@@ -230,7 +234,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
   .handler(async ({ data: input }) => {
     const db = client();
     const [{ data, error }, censor] = await Promise.all([
-      db.from("profiles").select(profileWithLinksFields).eq("username", input.username).maybeSingle(),
+      db.from("profiles").select(`${profileWithLinksFields},tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`).eq("username", input.username).maybeSingle(),
       loadCensor(db),
     ]);
     fail(error);
@@ -264,7 +268,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -275,8 +279,10 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.from("reports").select("target_type,target_id,reason,details,status,created_at").eq("reporter_id", id).order("created_at"),
       db.from("premium_periods").select("term_months,starts_at,ends_at,source,created_at").eq("user_id", id).order("starts_at"),
       db.rpc("my_profile_stats"),
+      db.from("streamer_tags").select("name,logo_path,created_at,updated_at").eq("profile_id", id).maybeSingle(),
+      db.from("tag_follows").select("notify,created_at,tag:streamer_tags(name)").eq("follower_id", id).order("created_at"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -288,6 +294,8 @@ export const exportMyData = createServerFn({ method: "GET" })
       premiumPeriods: premium.data ?? [],
       // Daily totals only; visitors are anonymous.
       profileVisits: profileVisits.data ?? [],
+      streamerTag: ownTag.data,
+      followedTags: follows.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };
@@ -297,9 +305,143 @@ export const exportMyData = createServerFn({ method: "GET" })
 export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    // Storage files aren't removed by the database, so delete the tag logo first.
+    await removeTagLogoFiles(context.supabase, context.userId);
     const { error } = await context.supabase.rpc("delete_my_account");
     fail(error);
     return { deleted: true };
+  });
+
+type AuthedClient = ReturnType<typeof client>;
+
+async function removeTagLogoFiles(db: AuthedClient, userId: string, keep?: string) {
+  const { data } = await db.storage.from(tagLogoBucket).list(userId, { limit: 100 });
+  const paths = (data ?? []).map((file) => `${userId}/${file.name}`).filter((path) => path !== keep);
+  if (paths.length) await db.storage.from(tagLogoBucket).remove(paths);
+}
+
+function tagError(error: { code?: string; message: string } | null) {
+  if (!error) return;
+  if (error.code === "42501" || error.code === "PGRST116") throw new Error("Your own tag is a Premium feature");
+  if (error.code === "23505") throw new Error("Another streamer already uses this tag name");
+  if (error.code === "23514") throw new Error(error.message.includes("Follow") ? "Follow this tag before showing it" : "This tag name isn't allowed");
+  throw new Error(error.message);
+}
+
+type FollowRow = { tag_id: string; notify: boolean; tag: { name: string; active_logo: string | null; streamer: { username: string; display_name: string } | null } | null };
+
+/** Tags the signed-in member follows, the one they show, and their own tag if they're a streamer. */
+export const getMyTags = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MyTags> => {
+    const db = context.supabase;
+    const [follows, profile, own, stats] = await Promise.all([
+      db.from("tag_follows").select("tag_id,notify,tag:streamer_tags(name,active_logo,streamer:profiles!streamer_tags_profile_id_fkey(username,display_name))").eq("follower_id", context.userId).order("created_at"),
+      db.from("profiles").select("shown_tag_id").eq("id", context.userId).single(),
+      db.from("streamer_tags").select("name,logo_path,active_logo").eq("profile_id", context.userId).maybeSingle(),
+      db.rpc("my_tag_stats"),
+    ]);
+    fail(follows.error); fail(profile.error); fail(own.error); fail(stats.error);
+    const counts = stats.data?.[0];
+    const ownTag = own.data as { name: string; logo_path: string | null; active_logo: string | null } | null;
+    return {
+      follows: ((follows.data ?? []) as unknown as FollowRow[]).flatMap((row): FollowedTag[] => row.tag ? [{ tagId: row.tag_id, name: row.tag.name, logo: row.tag.active_logo, streamer: row.tag.streamer, notify: row.notify }] : []),
+      shownTagId: profile.data?.shown_tag_id ?? null,
+      own: ownTag ? { name: ownTag.name, logoPath: ownTag.logo_path, activeLogo: ownTag.active_logo, followers: counts?.followers ?? 0, notifyOn: counts?.notify_on ?? 0 } : null,
+    };
+  });
+
+const tagIdInput = z.object({ tagId: z.string().uuid() });
+
+export const followTag = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(tagIdInput)
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("tag_follows").upsert({ follower_id: context.userId, tag_id: data.tagId }, { onConflict: "follower_id,tag_id", ignoreDuplicates: true });
+    tagError(error);
+    return { following: true };
+  });
+
+export const unfollowTag = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(tagIdInput)
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("tag_follows").delete().eq("follower_id", context.userId).eq("tag_id", data.tagId);
+    tagError(error);
+    return { following: false };
+  });
+
+/** Live notifications for one streamer. Only the preference is stored until Web Push arrives (E4). */
+export const setTagNotify = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(tagIdInput.extend({ notify: z.boolean() }))
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.from("tag_follows").update({ notify: data.notify }).eq("follower_id", context.userId).eq("tag_id", data.tagId).select("tag_id");
+    tagError(error);
+    if (!rows?.length) throw new Error("Follow this tag first");
+    return { notify: data.notify };
+  });
+
+export const setShownTag = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ tagId: z.string().uuid().nullable() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("profiles").update({ shown_tag_id: data.tagId }).eq("id", context.userId);
+    tagError(error);
+    return { shownTagId: data.tagId };
+  });
+
+/** Creates or renames the signed-in streamer's tag (Premium: custom_tag; the database enforces it). */
+export const saveMyTag = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(tagNameInput)
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const censor = await loadCensor(client());
+    if (censor(data.name) !== data.name) throw new Error("This tag name isn't allowed");
+    const { data: existing, error: readError } = await db.from("streamer_tags").select("profile_id").eq("profile_id", context.userId).maybeSingle();
+    fail(readError);
+    // An update blocked by RLS matches no row, which .single() reports as PGRST116.
+    const { error } = existing
+      ? await db.from("streamer_tags").update({ name: data.name, updated_at: new Date().toISOString() }).eq("profile_id", context.userId).select("profile_id").single()
+      : await db.from("streamer_tags").insert({ profile_id: context.userId, name: data.name }).select("profile_id").single();
+    tagError(error);
+    return { name: data.name };
+  });
+
+/** Replaces the tag logo. The image's real format and size are checked here before it's stored. */
+export const uploadMyTagLogo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ base64: z.string().max(Math.ceil((tagLogoRules.maxBytes * 4) / 3) + 8) }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    let bytes: Uint8Array;
+    try { bytes = Uint8Array.from(atob(data.base64), (char) => char.charCodeAt(0)); } catch { throw new Error("The logo couldn't be read. Try another file."); }
+    const problem = tagLogoProblem(bytes);
+    if (problem) throw new Error(problem);
+    const { format } = readImageInfo(bytes)!;
+    const { data: tag, error: tagReadError } = await db.from("streamer_tags").select("logo_path").eq("profile_id", context.userId).maybeSingle();
+    fail(tagReadError);
+    if (!tag) throw new Error("Save a tag name first");
+    const path = `${context.userId}/logo-${Date.now()}.${format === "jpeg" ? "jpg" : format}`;
+    const upload = await db.storage.from(tagLogoBucket).upload(path, bytes, { contentType: imageMimeTypes[format], cacheControl: "31536000", upsert: false });
+    if (upload.error) throw new Error(/row-level security|unauthori[sz]ed|403/i.test(upload.error.message) ? "Your own tag is a Premium feature" : upload.error.message);
+    const { error } = await db.from("streamer_tags").update({ logo_path: path, updated_at: new Date().toISOString() }).eq("profile_id", context.userId).select("profile_id").single();
+    if (error) {
+      await db.storage.from(tagLogoBucket).remove([path]);
+      tagError(error);
+    }
+    await removeTagLogoFiles(db, context.userId, path);
+    return { logoPath: path };
+  });
+
+export const removeMyTagLogo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await context.supabase.from("streamer_tags").update({ logo_path: null, updated_at: new Date().toISOString() }).eq("profile_id", context.userId);
+    fail(error);
+    await removeTagLogoFiles(context.supabase, context.userId);
+    return { logoPath: null };
   });
 
 export type MyPlan = {
@@ -762,7 +904,8 @@ export const postQuery = (slug: string) => queryOptions({ queryKey: ["post", slu
 export const forumQuery = () => queryOptions({ queryKey: ["forum"], queryFn: () => getForum() });
 export const threadQuery = (slug: string) => queryOptions({ queryKey: ["thread", slug], queryFn: () => getThread({ data: { slug } }) });
 export const profileQuery = (username: string) => queryOptions({ queryKey: ["public-profile", username], queryFn: () => getPublicProfile({ data: { username } }) });
-export const myPlanQuery = () => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
+export const myTagsQuery = () => queryOptions({ queryKey: ["my-tags"], queryFn: () => getMyTags() });
+export const myPlanQuery =() => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
 export const moderationQuery = () => queryOptions({ queryKey: ["moderation"], queryFn: () => getModerationData() });
 export const adminQuery = () => queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });

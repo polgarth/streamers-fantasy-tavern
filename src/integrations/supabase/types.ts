@@ -187,6 +187,7 @@ export type Database = {
           id: string
           is_live: boolean
           role: Database["public"]["Enums"]["app_role"]
+          shown_tag_id: string | null
           stream_url: string | null
           updated_at: string
           username: string
@@ -199,6 +200,7 @@ export type Database = {
           id: string
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
+          shown_tag_id?: string | null
           stream_url?: string | null
           updated_at?: string
           username: string
@@ -211,11 +213,14 @@ export type Database = {
           id?: string
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
+          shown_tag_id?: string | null
           stream_url?: string | null
           updated_at?: string
           username?: string
         }
-        Relationships: []
+        Relationships: [
+          { foreignKeyName: "profiles_shown_tag_id_fkey"; columns: ["shown_tag_id"]; isOneToOne: false; referencedRelation: "streamer_tags"; referencedColumns: ["profile_id"] },
+        ]
       }
       replies: {
         Row: {
@@ -477,6 +482,23 @@ export type Database = {
           },
         ]
       }
+      streamer_tags: {
+        Row: { profile_id: string; name: string; logo_path: string | null; created_at: string; updated_at: string }
+        Insert: { profile_id: string; name: string; logo_path?: string | null; created_at?: string; updated_at?: string }
+        Update: { profile_id?: string; name?: string; logo_path?: string | null; created_at?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "streamer_tags_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: true; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      tag_follows: {
+        Row: { follower_id: string; tag_id: string; notify: boolean; created_at: string }
+        Insert: { follower_id: string; tag_id: string; notify?: boolean; created_at?: string }
+        Update: { follower_id?: string; tag_id?: string; notify?: boolean; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "tag_follows_follower_id_fkey"; columns: ["follower_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "tag_follows_tag_id_fkey"; columns: ["tag_id"]; isOneToOne: false; referencedRelation: "streamer_tags"; referencedColumns: ["profile_id"] },
+        ]
+      }
       premium_features: {
         Row: { feature: string; min_term_months: number }
         Insert: { feature: string; min_term_months: number }
@@ -500,6 +522,7 @@ export type Database = {
       delete_my_account: { Args: never; Returns: undefined }
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean }
       my_entitlements: { Args: never; Returns: string[] }
+      my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
       get_profile_stats: { Args: { p_profile_id: string; p_days: number }; Returns: { day: string; views: number; unique_visitors: number }[] }
       get_profile_stats_ranking: { Args: { p_days: number }; Returns: { profile_id: string; username: string; display_name: string; views: number; unique_visitors: number }[] }
