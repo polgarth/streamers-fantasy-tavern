@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Check, ImageUp, Plus, Save, Tag, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { TagBadge } from "@/components/community/TagBadge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { followTag, myPushStatusQuery, myTagsQuery, removeMyTagLogo, removePushSubscription, savePushSubscription, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/community.functions";
 import { currentPushSubscription, pushSupport, subscribeThisDevice, unsubscribeThisDevice, type PushSupport } from "@/lib/push-client";
 import { errorMessage } from "@/lib/format";
 import { tagLogoRules } from "@/lib/image-check";
 import { tagLogoUrl, type TagBadge as TagBadgeData } from "@/lib/tags";
+import { prepareTagLogo } from "@/lib/logo-prepare";
+import { cn } from "@/lib/utils";
 
 function useTagActions() {
   const queryClient = useQueryClient();
@@ -141,27 +143,26 @@ export function LivePushStatus() {
   </div>;
 }
 
-async function fileToBase64(file: File) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-  return btoa(binary);
-}
-
 /** Streamer panel: create or rename your tag and set its logo (Premium). */
 export function TagEditor() {
   const { data } = useQuery(myTagsQuery());
   const { busy, run } = useTagActions();
   const [name, setName] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
   const own = data?.own ?? null;
   useEffect(() => { setName(own?.name ?? ""); }, [own?.name]);
   if (!data) return <p className="text-sm text-muted-foreground">Loading your tag…</p>;
   const logo = tagLogoUrl(own?.activeLogo);
 
   async function upload(file: File) {
-    if (file.size > tagLogoRules.maxBytes) { toast.error("The logo must be 256 KB or smaller."); return; }
-    await run(async () => uploadMyTagLogo({ data: { base64: await fileToBase64(file) } }), "Logo updated", true);
+    const progress = toast.loading("Uploading logo…");
+    try {
+      const base64 = await prepareTagLogo(file);
+      await run(() => uploadMyTagLogo({ data: { base64 } }), "Logo updated", true);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      toast.dismiss(progress);
+    }
   }
 
   return <div className="grid gap-6">
@@ -174,10 +175,13 @@ export function TagEditor() {
       <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border bg-background/40">{logo ? <img src={logo} alt={`${own.name} logo`} className="size-full object-cover" /> : <Tag className="size-6 text-muted-foreground" />}</div>
       <div>
         <p className="text-sm font-semibold">Logo</p>
-        <p className="mt-1 text-xs text-muted-foreground">PNG, JPG or WebP, up to 256 KB, between {tagLogoRules.minSide}×{tagLogoRules.minSide} and {tagLogoRules.maxSide}×{tagLogoRules.maxSide} pixels. Square images look best.</p>
+        <p className="mt-1 text-xs text-muted-foreground">A PNG, JPG or WebP picture, at least {tagLogoRules.minSide}×{tagLogoRules.minSide} pixels. Bigger pictures are scaled down to {tagLogoRules.maxSide}×{tagLogoRules.maxSide} for you. Square images look best.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}><ImageUp />{own.logoPath ? "Replace logo" : "Upload logo"}</Button>
+          {/* A real label around the input opens the picker natively on every browser, phones included. */}
+          <label className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer focus-within:ring-2 focus-within:ring-ring", busy && "pointer-events-none opacity-50")}>
+            <ImageUp />{own.logoPath ? "Replace logo" : "Upload logo"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
+          </label>
           {own.logoPath && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => removeMyTagLogo(), "Logo removed", true)}><Trash2 />Remove</Button>}
         </div>
       </div>
