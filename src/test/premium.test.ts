@@ -1,0 +1,24 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { featuresForTerm, isPremiumFeature, premiumFeatureKeys, premiumFeatures } from "@/lib/premium";
+
+describe("Premium plans", () => {
+  it("unlock more with longer terms", () => {
+    expect(featuresForTerm(1)).toEqual(["profile_stats", "viewer_push", "custom_tag"]);
+    expect(featuresForTerm(3)).toEqual(["profile_stats", "viewer_push", "custom_tag", "premium_frame", "profile_customization"]);
+    expect(featuresForTerm(12)).toEqual(premiumFeatureKeys);
+  });
+
+  it("recognise only known features", () => {
+    expect(isPremiumFeature("profile_stats")).toBe(true);
+    expect(isPremiumFeature("toString")).toBe(false);
+    expect(isPremiumFeature("admin")).toBe(false);
+  });
+
+  it("match the database's feature list", () => {
+    const migration = readFileSync(resolve(__dirname, "../../drizzle/migrations/0006_premium_entitlements.sql"), "utf8");
+    const seeded = Object.fromEntries([...migration.matchAll(/\('([a-z_]+)', (1|3|12)\)/g)].map((match) => [match[1], Number(match[2])]));
+    expect(seeded).toEqual(Object.fromEntries(premiumFeatureKeys.map((key) => [key, premiumFeatures[key].minTermMonths])));
+  });
+});

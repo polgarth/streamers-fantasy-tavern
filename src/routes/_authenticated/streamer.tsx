@@ -1,0 +1,136 @@
+import type { ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { BarChart3, BellRing, Check, Crown, ExternalLink, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
+import { Avatar } from "@/components/community/Avatar";
+import { GoLiveButton } from "@/components/community/GoLiveButton";
+import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { myPlanQuery, type MyPlan } from "@/lib/community.functions";
+import { formatDate } from "@/lib/format";
+import { can } from "@/lib/permissions";
+import { premiumFeatureKeys, premiumFeatures, termLabels, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
+import { privateSeo } from "@/lib/seo";
+
+const tabs = ["profile", "stats", "notifications", "subscription"] as const;
+type Tab = (typeof tabs)[number];
+
+export const Route = createFileRoute("/_authenticated/streamer")({
+  validateSearch: z.object({ tab: z.enum(tabs).optional().catch(undefined) }),
+  head: () => privateSeo("Streamer Panel", "Manage your streamer profile, statistics, notifications and subscription on The Crystal Tavern."),
+  component: StreamerPanel,
+});
+
+const freeFeatures = ["Go live button and a place in the Live directory", "Blog with drafts and scheduled posts", "Public profile with \"About you\"", "Links to all your streaming channels"];
+
+function StreamerPanel() {
+  const { profile, role } = useAuth();
+  const tab: Tab = Route.useSearch().tab ?? "profile";
+  const navigate = Route.useNavigate();
+  const allowed = can(role, "stream_live");
+  const { data: plan } = useQuery({ ...myPlanQuery(), enabled: allowed });
+  const setTab = (value: string) => void navigate({ search: { tab: value === "profile" ? undefined : (value as Tab) }, replace: true });
+
+  if (!profile) return <div className="section-shell py-20 text-center text-muted-foreground">Opening your panel…</div>;
+  if (!allowed) return <div className="section-shell py-20"><div className="panel mx-auto max-w-lg p-8 text-center"><Radio className="mx-auto size-8 text-primary" /><h1 className="display-title mt-5 text-3xl">The streamer panel is for streamers</h1><p className="mt-4 text-sm leading-6 text-muted-foreground">An administrator can upgrade your account to streamer. You'll then be able to go live, publish stories and manage your streamer profile here.</p><Button asChild className="mt-6"><Link to="/profile">Back to my profile</Link></Button></div></div>;
+
+  return <div className="section-shell py-10 sm:py-14">
+    <header className="panel flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+      <Avatar author={profile} className="size-20 text-xl" />
+      <div className="min-w-0 flex-1">
+        <p className="eyebrow">Streamer panel</p>
+        <h1 className="display-title mt-2 truncate text-3xl">{profile.display_name}</h1>
+        <div className="mt-2"><PlanBadge plan={plan} /></div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <GoLiveButton compact />
+        <Button asChild variant="outline" size="sm"><Link to="/members/$username" params={{ username: profile.username }}>Public profile <ExternalLink /></Link></Button>
+        <Button asChild variant="outline" size="sm"><Link to="/studio"><PenLine />Creator studio</Link></Button>
+      </div>
+    </header>
+
+    <Tabs value={tab} onValueChange={setTab} className="mt-8">
+      <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <TabsList className="h-auto w-max">
+          <TabsTrigger value="profile" className="gap-1.5 px-3 py-1.5"><UserRound className="size-4" />Profile</TabsTrigger>
+          <TabsTrigger value="stats" className="gap-1.5 px-3 py-1.5"><BarChart3 className="size-4" />Statistics<PremiumMark /></TabsTrigger>
+          <TabsTrigger value="notifications" className="gap-1.5 px-3 py-1.5"><BellRing className="size-4" />Notifications<PremiumMark /></TabsTrigger>
+          <TabsTrigger value="subscription" className="gap-1.5 px-3 py-1.5"><Crown className="size-4" />Subscription</TabsTrigger>
+        </TabsList>
+      </div>
+
+      <TabsContent value="profile" className="mt-6 grid gap-8"><ProfileSettings /><StreamChannels /></TabsContent>
+      <TabsContent value="stats" className="mt-6">
+        <PremiumTab plan={plan} features={["profile_stats"]} title="Profile statistics" onSeePlans={() => setTab("subscription")}>
+          How many people visit your profile each day, unique visitors and the trend over 7 to 365 days, as numbers or a chart. Bots and your own visits aren't counted.
+        </PremiumTab>
+      </TabsContent>
+      <TabsContent value="notifications" className="mt-6">
+        <PremiumTab plan={plan} features={["custom_tag", "viewer_push"]} title="Your tag and live notifications" onSeePlans={() => setTab("subscription")}>
+          Viewers follow your tag and can switch on notifications for you. When you go live they get a "{profile.display_name} is streaming" notification that opens the channel you choose.
+        </PremiumTab>
+      </TabsContent>
+      <TabsContent value="subscription" className="mt-6"><Subscription plan={plan} /></TabsContent>
+    </Tabs>
+  </div>;
+}
+
+function PremiumMark() {
+  return <Sparkles className="size-3.5 text-primary" aria-label="Premium" />;
+}
+
+function PlanBadge({ plan }: { plan: MyPlan | undefined }) {
+  if (!plan) return <span className="text-sm text-muted-foreground">Checking your plan…</span>;
+  if (plan.period) return <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><Crown className="size-3.5" />Premium · {termLabels[plan.period.term]} · until {formatDate(plan.period.endsAt)}</span>;
+  if (plan.features.length) return <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><Crown className="size-3.5" />All features (administrator)</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-muted-foreground">Free plan</span>;
+}
+
+function PremiumTab({ plan, features, title, children, onSeePlans }: { plan: MyPlan | undefined; features: PremiumFeature[]; title: string; children: ReactNode; onSeePlans: () => void }) {
+  const unlocked = !!plan && features.every((feature) => plan.features.includes(feature));
+  return <section className="panel p-6 sm:p-8">
+    <div className="flex items-center gap-2">{unlocked ? <Sparkles className="size-4 text-primary" /> : <Lock className="size-4 text-muted-foreground" />}<p className="eyebrow">{unlocked ? "Included in your plan" : "Premium"}</p></div>
+    <h2 className="display-title mt-3 text-2xl">{title}</h2>
+    <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{children}</p>
+    <p className="mt-5 rounded-md border border-dashed p-4 text-sm text-muted-foreground">We're building this now. It will appear here as soon as it's ready{unlocked ? "." : ", for streamers with Premium."}</p>
+    {!unlocked && <Button variant="outline" className="mt-5" onClick={onSeePlans}><Crown />See Premium plans</Button>}
+  </section>;
+}
+
+const terms: PremiumTerm[] = [1, 3, 12];
+
+function Subscription({ plan }: { plan: MyPlan | undefined }) {
+  return <div className="grid gap-8">
+    <section className="panel p-6 sm:p-8">
+      <p className="eyebrow">Your plan</p>
+      <div className="mt-3"><PlanBadge plan={plan} /></div>
+      <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
+        {plan?.period ? `Your Premium period ends on ${formatDate(plan.period.endsAt)}. If it ends, premium features are switched off but your settings are kept and come back when you renew.` : "Everything a streamer needs is free. Premium adds statistics, notifications for your viewers and ways to stand out."}
+      </p>
+      <p className="mt-4 text-sm font-semibold text-foreground/85">Payments aren't open yet. Plans and prices will be announced here.</p>
+    </section>
+
+    <section className="panel p-6 sm:p-8">
+      <h2 className="display-title text-2xl">What each plan includes</h2>
+      <p className="mt-2 text-sm text-muted-foreground">The 3-month and yearly extras come with a period bought for that length.</p>
+      <div className="mt-6 overflow-x-auto rounded-lg border">
+        <table className="w-full min-w-[36rem] text-left text-sm">
+          <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground"><tr><th scope="col" className="px-4 py-3">Feature</th><th scope="col" className="px-3 py-3 text-center">Free</th>{terms.map((term) => <th key={term} scope="col" className="px-3 py-3 text-center">{termLabels[term]}</th>)}</tr></thead>
+          <tbody>
+            {freeFeatures.map((feature) => <tr key={feature} className="border-t"><td className="px-4 py-2.5">{feature}</td><Yes /><Yes /><Yes /><Yes /></tr>)}
+            {premiumFeatureKeys.map((key) => { const feature = premiumFeatures[key]; return <tr key={key} className="border-t align-top">
+              <td className="px-4 py-2.5"><span className="font-medium">{feature.label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{feature.description}</span></td>
+              <No />{terms.map((term) => feature.minTermMonths <= term ? <Yes key={term} /> : <No key={term} />)}
+            </tr>; })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>;
+}
+
+const Yes = () => <td className="px-3 py-2.5 text-center"><Check className="mx-auto size-4 text-primary" aria-label="Included" /></td>;
+const No = () => <td className="px-3 py-2.5 text-center text-muted-foreground"><span aria-label="Not included">–</span></td>;

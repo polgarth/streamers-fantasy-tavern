@@ -26,4 +26,10 @@
 - [ ] Apply migrations 0001 and 0002 to the Supabase database
 - [x] SEO: Final Fantasy and Zelda game hubs, structured data, sitemap, robots.txt, noindex for private pages
 - [x] SEO checklist and search preview in the creator studio
+- [x] Streamer panel (Profile, Statistics, Notifications, Subscription tabs) and the premium entitlements foundation (stage E1)
+- [ ] E2: profile visit statistics in the Statistics tab (Premium)
+- [ ] E3: streamer tags for viewers and notification preferences
+- [ ] E4: Web Push live notifications (VAPID, service worker, manifest); admin-only sending at first
+- [ ] E5: payments, plans, webhooks, Subscription tab, terms of sale
+- [ ] E6: premium avatar frame, profile customisation, animated avatar
 - [ ] Set VITE_SITE_URL to the public domain and submit /sitemap.xml in Google Search Console

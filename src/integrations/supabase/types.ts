@@ -477,6 +477,18 @@ export type Database = {
           },
         ]
       }
+      premium_features: {
+        Row: { feature: string; min_term_months: number }
+        Insert: { feature: string; min_term_months: number }
+        Update: { feature?: string; min_term_months?: number }
+        Relationships: []
+      }
+      premium_periods: {
+        Row: { id: string; user_id: string; term_months: number; starts_at: string; ends_at: string; source: string; external_ref: string | null; created_at: string }
+        Insert: { id?: string; user_id: string; term_months: number; starts_at?: string; ends_at: string; source: string; external_ref?: string | null; created_at?: string }
+        Update: { id?: string; user_id?: string; term_months?: number; starts_at?: string; ends_at?: string; source?: string; external_ref?: string | null; created_at?: string }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -486,6 +498,8 @@ export type Database = {
       get_site_stats: { Args: { p_days: number }; Returns: { day: string; page_views: number; unique_visitors: number; bot_views: number }[] }
       record_page_view: { Args: { p_key: string; p_visitor_hash: string | null; p_bot?: string | null }; Returns: undefined }
       delete_my_account: { Args: never; Returns: undefined }
+      has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean }
+      my_entitlements: { Args: never; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
