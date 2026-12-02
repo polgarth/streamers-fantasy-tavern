@@ -8,7 +8,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
 import { ProfileStats } from "@/components/stats/ProfileStats";
-import { TagEditor } from "@/components/community/Tags";
+import { TagEditor, TagFollowers } from "@/components/community/Tags";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { myPlanQuery, type MyPlan } from "@/lib/community.functions";
@@ -83,6 +83,7 @@ function StreamerPanel() {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Viewers follow your tag from your profile and can wear it next to their name across the Tavern. They can also ask to be notified when you go live.</p>
             <div className="mt-6"><TagEditor /></div>
           </section>
+          <TagFollowers />
           <section className="panel p-6 sm:p-8">
             <div className="flex items-center gap-2"><BellRing className="size-4 text-primary" /><p className="eyebrow">Coming next</p></div>
             <h2 className="display-title mt-3 text-2xl">Live notifications</h2>

@@ -64,6 +64,13 @@
       "when": 1796236688700,
       "tag": "0008_streamer_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796239951131,
+      "tag": "0010_tag_followers",
+      "breakpoints": true
     }
   ]
 }

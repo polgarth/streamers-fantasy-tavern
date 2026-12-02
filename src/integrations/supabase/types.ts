@@ -523,6 +523,7 @@ export type Database = {
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean }
       my_entitlements: { Args: never; Returns: string[] }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
+      my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
       get_profile_stats: { Args: { p_profile_id: string; p_days: number }; Returns: { day: string; views: number; unique_visitors: number }[] }
       get_profile_stats_ranking: { Args: { p_days: number }; Returns: { profile_id: string; username: string; display_name: string; views: number; unique_visitors: number }[] }
