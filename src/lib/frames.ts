@@ -1,0 +1,85 @@
+// Avatar frames (drizzle/migrations/0013_avatar_frames.sql). The database
+// decides who may give and wear frames; this file only helps show them.
+
+export const frameBucket = "avatar-frames";
+
+/** The frame a member wears, as embedded with their profile. */
+export type WornFrame = {
+  kind: "own" | "gift";
+  effects: boolean;
+  frame: FramePicture | null;
+};
+
+export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number };
+
+/** A frame the signed-in member has (profile, Cosmetics). */
+export type MyFrame = {
+  grantId: string;
+  kind: "own" | "gift";
+  effects: boolean;
+  picture: FramePicture;
+  from: { username: string; display_name: string } | null;
+  receivedAt: string;
+};
+
+/** Streamer panel: frames to give, the limit and who has them. */
+export type FrameGiving = {
+  frames: { id: string; picture: FramePicture }[];
+  canGive: boolean;
+  sparkles: boolean;
+  followers: number;
+  limit: number;
+  given: number;
+  gifts: { grantId: string; frameId: string; username: string; display_name: string; avatar_url: string | null; given_at: string }[];
+};
+
+/** Admin panel: every frame and who it's assigned to. */
+export type AdminFrame = FramePicture & {
+  id: string;
+  name: string;
+  owners: { streamerId: string; username: string; display_name: string }[];
+  worn: number;
+  given: number;
+};
+
+/** How many frames a streamer may have given out: 10% of followers, rounded down, at least 1. Mirrors frame_gift_limit(). */
+export function frameGiftLimit(followers: number) {
+  return Math.max(1, Math.floor(followers / 10));
+}
+
+/** Public address of a frame picture: a site path ("/frames/…") or a file in the avatar-frames bucket. */
+export function frameUrl(path: string) {
+  if (/^(\/|blob:|https?:)/.test(path)) return path;
+  const base = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) ?? (typeof process === "undefined" ? undefined : process.env["SUPABASE_URL"]);
+  return base ? `${base.replace(/\/+$/, "")}/storage/v1/object/public/${frameBucket}/${path.split("/").map(encodeURIComponent).join("/")}` : path;
+}
+
+/** The picture to show: streamers wear the full frame, viewers they gave it to wear the simpler one. */
+export function framePath(worn: Pick<WornFrame, "kind"> & { frame: FramePicture }) {
+  return worn.kind === "own" ? worn.frame.full_path : worn.frame.simple_path;
+}
+
+/**
+ * Size of the frame picture relative to the avatar, so the avatar fills the
+ * frame's transparent middle and tucks slightly under its inner edge.
+ */
+export function frameScale(hole: number) {
+  return (1 / (2 * hole)) * 0.96;
+}
+
+/**
+ * Finds the transparent middle of a frame picture: the radius (share of the
+ * width) of the largest circle around the centre that is almost fully see-through.
+ */
+export function measureFrameHole(alpha: (x: number, y: number) => number, width: number, height: number) {
+  const cx = width / 2, cy = height / 2;
+  const step = Math.max(1, Math.round(width / 600));
+  for (let r = Math.round(width * 0.1); r < width / 2; r += step) {
+    for (let degree = 0; degree < 360; degree += 2) {
+      const x = Math.round(cx + r * Math.cos((degree * Math.PI) / 180));
+      const y = Math.round(cy + r * Math.sin((degree * Math.PI) / 180));
+      if (alpha(x, y) > 40) return Math.round((r / width) * 1000) / 1000;
+    }
+  }
+  return 0.5;
+}

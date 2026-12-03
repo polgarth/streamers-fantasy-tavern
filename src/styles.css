@@ -167,3 +167,57 @@
 @media (prefers-reduced-motion: reduce) {
   .avatar-ring { animation: none; box-shadow: 0 0 0 2px color-mix(in oklch, var(--avatar-ring) 35%, transparent); }
 }
+
+/* Avatar frames (src/components/community/Avatar.tsx): the frame is drawn over
+   the picture and is larger than it, so it overhangs like a badge. */
+.avatar-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.avatar-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* A four-pointed sparkle in the frame's colour with a white core and a soft
+   glow behind it. Only opacity and transform change, so many sparkling
+   avatars stay cheap. */
+.avatar-spark {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  margin: -10% 0 0 -10%;
+  opacity: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklch, var(--spark) 55%, transparent) 0, transparent 60%);
+  animation: avatar-spark 4s ease-in-out infinite both;
+  will-change: transform, opacity;
+}
+.avatar-spark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff 0 14%, color-mix(in oklch, var(--spark) 60%, white) 26%, var(--spark) 40%, transparent 72%);
+  clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+}
+
+@keyframes avatar-spark {
+  0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  15% { opacity: 1; transform: scale(1) rotate(30deg); }
+  34% { opacity: 0; transform: scale(0.3) rotate(80deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-sparks { display: none; }
+}

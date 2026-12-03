@@ -1,0 +1,284 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Crown, Frame, Gift, Pencil, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/components/auth-provider";
+import { Avatar } from "@/components/community/Avatar";
+import { Button } from "@/components/ui/button";
+import { myTagFollowersQuery } from "@/lib/community.functions";
+import { adminFramesQuery, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
+import { prepareFramePicture } from "@/lib/frame-prepare";
+import { errorMessage, formatDate } from "@/lib/format";
+import type { AdminFrame, FramePicture } from "@/lib/frames";
+import type { Author } from "@/lib/community-types";
+import { cn } from "@/lib/utils";
+
+/** An avatar shown wearing a frame, for previews. */
+function FramedPreview({ person, picture, kind, effects, className }: { person: Author; picture: FramePicture; kind: "own" | "gift"; effects: boolean; className?: string }) {
+  const author = person ? { ...person, frame: { kind, effects, frame: picture } } : { display_name: "Viewer", username: "viewer", avatar_url: null, frame: { kind, effects, frame: picture } };
+  return <Avatar author={author} sparkle className={cn("size-16 text-base", className)} />;
+}
+
+function useBusy() {
+  const [busy, setBusy] = useState(false);
+  async function run<T>(action: () => Promise<T>, success?: string) {
+    setBusy(true);
+    try {
+      const result = await action();
+      if (success) toast.success(success);
+      return result;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, run };
+}
+
+// Profile → Cosmetics ---------------------------------------------------------
+
+/** The frames the signed-in member has; they choose which one to wear. */
+export function MyFrames() {
+  const { profile, refresh } = useAuth();
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery(myFramesQuery());
+  const { busy, run } = useBusy();
+
+  async function wear(grantId: string | null) {
+    const done = await run(() => wearFrame({ data: { grantId } }), grantId ? "Frame on" : "Frame off");
+    if (done) await Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), refresh()]);
+  }
+
+  if (isLoading || !data) return <p className="text-sm text-muted-foreground">Loading your frames…</p>;
+  if (!data.frames.length) return <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">You don't have any frames yet. Streamers give their avatar frame to their most loyal viewers, so follow the tags of the streamers you watch.</p>;
+  return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Frame you wear">
+    <FrameChoice checked={!data.wornId} disabled={busy} onSelect={() => void wear(null)} label="No frame" detail="Your picture on its own">
+      <Avatar author={profile ? { ...profile, frame: null } : null} className="size-16 text-base" />
+    </FrameChoice>
+    {data.frames.map((frame) => <FrameChoice key={frame.grantId} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
+      label={frame.kind === "own" ? "Your streamer frame" : `From ${frame.from?.display_name ?? "a streamer"}`}
+      detail={`${frame.effects ? "Sparkling · " : ""}since ${formatDate(frame.receivedAt)}`}>
+      <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} />
+    </FrameChoice>)}
+  </div>;
+}
+
+function FrameChoice({ checked, disabled, onSelect, label, detail, children }: { checked: boolean; disabled: boolean; onSelect: () => void; label: string; detail: string; children: React.ReactNode }) {
+  return <label className={cn("flex cursor-pointer items-center gap-5 rounded-lg border px-5 py-5 transition-colors hover:border-primary/60", checked && "border-primary bg-primary/5")}>
+    <input type="radio" name="worn-frame" className="sr-only" checked={checked} disabled={disabled} onChange={onSelect} />
+    <span className="grid size-20 shrink-0 place-items-center">{children}</span>
+    <span className="min-w-0">
+      <span className="block text-sm font-semibold">{label}</span>
+      <span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span>
+      {checked && <span className="mt-1.5 inline-block text-xs font-semibold text-primary">Wearing</span>}
+    </span>
+  </label>;
+}
+
+// Streamer panel ---------------------------------------------------------------
+
+/** Give your frame to followers of your tag, within 10% of followers (at least 1). */
+export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery(myFrameGivingQuery());
+  const { data: followers } = useQuery(myTagFollowersQuery());
+  const { busy, run } = useBusy();
+  const [frameId, setFrameId] = useState("");
+  const [username, setUsername] = useState("");
+  const chosenFrame = frameId || data?.frames[0]?.id || "";
+  const candidates = useMemo(() => {
+    const already = new Set(data?.gifts.filter((gift) => gift.frameId === chosenFrame).map((gift) => gift.username));
+    return (followers ?? []).filter((person) => !already.has(person.username));
+  }, [data, followers, chosenFrame]);
+
+  const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["my-frames"] });
+  async function give(event: FormEvent) {
+    event.preventDefault();
+    if (!username || !chosenFrame) return;
+    const done = await run(() => giveFrame({ data: { frameId: chosenFrame, username } }), "Frame given");
+    if (done) { setUsername(""); await refreshAll(); }
+  }
+
+  if (isLoading || !data) return <section className="panel p-6 sm:p-8"><p className="text-sm text-muted-foreground">Loading your frames…</p></section>;
+  const full = data.given >= data.limit;
+  const pictureOf = (id: string) => data.frames.find((frame) => frame.id === id)?.picture;
+
+  return <div className="grid gap-8">
+    <section className="panel p-6 sm:p-8">
+      <div className="flex items-center gap-2"><Frame className="size-4 text-primary" /><p className="eyebrow">Avatar frames</p></div>
+      <h2 className="display-title mt-3 text-2xl">Reward your most loyal viewers</h2>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">You wear the full version of your frame. Viewers you give it to wear a simpler version of it around their avatar everywhere on the Tavern, and keep it for good, even if your plan ends.</p>
+      {!data.frames.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">You don't have a frame yet. Frames are designed by the Tavern's administrators for each streamer. Ask them for yours.</p>
+        : <div className="mt-6 flex flex-wrap gap-8">
+          {data.frames.map((frame) => <div key={frame.id} className="flex items-center gap-5">
+            <figure className="grid justify-items-center gap-2"><span className="grid size-24 place-items-center"><FramedPreview person={profile} picture={frame.picture} kind="own" effects={data.sparkles} className="size-20" /></span><figcaption className="text-xs text-muted-foreground">You</figcaption></figure>
+            <figure className="grid justify-items-center gap-2"><span className="grid size-24 place-items-center"><FramedPreview person={null} picture={frame.picture} kind="gift" effects={data.sparkles} className="size-20" /></span><figcaption className="text-xs text-muted-foreground">Your viewers</figcaption></figure>
+          </div>)}
+        </div>}
+    </section>
+
+    {data.frames.length > 0 && <section className="panel p-6 sm:p-8">
+      <div className="flex items-center gap-2"><Gift className="size-4 text-primary" /><p className="eyebrow">Give a frame</p></div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
+        <p className="font-display text-4xl font-semibold tabular-nums">{data.given}<span className="text-muted-foreground"> / {data.limit}</span></p>
+        <p className="text-sm leading-6 text-muted-foreground">
+          <span className="text-foreground">How many you can give:</span> 10% of your tag's followers, rounded down, but always at least 1. You have {data.followers} {data.followers === 1 ? "follower" : "followers"}, so up to {data.limit} {data.limit === 1 ? "viewer" : "viewers"} can wear your frame at a time.
+          Taking a frame back frees a place. If you lose followers, nobody loses their frame; you just can't give new ones until you're below the limit again.
+        </p>
+      </div>
+      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />{data.sparkles ? "Your yearly plan makes the frames you give sparkle. They keep the sparkles for good." : "With the yearly plan, the frames you give also sparkle, including the ones you've already given."}</p>
+
+      {!data.canGive ? <div className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+        Giving frames comes with the 3-month and yearly plans. Frames you've already given stay with your viewers.
+        <div><Button variant="outline" size="sm" className="mt-3" onClick={onSeePlans}><Crown />See Premium plans</Button></div>
+      </div> : <form onSubmit={(event) => void give(event)} className="mt-6 flex flex-wrap items-end gap-3">
+        {data.frames.length > 1 && <label className="grid gap-1 text-xs text-muted-foreground">Frame
+          <select className="form-field mt-0 h-10 min-w-36" value={chosenFrame} onChange={(event) => setFrameId(event.target.value)}>
+            {data.frames.map((frame, index) => <option key={frame.id} value={frame.id}>Frame {index + 1}</option>)}
+          </select>
+        </label>}
+        <label className="grid min-w-56 flex-1 gap-1 text-xs text-muted-foreground">Follower
+          <select className="form-field mt-0 h-10" value={username} onChange={(event) => setUsername(event.target.value)} disabled={full || !candidates.length}>
+            <option value="">{!followers ? "Loading followers…" : !candidates.length ? "No followers without this frame" : "Choose a follower"}</option>
+            {candidates.map((person) => <option key={person.username} value={person.username}>{person.display_name} (@{person.username})</option>)}
+          </select>
+        </label>
+        <Button type="submit" disabled={busy || full || !username}><Gift />Give frame</Button>
+        {full && <p className="basis-full text-xs text-muted-foreground">You've given all {data.limit} of your frames. Take one back to give it to someone else.</p>}
+      </form>}
+    </section>}
+
+    {data.gifts.length > 0 && <section className="panel p-6 sm:p-8">
+      <h2 className="display-title text-2xl">Wearing your frame <span className="ml-1 tabular-nums text-muted-foreground">{data.gifts.length}</span></h2>
+      <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+        {data.gifts.map((gift) => {
+          const picture = pictureOf(gift.frameId);
+          const person = { display_name: gift.display_name, username: gift.username, avatar_url: gift.avatar_url };
+          return <li key={gift.grantId} className="flex items-center gap-4 rounded-md border px-4 py-3">
+            <span className="grid size-14 shrink-0 place-items-center">{picture ? <FramedPreview person={person} picture={picture} kind="gift" effects={false} className="size-10" /> : <Avatar author={person} />}</span>
+            <Link to="/members/$username" params={{ username: gift.username }} className="min-w-0 flex-1 hover:text-primary">
+              <span className="block truncate text-sm font-semibold">{gift.display_name}</span>
+              <span className="block truncate text-xs text-muted-foreground">@{gift.username} · since {formatDate(gift.given_at)}</span>
+            </Link>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => takeBackFrame({ data: { grantId: gift.grantId } }), `Frame taken back from ${gift.display_name}`).then((done) => done && refreshAll())}><Undo2 />Take back</Button>
+          </li>;
+        })}
+      </ul>
+    </section>}
+  </div>;
+}
+
+// Admin panel ----------------------------------------------------------------
+
+type Picked = { base64: string; hole: number; preview: string } | null;
+
+/** Administrators add frames, upload both versions and assign them to streamers. */
+export function AdminFrames() {
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery(adminFramesQuery());
+  const { busy, run } = useBusy();
+  const [editing, setEditing] = useState<AdminFrame | "new" | null>(null);
+  const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["admin-frames"] });
+
+  return <section className="panel mt-8 p-6 sm:p-8">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div className="flex items-center gap-2"><Frame className="size-4 text-primary" /><p className="eyebrow">Cosmetics</p></div>
+        <h2 className="display-title mt-3 text-2xl">Avatar frames</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Assign a frame to a streamer: they wear the full version and, with the 3-month or yearly plan, give the simple version to up to 10% of their tag's followers. Names are only shown here.</p>
+      </div>
+      {!editing && <Button onClick={() => setEditing("new")}><Plus />New frame</Button>}
+    </div>
+    {editing && <FrameForm key={editing === "new" ? "new" : editing.id} frame={editing === "new" ? null : editing} onDone={async (saved) => { setEditing(null); if (saved) await refreshAll(); }} />}
+    {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading frames…</p> : !data.length ? <p className="mt-6 text-sm text-muted-foreground">No frames yet.</p> :
+      <ul className="mt-6 grid gap-4 lg:grid-cols-2">
+        {data.map((frame) => <li key={frame.id} className="rounded-lg border p-5">
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="grid size-20 place-items-center"><FramedPreview person={null} picture={frame} kind="own" effects className="size-14" /></span>
+            <span className="grid size-20 place-items-center"><FramedPreview person={null} picture={frame} kind="gift" effects className="size-14" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 font-semibold"><span className="size-3 shrink-0 rounded-full" style={{ background: frame.spark_color }} />{frame.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{frame.simple_path === frame.full_path ? "No simple version yet · " : ""}given {frame.given} · worn by {frame.worn}</p>
+            </div>
+            <div className="flex gap-1">
+              <Button variant="ghost" size="icon" aria-label={`Edit ${frame.name}`} onClick={() => setEditing(frame)}><Pencil /></Button>
+              <Button variant="ghost" size="icon" aria-label={`Delete ${frame.name}`} disabled={busy} onClick={() => { if (window.confirm(`Delete "${frame.name}"? Everyone who has it loses it.`)) void run(() => deleteFrame({ data: { id: frame.id } }), "Frame deleted").then((done) => done && refreshAll()); }}><Trash2 /></Button>
+            </div>
+          </div>
+          <FrameOwners frame={frame} onChange={refreshAll} />
+        </li>)}
+      </ul>}
+  </section>;
+}
+
+function FrameOwners({ frame, onChange }: { frame: AdminFrame; onChange: () => Promise<void> }) {
+  const { busy, run } = useBusy();
+  const [username, setUsername] = useState("");
+  return <div className="mt-4 border-t pt-4">
+    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Streamers</p>
+    <div className="mt-2 flex flex-wrap gap-2">
+      {!frame.owners.length && <span className="text-sm text-muted-foreground">Not assigned yet</span>}
+      {frame.owners.map((owner) => <span key={owner.streamerId} className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-sm">
+        {owner.display_name}
+        <button type="button" className="rounded-full p-1 text-muted-foreground hover:text-destructive" aria-label={`Unassign ${owner.display_name}`} disabled={busy} onClick={() => void run(() => unassignFrame({ data: { frameId: frame.id, streamerId: owner.streamerId } }), "Unassigned. Frames they gave stay with their viewers.").then((done) => done && onChange())}><X className="size-3.5" /></button>
+      </span>)}
+    </div>
+    <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (username.trim()) void run(() => assignFrame({ data: { frameId: frame.id, username } }), "Frame assigned").then((done) => { if (done) { setUsername(""); void onChange(); } }); }}>
+      <input className="form-field mt-0 h-9 flex-1" placeholder="Streamer's username" value={username} onChange={(event) => setUsername(event.target.value)} aria-label={`Assign ${frame.name} to a streamer`} />
+      <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}>Assign</Button>
+    </form>
+  </div>;
+}
+
+function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved: boolean) => Promise<void> }) {
+  const { busy, run } = useBusy();
+  const [name, setName] = useState(frame?.name ?? "");
+  const [color, setColor] = useState(frame?.spark_color ?? "#f0c36a");
+  const [full, setFull] = useState<Picked>(null);
+  const [simple, setSimple] = useState<Picked>(null);
+
+  async function pick(file: File | undefined, set: (value: Picked) => void) {
+    if (!file) return;
+    try { set(await prepareFramePicture(file)); } catch (error) { toast.error(errorMessage(error)); }
+  }
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const done = await run(() => saveFrame({ data: {
+      ...(frame ? { id: frame.id } : {}),
+      name, sparkColor: color,
+      ...(full ? { full: { base64: full.base64, hole: full.hole } } : {}),
+      ...(simple ? { simple: { base64: simple.base64, hole: simple.hole } } : {}),
+    } }), frame ? "Frame saved" : "Frame added");
+    if (done) await onDone(true);
+  }
+  const previewPicture = (picked: Picked, fallback: string | undefined): FramePicture | null => {
+    const path = picked?.preview ?? fallback;
+    return path ? { full_path: path, simple_path: path, spark_color: color, hole: picked?.hole ?? frame?.hole ?? 0.35 } : null;
+  };
+  const fullPreview = previewPicture(full, frame?.full_path);
+  const simplePreview = previewPicture(simple, frame?.simple_path);
+
+  return <form onSubmit={(event) => void save(event)} className="mt-6 grid gap-5 rounded-lg border bg-background/40 p-5">
+    <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+      <label className="grid gap-1 text-sm">Name (only for administrators)<input className="form-field mt-0" value={name} maxLength={40} required onChange={(event) => setName(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Sparkle colour<input type="color" className="h-10 w-20 cursor-pointer rounded-md border bg-transparent p-1" value={color} onChange={(event) => setColor(event.target.value)} /></label>
+    </div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {([["Full version (streamer)", full, setFull, fullPreview, !frame], ["Simple version (viewers)", simple, setSimple, simplePreview, false]] as const).map(([label, , set, preview, needed]) => <div key={label} className="flex items-center gap-4 rounded-md border p-4">
+        <span className="grid size-20 shrink-0 place-items-center">{preview ? <FramedPreview person={null} picture={preview} kind="own" effects className="size-14" /> : <Frame className="size-8 text-muted-foreground" />}</span>
+        <label className="grid min-w-0 gap-1 text-sm">{label}
+          <input type="file" accept="image/png,image/webp" required={needed} className="text-xs file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:text-foreground" onChange={(event) => void pick(event.target.files?.[0], set)} />
+          <span className="text-xs text-muted-foreground">Square PNG or WebP with a transparent middle.{label.startsWith("Simple") ? " Until you add it, viewers wear the full version." : ""}</span>
+        </label>
+      </div>)}
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" disabled={busy || !name.trim() || (!frame && !full)}>{frame ? "Save frame" : "Add frame"}</Button>
+      <Button type="button" variant="ghost" onClick={() => void onDone(false)}>Cancel</Button>
+    </div>
+  </form>;
+}

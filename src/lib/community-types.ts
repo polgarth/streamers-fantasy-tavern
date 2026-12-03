@@ -1,6 +1,7 @@
 import type { AppRole } from "@/lib/permissions";
 import type { StreamPlatform } from "@/lib/streaming";
 import type { TagBadge } from "@/lib/tags";
+import type { WornFrame } from "@/lib/frames";
 
 export type StreamLink = {
   id: string;
@@ -23,6 +24,8 @@ export type Profile = {
   stream_links?: StreamLink[];
   /** The streamer tag this member shows next to their name. */
   shown_tag?: TagBadge | null;
+  /** The avatar frame this member wears, if any. */
+  frame?: WornFrame | null;
   /** IANA time zone the streamer plans streams in (e.g. America/New_York). */
   timezone?: string | null;
   /** This streamer's own tag (public profile only). */
@@ -38,7 +41,7 @@ export type Category = {
   position: number;
 };
 
-export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live" | "shown_tag">>) | null;
+export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live" | "shown_tag" | "frame">>) | null;
 export type Post = {
   id: string;
   author_id: string | null;

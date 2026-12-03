@@ -190,6 +190,7 @@ export type Database = {
           is_live: boolean
           role: Database["public"]["Enums"]["app_role"]
           shown_tag_id: string | null
+          worn_frame_id: string | null
           timezone: string | null
           stream_url: string | null
           updated_at: string
@@ -204,6 +205,7 @@ export type Database = {
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
+          worn_frame_id?: string | null
           timezone?: string | null
           stream_url?: string | null
           updated_at?: string
@@ -218,6 +220,7 @@ export type Database = {
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
+          worn_frame_id?: string | null
           timezone?: string | null
           stream_url?: string | null
           updated_at?: string
@@ -225,6 +228,7 @@ export type Database = {
         }
         Relationships: [
           { foreignKeyName: "profiles_shown_tag_id_fkey"; columns: ["shown_tag_id"]; isOneToOne: false; referencedRelation: "streamer_tags"; referencedColumns: ["profile_id"] },
+          { foreignKeyName: "profiles_worn_frame_id_fkey"; columns: ["worn_frame_id"]; isOneToOne: false; referencedRelation: "frame_grants"; referencedColumns: ["id"] },
         ]
       }
       replies: {
@@ -359,6 +363,28 @@ export type Database = {
         Update: { created_at?: string; reply_id?: string; user_id?: string; value?: number }
         Relationships: [
           { foreignKeyName: "reply_votes_reply_id_fkey"; columns: ["reply_id"]; isOneToOne: false; referencedRelation: "replies"; referencedColumns: ["id"] },
+        ]
+      }
+      avatar_frames: {
+        Row: { created_at: string; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string }
+        Insert: { created_at?: string; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string }
+        Update: { created_at?: string; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string }
+        Relationships: []
+      }
+      frame_owners: {
+        Row: { created_at: string; frame_id: string; streamer_id: string }
+        Insert: { created_at?: string; frame_id: string; streamer_id: string }
+        Update: { created_at?: string; frame_id?: string; streamer_id?: string }
+        Relationships: [
+          { foreignKeyName: "frame_owners_frame_id_fkey"; columns: ["frame_id"]; isOneToOne: false; referencedRelation: "avatar_frames"; referencedColumns: ["id"] },
+        ]
+      }
+      frame_grants: {
+        Row: { created_at: string; effects: boolean; frame_id: string; granted_by: string | null; id: string; kind: string; user_id: string }
+        Insert: { created_at?: string; effects?: boolean; frame_id: string; granted_by?: string | null; id?: string; kind: string; user_id: string }
+        Update: { created_at?: string; effects?: boolean; frame_id?: string; granted_by?: string | null; id?: string; kind?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "frame_grants_frame_id_fkey"; columns: ["frame_id"]; isOneToOne: false; referencedRelation: "avatar_frames"; referencedColumns: ["id"] },
         ]
       }
       post_likes: {
@@ -572,6 +598,10 @@ export type Database = {
       delete_my_account: { Args: never; Returns: undefined }
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean }
       my_entitlements: { Args: never; Returns: string[] }
+      frame_gift_limit: { Args: { _streamer: string }; Returns: { followers: number; gift_limit: number; given: number }[] }
+      sync_my_frame_effects: { Args: never; Returns: number }
+      my_frame_gifts: { Args: never; Returns: { grant_id: string; frame_id: string; username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; given_at: string }[] }
+      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string }[] }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
       my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
