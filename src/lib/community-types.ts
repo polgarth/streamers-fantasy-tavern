@@ -23,6 +23,8 @@ export type Profile = {
   stream_links?: StreamLink[];
   /** The streamer tag this member shows next to their name. */
   shown_tag?: TagBadge | null;
+  /** IANA time zone the streamer plans streams in (e.g. America/New_York). */
+  timezone?: string | null;
   /** This streamer's own tag (public profile only). */
   tag?: (TagBadge & { profile_id: string }) | null;
 };

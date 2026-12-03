@@ -190,6 +190,7 @@ export type Database = {
           is_live: boolean
           role: Database["public"]["Enums"]["app_role"]
           shown_tag_id: string | null
+          timezone: string | null
           stream_url: string | null
           updated_at: string
           username: string
@@ -203,6 +204,7 @@ export type Database = {
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
+          timezone?: string | null
           stream_url?: string | null
           updated_at?: string
           username: string
@@ -216,6 +218,7 @@ export type Database = {
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
+          timezone?: string | null
           stream_url?: string | null
           updated_at?: string
           username?: string
@@ -323,6 +326,23 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      stream_slots: {
+        Row: { created_at: string; ends: string; id: string; profile_id: string; starts: string; title: string; weekday: number }
+        Insert: { created_at?: string; ends: string; id?: string; profile_id: string; starts: string; title?: string; weekday: number }
+        Update: { created_at?: string; ends?: string; id?: string; profile_id?: string; starts?: string; title?: string; weekday?: number }
+        Relationships: [
+          { foreignKeyName: "stream_slots_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      stream_events: {
+        Row: { created_at: string; ends_at: string; id: string; kind: string; profile_id: string; slot_id: string | null; starts_at: string; title: string }
+        Insert: { created_at?: string; ends_at: string; id?: string; kind?: string; profile_id: string; slot_id?: string | null; starts_at: string; title?: string }
+        Update: { created_at?: string; ends_at?: string; id?: string; kind?: string; profile_id?: string; slot_id?: string | null; starts_at?: string; title?: string }
+        Relationships: [
+          { foreignKeyName: "stream_events_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "stream_events_slot_id_fkey"; columns: ["slot_id"]; isOneToOne: false; referencedRelation: "stream_slots"; referencedColumns: ["id"] },
         ]
       }
       thread_votes: {
