@@ -52,6 +52,8 @@ export type Post = {
   updated_at?: string;
   author?: Author;
   category?: Pick<Category, "name" | "slug"> | null;
+  /** Number of hearts. */
+  likes?: number;
 };
 
 export type Comment = {
@@ -81,6 +83,8 @@ export type Thread = {
   author?: Author;
   category?: Pick<Category, "name" | "slug"> | null;
   replies?: { count: number }[];
+  /** Sum of +1 / −1 votes. */
+  score?: number;
 };
 
 export type Reply = {
@@ -91,6 +95,8 @@ export type Reply = {
   status: "visible" | "hidden";
   created_at: string;
   author?: Author;
+  /** Sum of +1 / −1 votes (forum replies). */
+  score?: number;
 };
 
 export type ReportTarget = {

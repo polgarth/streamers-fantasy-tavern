@@ -54,6 +54,7 @@ function PrivacyPage() {
           ["Name, email and profile picture from Google, if you sign in with Google", "To create or sign in to your account", "Providing the service (Art. 6(1)(b))"],
           ["Bio, avatar link and streaming channel links you add", "To show your public profile and stream", "Providing the service (Art. 6(1)(b))"],
           ["Blog posts, forum threads, replies and comments", "To publish what you write. These are public.", "Providing the service (Art. 6(1)(b))"],
+          ["Your + and − votes on forum threads and replies, and the blog posts you heart", "To count votes and hearts. Only the totals are public; nobody else can see how you voted or what you liked.", "Providing the service (Art. 6(1)(b))"],
           ["Premium periods: length, start and end dates, and whether it was paid or granted by us", "To give you the premium features you're entitled to", "Providing the service (Art. 6(1)(b))"],
           ["Streamer tags you follow, the one you show next to your name, and whether you want live notifications from each streamer", "To show your chosen tag (public) and, once notifications launch, to tell you when those streamers go live. A streamer sees who follows their tag (your display name, username, avatar, when you followed and whether you show their tag), but not your notification choices.", "Providing the service (Art. 6(1)(b))"],
           ["A streamer's own tag name and logo", "To show the tag on the site. These are public.", "Providing the service (Art. 6(1)(b))"],
