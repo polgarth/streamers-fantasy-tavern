@@ -221,3 +221,16 @@
 @media (prefers-reduced-motion: reduce) {
   .avatar-sparks { display: none; }
 }
+
+/* The picture inside a frame: centred, square, clipped to the frame's inside
+   (a mask from src/lib/frame-mask.ts) or to a circle until that is known. */
+.avatar-frame-fill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
