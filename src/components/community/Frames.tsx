@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
-import { myTagFollowersQuery } from "@/lib/community.functions";
+import { adminQuery, myTagFollowersQuery } from "@/lib/community.functions";
 import { adminFramesQuery, adminGiveFrame, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
 import { prepareFramePicture } from "@/lib/frame-prepare";
 import { errorMessage, formatDate } from "@/lib/format";
@@ -177,6 +177,12 @@ type Picked = { base64: string; hole: number; preview: string } | null;
 export function AdminFrames() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery(adminFramesQuery());
+  const { data: realm } = useQuery(adminQuery());
+  const members = useMemo<Member[]>(() => {
+    const roles = new Map<string, string[]>();
+    for (const row of realm?.roles ?? []) roles.set(row.user_id, [...(roles.get(row.user_id) ?? []), row.role]);
+    return (realm?.profiles ?? []).map((profile) => ({ username: profile.username, display_name: profile.display_name, streams: (roles.get(profile.id) ?? []).some((role) => role === "streamer" || role === "admin") }));
+  }, [realm]);
   const { busy, run } = useBusy();
   const [editing, setEditing] = useState<AdminFrame | "new" | null>(null);
   const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["admin-frames"] });
@@ -206,14 +212,14 @@ export function AdminFrames() {
               <Button variant="ghost" size="icon" aria-label={`Delete ${frame.name}`} disabled={busy} onClick={() => { if (window.confirm(`Delete "${frame.name}"? Everyone who has it loses it.`)) void run(() => deleteFrame({ data: { id: frame.id } }), "Frame deleted").then((done) => done && refreshAll()); }}><Trash2 /></Button>
             </div>
           </div>
-          <FrameOwners frame={frame} onChange={refreshAll} />
-          <FrameHolders frame={frame} onChange={refreshAll} />
+          <FrameOwners frame={frame} members={members} onChange={refreshAll} />
+          <FrameHolders frame={frame} members={members} onChange={refreshAll} />
         </li>)}
       </ul>}
   </section>;
 }
 
-function FrameOwners({ frame, onChange }: { frame: AdminFrame; onChange: () => Promise<void> }) {
+function FrameOwners({ frame, members, onChange }: { frame: AdminFrame; members: Member[]; onChange: () => Promise<void> }) {
   const { busy, run } = useBusy();
   const [username, setUsername] = useState("");
   return <div className="mt-4 border-t pt-4">
@@ -226,14 +232,14 @@ function FrameOwners({ frame, onChange }: { frame: AdminFrame; onChange: () => P
       </span>)}
     </div>
     <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (username.trim()) void run(() => assignFrame({ data: { frameId: frame.id, username } }), "Frame assigned").then((done) => { if (done) { setUsername(""); void onChange(); } }); }}>
-      <input className="form-field mt-0 h-9 flex-1" placeholder="Streamer's username" value={username} onChange={(event) => setUsername(event.target.value)} aria-label={`Assign ${frame.name} to a streamer`} />
+      <MemberPicker members={members.filter((member) => member.streams && !frame.owners.some((owner) => owner.username === member.username))} value={username} onChange={setUsername} placeholder="Choose a streamer" label={`Assign ${frame.name} to a streamer`} />
       <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}>Assign</Button>
     </form>
   </div>;
 }
 
 /** Administrators: everyone who has the frame, and giving it to anyone without a limit. */
-function FrameHolders({ frame, onChange }: { frame: AdminFrame; onChange: () => Promise<void> }) {
+function FrameHolders({ frame, members, onChange }: { frame: AdminFrame; members: Member[]; onChange: () => Promise<void> }) {
   const { busy, run } = useBusy();
   const [username, setUsername] = useState("");
   const [version, setVersion] = useState<"simple" | "full">("simple");
@@ -254,7 +260,7 @@ function FrameHolders({ frame, onChange }: { frame: AdminFrame; onChange: () => 
         </li>)}
       </ul>}
     <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={give}>
-      <input className="form-field mt-0 h-9 min-w-40 flex-1" placeholder="Any member's username" value={username} onChange={(event) => setUsername(event.target.value)} aria-label={`Give ${frame.name} to a member`} />
+      <MemberPicker members={members.filter((member) => !frame.holders.some((holder) => holder.username === member.username))} value={username} onChange={setUsername} placeholder="Choose a member" label={`Give ${frame.name} to a member`} />
       <select className="form-field mt-0 h-9 w-auto" value={version} onChange={(event) => setVersion(event.target.value === "full" ? "full" : "simple")} aria-label="Version">
         <option value="simple">Simple version</option>
         <option value="full">Full version</option>
@@ -263,6 +269,25 @@ function FrameHolders({ frame, onChange }: { frame: AdminFrame; onChange: () => 
       <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}><Gift />Give</Button>
     </form>
     <p className="mt-2 text-xs text-muted-foreground">No limit and no tag needed. Doesn't count towards any streamer's limit.</p>
+  </div>;
+}
+
+type Member = { username: string; display_name: string; streams: boolean };
+
+/** A list to pick a member from, with a search box once the list gets long. */
+function MemberPicker({ members, value, onChange, placeholder, label }: { members: Member[]; value: string; onChange: (username: string) => void; placeholder: string; label: string }) {
+  const [search, setSearch] = useState("");
+  const shown = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const sorted = [...members].sort((a, b) => a.display_name.localeCompare(b.display_name));
+    return needle ? sorted.filter((member) => member.display_name.toLowerCase().includes(needle) || member.username.toLowerCase().includes(needle) || member.username === value) : sorted;
+  }, [members, search, value]);
+  return <div className="flex min-w-48 flex-1 flex-wrap gap-2">
+    {members.length > 12 && <input type="search" className="form-field mt-0 h-9 w-32" placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label={`Search: ${label}`} />}
+    <select className="form-field mt-0 h-9 min-w-40 flex-1" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} disabled={!members.length}>
+      <option value="">{members.length ? placeholder : "Nobody to choose"}</option>
+      {shown.map((member) => <option key={member.username} value={member.username}>{member.display_name} (@{member.username})</option>)}
+    </select>
   </div>;
 }
 
