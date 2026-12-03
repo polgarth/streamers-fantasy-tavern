@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import { avatarRing } from "@/lib/avatar-ring";
 import { framePath, frameScale, frameUrl, type FramePicture } from "@/lib/frames";
+import { frameMask } from "@/lib/frame-mask";
 import type { Author } from "@/lib/community-types";
 
 // Where sparkles appear around a frame: angle in degrees, distance from the
@@ -12,32 +13,57 @@ const sparks = [
   [190, 0.44, 1.9, 3.2], [235, 0.46, 3.1, 4.6], [290, 0.42, 2.8, 3.9], [160, 0.47, 3.8, 4.2],
 ] as const;
 
+/** The shape of the inside of a frame, worked out in the browser after the first render. */
+function useFrameMask(url: string | null) {
+  const [mask, setMask] = useState<{ url: string; mask: string | null } | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let current = true;
+    void frameMask(url).then((value) => { if (current) setMask({ url, mask: value }); });
+    return () => { current = false; };
+  }, [url]);
+  return mask && mask.url === url ? mask.mask : null;
+}
+
 /**
  * A member's picture, or their initials, with the ring for their role. If they
- * wear an avatar frame it is drawn over the picture. `sparkle` turns on the
- * frame's sparkles where the avatar is large enough to show them (profiles,
- * posts and replies), if the frame has them.
+ * wear an avatar frame, the ring is replaced by the frame and the picture fills
+ * the whole inside of the frame. `sparkle` turns on the frame's sparkles where
+ * the avatar is large enough to show them (profiles, posts and replies), if the
+ * frame has them.
  */
 export function Avatar({ author, name, className, sparkle = false }: { author?: Author | undefined; name?: string; className?: string; sparkle?: boolean }) {
   const displayName = name ?? author?.display_name ?? "The Crystal Tavern";
   const ring = avatarRing(author);
-  const border = ring ? ring.className : "border border-primary/40";
   const title = ring?.label;
   const worn = author?.frame?.frame ? { ...author.frame, frame: author.frame.frame } : null;
+  const url = worn ? frameUrl(framePath(worn)) : null;
+  const mask = useFrameMask(url);
 
-  const picture = (extra?: string) => author?.avatar_url ? (
-    <img src={author.avatar_url} alt="" title={worn ? undefined : title} className={cn("size-10 shrink-0 rounded-full object-cover", border, extra)} />
-  ) : (
-    <span title={worn ? undefined : title} className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-display text-xs font-bold text-primary", border, extra)} aria-hidden="true">
-      {initials(displayName)}
-    </span>
-  );
-  if (!worn) return picture(className);
+  if (!worn || !url) {
+    const border = ring ? ring.className : "border border-primary/40";
+    return author?.avatar_url ? (
+      <img src={author.avatar_url} alt="" title={title} className={cn("size-10 shrink-0 rounded-full object-cover", border, className)} />
+    ) : (
+      <span title={title} className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-display text-xs font-bold text-primary", border, className)} aria-hidden="true">
+        {initials(displayName)}
+      </span>
+    );
+  }
 
-  const width = `${frameScale(worn.frame.hole) * 100}%`;
+  const scale = frameScale(worn.frame.hole);
+  const width = `${scale * 100}%`;
+  // Until the frame's inside is known (and if it can't be found), a circle that
+  // fills the frame's round middle; then the exact shape of the inside.
+  const fill: CSSProperties = mask
+    ? { width, maskImage: `url(${mask})`, WebkitMaskImage: `url(${mask})`, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }
+    : { width: "100%", borderRadius: "9999px" };
   return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
-    {picture("size-full")}
-    <img src={frameUrl(framePath(worn))} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="avatar-frame" style={{ width }} />
+    <span className="avatar-frame-fill" style={fill} aria-hidden="true">
+      {author?.avatar_url ? <img src={author.avatar_url} alt="" className="size-full object-cover" />
+        : <span className="grid size-full place-items-center bg-secondary font-display font-bold text-primary">{initials(displayName)}</span>}
+    </span>
+    <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="avatar-frame" style={{ width }} />
     {sparkle && worn.effects && <FrameSparks picture={worn.frame} width={width} />}
   </span>;
 }
