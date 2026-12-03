@@ -63,22 +63,22 @@ export const getMyFrameGiving = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<FrameGiving> => {
     const db = context.supabase;
-    // Moving to the yearly plan turns sparkles on for frames already given.
+    // A plan with sparkles turns them on for frames already given.
     const sync = await db.rpc("sync_my_frame_effects");
     fail(sync.error);
-    const [owned, limit, gifts, features] = await Promise.all([
+    const [owned, limit, gifts, features, admin] = await Promise.all([
       db.from("frame_owners").select(`frame_id,frame:avatar_frames(${pictureFields})`).eq("streamer_id", context.userId).order("created_at"),
       db.rpc("frame_gift_limit", { _streamer: context.userId }),
       db.rpc("my_frame_gifts"),
       db.rpc("my_entitlements"),
+      db.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     ]);
     fail(owned.error); fail(limit.error); fail(gifts.error); fail(features.error);
     const counts = limit.data?.[0] ?? { followers: 0, gift_limit: 1, given: 0 };
-    const entitled = new Set(features.data ?? []);
     return {
       frames: (owned.data ?? []).flatMap((row) => (row.frame ? [{ id: row.frame_id, picture: row.frame as FramePicture }] : [])),
-      canGive: entitled.has("premium_frame"),
-      sparkles: entitled.has("frame_effects"),
+      sparkles: (features.data ?? []).includes("frame_effects"),
+      unlimited: Boolean(admin.data),
       followers: counts.followers,
       limit: counts.gift_limit,
       given: counts.given,
@@ -86,20 +86,28 @@ export const getMyFrameGiving = createServerFn({ method: "GET" })
     };
   });
 
+async function memberId(db: Db, username: string) {
+  const { data, error } = await db.from("profiles").select("id").eq("username", username.trim().replace(/^@/, "")).maybeSingle();
+  fail(error);
+  if (!data) throw new Error("No member with that username");
+  return data.id;
+}
+
+function grantError(error: { code?: string; message: string } | null) {
+  if (error?.code === "23505") throw new Error("This member already has this frame");
+  if (error && /row-level security/i.test(error.message)) throw new Error("You can't give this frame");
+  fail(error);
+}
+
+/** Free for every streamer with a frame; the database checks the follower and the limit. */
 export const giveFrame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ frameId: z.string().uuid(), username: z.string().trim().min(1).max(40) }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    const { data: allowed } = await db.rpc("has_entitlement", { _user_id: context.userId, _feature: "premium_frame" });
-    if (!allowed) throw new Error("Giving frames needs the 3-month or yearly plan");
-    const { data: person, error: personError } = await db.from("profiles").select("id").eq("username", data.username).maybeSingle();
-    fail(personError);
-    if (!person) throw new Error("No member with that username");
-    const { error } = await db.from("frame_grants").insert({ frame_id: data.frameId, user_id: person.id, granted_by: context.userId, kind: "gift" });
-    if (error?.code === "23505") throw new Error("This member already has this frame");
-    if (error && /row-level security/i.test(error.message)) throw new Error("You can't give this frame");
-    fail(error);
+    const userId = await memberId(db, data.username);
+    const { error } = await db.from("frame_grants").insert({ frame_id: data.frameId, user_id: userId, granted_by: context.userId, kind: "gift" });
+    grantError(error);
     return { given: true };
   });
 
@@ -123,26 +131,52 @@ export const getAdminFrames = createServerFn({ method: "GET" })
     const [frames, owners, grants, worn] = await Promise.all([
       db.from("avatar_frames").select(`id,name,${pictureFields}`).order("created_at"),
       db.from("frame_owners").select("frame_id,streamer_id"),
-      db.from("frame_grants").select("frame_id").eq("kind", "gift"),
-      db.from("profiles").select("worn:frame_grants!profiles_worn_frame_id_fkey(frame_id)").not("worn_frame_id", "is", null),
+      db.from("frame_grants").select("id,frame_id,user_id,granted_by,kind,effects").order("created_at"),
+      db.from("profiles").select("worn_frame_id").not("worn_frame_id", "is", null),
     ]);
     fail(frames.error); fail(owners.error); fail(grants.error); fail(worn.error);
-    const ownerIds = [...new Set((owners.data ?? []).map((row) => row.streamer_id))];
-    const people = ownerIds.length ? await db.from("profiles").select("id,username,display_name").in("id", ownerIds) : { data: [], error: null };
+    const ids = new Set<string>();
+    for (const row of owners.data ?? []) ids.add(row.streamer_id);
+    for (const row of grants.data ?? []) { ids.add(row.user_id); if (row.granted_by) ids.add(row.granted_by); }
+    const people = ids.size ? await db.from("profiles").select("id,username,display_name").in("id", [...ids]) : { data: [], error: null };
     fail(people.error);
     const byId = new Map((people.data ?? []).map((person) => [person.id, person]));
-    const count = (ids: string[]) => ids.reduce((map, id) => map.set(id, (map.get(id) ?? 0) + 1), new Map<string, number>());
-    const given = count((grants.data ?? []).map((row) => row.frame_id));
-    const wornBy = count((worn.data ?? []).flatMap((row) => (row.worn ? [(row.worn as { frame_id: string }).frame_id] : [])));
+    const wornIds = new Set((worn.data ?? []).map((row) => row.worn_frame_id));
     return (frames.data ?? []).map((frame) => ({
       ...frame,
       owners: (owners.data ?? []).filter((row) => row.frame_id === frame.id).flatMap((row) => {
         const person = byId.get(row.streamer_id);
         return person ? [{ streamerId: person.id, username: person.username, display_name: person.display_name }] : [];
       }),
-      given: given.get(frame.id) ?? 0,
-      worn: wornBy.get(frame.id) ?? 0,
+      holders: (grants.data ?? []).filter((row) => row.frame_id === frame.id).flatMap((row) => {
+        const person = byId.get(row.user_id);
+        return person ? [{ grantId: row.id, username: person.username, display_name: person.display_name, kind: row.kind === "own" ? "own" as const : "gift" as const, effects: row.effects, from: row.granted_by ? byId.get(row.granted_by)?.username ?? null : null, worn: wornIds.has(row.id) }] : [];
+      }),
     }));
+  });
+
+/** Administrators give any frame to any member: no limit, no tag needed. */
+export const adminGiveFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ frameId: z.string().uuid(), username: z.string().trim().min(1).max(40), version: z.enum(["full", "simple"]), sparkles: z.boolean() }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const userId = await memberId(db, data.username);
+    const { error } = await db.from("frame_grants").insert({ frame_id: data.frameId, user_id: userId, granted_by: context.userId, kind: data.version === "full" ? "own" : "gift", effects: data.sparkles });
+    grantError(error);
+    return { given: true };
+  });
+
+export const adminTakeBackFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ grantId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const { error } = await db.from("frame_grants").delete().eq("id", data.grantId);
+    fail(error);
+    return { takenBack: true };
   });
 
 const pictureInput = z.object({ base64: z.string().max(Math.ceil((maxFrameBytes * 4) / 3) + 8), hole: z.number().min(0.2).max(0.5) });

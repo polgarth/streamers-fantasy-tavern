@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/streamer")({
   component: StreamerPanel,
 });
 
-const freeFeatures = ["Go live button and a place in the Live directory", "Stream schedule shown in each viewer's time zone", "Blog with drafts and scheduled posts", "Public profile with \"About you\"", "Links to all your streaming channels"];
+const freeFeatures = ["Go live button and a place in the Live directory", "Stream schedule shown in each viewer's time zone", "Your own avatar frame, to give to your most loyal viewers", "Blog with drafts and scheduled posts", "Public profile with \"About you\"", "Links to all your streaming channels"];
 
 function StreamerPanel() {
   const { profile, role } = useAuth();
@@ -63,7 +63,7 @@ function StreamerPanel() {
           <TabsTrigger value="schedule" className="gap-1.5 px-3 py-1.5"><CalendarClock className="size-4" />Schedule</TabsTrigger>
           <TabsTrigger value="stats" className="gap-1.5 px-3 py-1.5"><BarChart3 className="size-4" />Statistics<PremiumMark /></TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5 px-3 py-1.5"><BellRing className="size-4" />Notifications<PremiumMark /></TabsTrigger>
-          <TabsTrigger value="frames" className="gap-1.5 px-3 py-1.5"><Frame className="size-4" />Frames<PremiumMark /></TabsTrigger>
+          <TabsTrigger value="frames" className="gap-1.5 px-3 py-1.5"><Frame className="size-4" />Frames</TabsTrigger>
           <TabsTrigger value="subscription" className="gap-1.5 px-3 py-1.5"><Crown className="size-4" />Subscription</TabsTrigger>
         </TabsList>
       </div>
