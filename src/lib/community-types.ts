@@ -23,6 +23,8 @@ export type Profile = {
   stream_links?: StreamLink[];
   /** The streamer tag this member shows next to their name. */
   shown_tag?: TagBadge | null;
+  /** IANA time zone the streamer plans streams in (e.g. America/New_York). */
+  timezone?: string | null;
   /** This streamer's own tag (public profile only). */
   tag?: (TagBadge & { profile_id: string }) | null;
 };
@@ -52,6 +54,8 @@ export type Post = {
   updated_at?: string;
   author?: Author;
   category?: Pick<Category, "name" | "slug"> | null;
+  /** Number of hearts. */
+  likes?: number;
 };
 
 export type Comment = {
@@ -81,6 +85,8 @@ export type Thread = {
   author?: Author;
   category?: Pick<Category, "name" | "slug"> | null;
   replies?: { count: number }[];
+  /** Sum of +1 / −1 votes. */
+  score?: number;
 };
 
 export type Reply = {
@@ -91,6 +97,8 @@ export type Reply = {
   status: "visible" | "hidden";
   created_at: string;
   author?: Author;
+  /** Sum of +1 / −1 votes (forum replies). */
+  score?: number;
 };
 
 export type ReportTarget = {

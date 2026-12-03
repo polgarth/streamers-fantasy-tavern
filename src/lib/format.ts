@@ -28,3 +28,8 @@ export function initials(name: string) {
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
+
+/** Vote total as "+3", "0" or "−2". */
+export function formatScore(score: number) {
+  return score > 0 ? `+${score}` : score < 0 ? `−${Math.abs(score)}` : "0";
+}

@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, PlayCircle, Radio } from "lucide-react";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
-import { liveQuery } from "@/lib/community.functions";
+import { liveQuery, upcomingStreamsQuery } from "@/lib/community.functions";
+import { UpcomingStreams } from "@/components/community/StreamSchedule";
 import { breadcrumbs, seo } from "@/lib/seo";
 import { can } from "@/lib/permissions";
 import { detectPlatform, platformLabels, streamThumbnail } from "@/lib/streaming";
@@ -13,7 +14,7 @@ import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/live")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery()),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(liveQuery()), context.queryClient.ensureQueryData(upcomingStreamsQuery())]),
   head: () => seo("Final Fantasy & Zelda Streams Live Now", "Watch Final Fantasy, Zelda and fantasy RPG streamers live right now on Twitch, YouTube, TikTok and Kick.", {
     path: "/live",
     jsonLd: breadcrumbs([{ name: "Home", path: "/" }, { name: "Live", path: "/live" }]),
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/live")({
 
 function LivePage() {
   const { data } = useSuspenseQuery(liveQuery());
+  const { data: upcoming } = useSuspenseQuery(upcomingStreamsQuery());
   const { user, role } = useAuth();
   return <div className="section-shell py-12 sm:py-16">
     <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -36,6 +38,8 @@ function LivePage() {
 
     {data.live.length > 0 ? <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{data.live.map((profile) => <LiveCard key={profile.id} profile={profile} />)}</div>
       : <div className="panel mt-10 flex flex-col items-center gap-4 p-10 text-center"><Radio className="size-8 text-crystal" /><p className="max-w-sm text-sm text-muted-foreground">When a guild member goes live, their stream appears here with a preview.</p></div>}
+
+    <UpcomingStreams entries={upcoming} />
   </div>;
 }
 

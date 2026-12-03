@@ -71,6 +71,27 @@
       "when": 1796238178282,
       "tag": "0009_web_push",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796239951131,
+      "tag": "0010_tag_followers",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796286805874,
+      "tag": "0011_stream_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796287383978,
+      "tag": "0012_votes_likes",
+      "breakpoints": true
     }
   ]
 }

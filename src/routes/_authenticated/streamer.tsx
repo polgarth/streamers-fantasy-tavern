@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { BarChart3, BellRing, Check, Crown, ExternalLink, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
+import { BarChart3, BellRing, CalendarClock, Check, Crown, ExternalLink, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
 import { ProfileStats } from "@/components/stats/ProfileStats";
-import { LivePushStatus, TagEditor } from "@/components/community/Tags";
+import { ScheduleEditor } from "@/components/community/StreamSchedule";
+import { LivePushStatus, TagEditor, TagFollowers } from "@/components/community/Tags";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { myPlanQuery, type MyPlan } from "@/lib/community.functions";
@@ -17,7 +18,7 @@ import { can } from "@/lib/permissions";
 import { premiumFeatureKeys, premiumFeatures, termLabels, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 import { privateSeo } from "@/lib/seo";
 
-const tabs = ["profile", "stats", "notifications", "subscription"] as const;
+const tabs = ["profile", "schedule", "stats", "notifications", "subscription"] as const;
 type Tab = (typeof tabs)[number];
 
 export const Route = createFileRoute("/_authenticated/streamer")({
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/streamer")({
   component: StreamerPanel,
 });
 
-const freeFeatures = ["Go live button and a place in the Live directory", "Blog with drafts and scheduled posts", "Public profile with \"About you\"", "Links to all your streaming channels"];
+const freeFeatures = ["Go live button and a place in the Live directory", "Stream schedule shown in each viewer's time zone", "Blog with drafts and scheduled posts", "Public profile with \"About you\"", "Links to all your streaming channels"];
 
 function StreamerPanel() {
   const { profile, role } = useAuth();
@@ -58,6 +59,7 @@ function StreamerPanel() {
       <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         <TabsList className="h-auto w-max">
           <TabsTrigger value="profile" className="gap-1.5 px-3 py-1.5"><UserRound className="size-4" />Profile</TabsTrigger>
+          <TabsTrigger value="schedule" className="gap-1.5 px-3 py-1.5"><CalendarClock className="size-4" />Schedule</TabsTrigger>
           <TabsTrigger value="stats" className="gap-1.5 px-3 py-1.5"><BarChart3 className="size-4" />Statistics<PremiumMark /></TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5 px-3 py-1.5"><BellRing className="size-4" />Notifications<PremiumMark /></TabsTrigger>
           <TabsTrigger value="subscription" className="gap-1.5 px-3 py-1.5"><Crown className="size-4" />Subscription</TabsTrigger>
@@ -65,6 +67,7 @@ function StreamerPanel() {
       </div>
 
       <TabsContent value="profile" className="mt-6 grid gap-8"><ProfileSettings /><StreamChannels /></TabsContent>
+      <TabsContent value="schedule" className="mt-6"><ScheduleEditor /></TabsContent>
       <TabsContent value="stats" className="mt-6">
         {plan?.features.includes("profile_stats") ? <section className="panel p-6 sm:p-8">
           <div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><p className="eyebrow">Included in your plan</p></div>
@@ -83,6 +86,7 @@ function StreamerPanel() {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Viewers follow your tag from your profile and can wear it next to their name across the Tavern. They can also ask to be notified when you go live.</p>
             <div className="mt-6"><TagEditor /></div>
           </section>
+          <TagFollowers />
           <section className="panel p-6 sm:p-8">
             <div className="flex items-center gap-2"><BellRing className="size-4 text-primary" /><p className="eyebrow">Sent when you go live</p></div>
             <h2 className="display-title mt-3 text-2xl">Live notifications</h2>

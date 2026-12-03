@@ -120,6 +120,8 @@ export type Database = {
       }
       posts: {
         Row: {
+          /** Computed field (0012_votes_likes.sql), read-only. */
+          like_count: number
           author_id: string | null
           category_id: string | null
           content: string
@@ -188,6 +190,7 @@ export type Database = {
           is_live: boolean
           role: Database["public"]["Enums"]["app_role"]
           shown_tag_id: string | null
+          timezone: string | null
           stream_url: string | null
           updated_at: string
           username: string
@@ -201,6 +204,7 @@ export type Database = {
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
+          timezone?: string | null
           stream_url?: string | null
           updated_at?: string
           username: string
@@ -214,6 +218,7 @@ export type Database = {
           is_live?: boolean
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
+          timezone?: string | null
           stream_url?: string | null
           updated_at?: string
           username?: string
@@ -224,6 +229,8 @@ export type Database = {
       }
       replies: {
         Row: {
+          /** Computed field (0012_votes_likes.sql), read-only. */
+          reply_score: number
           author_id: string
           content: string
           created_at: string
@@ -321,6 +328,47 @@ export type Database = {
           },
         ]
       }
+      stream_slots: {
+        Row: { created_at: string; ends: string; id: string; profile_id: string; starts: string; title: string; weekday: number }
+        Insert: { created_at?: string; ends: string; id?: string; profile_id: string; starts: string; title?: string; weekday: number }
+        Update: { created_at?: string; ends?: string; id?: string; profile_id?: string; starts?: string; title?: string; weekday?: number }
+        Relationships: [
+          { foreignKeyName: "stream_slots_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      stream_events: {
+        Row: { created_at: string; ends_at: string; id: string; kind: string; profile_id: string; slot_id: string | null; starts_at: string; title: string }
+        Insert: { created_at?: string; ends_at: string; id?: string; kind?: string; profile_id: string; slot_id?: string | null; starts_at: string; title?: string }
+        Update: { created_at?: string; ends_at?: string; id?: string; kind?: string; profile_id?: string; slot_id?: string | null; starts_at?: string; title?: string }
+        Relationships: [
+          { foreignKeyName: "stream_events_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "stream_events_slot_id_fkey"; columns: ["slot_id"]; isOneToOne: false; referencedRelation: "stream_slots"; referencedColumns: ["id"] },
+        ]
+      }
+      thread_votes: {
+        Row: { created_at: string; thread_id: string; user_id: string; value: number }
+        Insert: { created_at?: string; thread_id: string; user_id: string; value: number }
+        Update: { created_at?: string; thread_id?: string; user_id?: string; value?: number }
+        Relationships: [
+          { foreignKeyName: "thread_votes_thread_id_fkey"; columns: ["thread_id"]; isOneToOne: false; referencedRelation: "threads"; referencedColumns: ["id"] },
+        ]
+      }
+      reply_votes: {
+        Row: { created_at: string; reply_id: string; user_id: string; value: number }
+        Insert: { created_at?: string; reply_id: string; user_id: string; value: number }
+        Update: { created_at?: string; reply_id?: string; user_id?: string; value?: number }
+        Relationships: [
+          { foreignKeyName: "reply_votes_reply_id_fkey"; columns: ["reply_id"]; isOneToOne: false; referencedRelation: "replies"; referencedColumns: ["id"] },
+        ]
+      }
+      post_likes: {
+        Row: { created_at: string; post_id: string; user_id: string }
+        Insert: { created_at?: string; post_id: string; user_id: string }
+        Update: { created_at?: string; post_id?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "post_likes_post_id_fkey"; columns: ["post_id"]; isOneToOne: false; referencedRelation: "posts"; referencedColumns: ["id"] },
+        ]
+      }
       stream_links: {
         Row: {
           created_at: string
@@ -358,6 +406,8 @@ export type Database = {
       }
       threads: {
         Row: {
+          /** Computed field (0012_votes_likes.sql), read-only. */
+          thread_score: number
           author_deleted: boolean
           author_id: string | null
           body: string
@@ -539,6 +589,7 @@ export type Database = {
       claim_live_push: { Args: never; Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[] }
       finish_live_push: { Args: { p_send_id: string; p_delivered: number; p_delivered_endpoints: string[]; p_gone_endpoints: string[] }; Returns: undefined }
       my_live_push_status: { Args: never; Returns: { may_send: boolean; sent_last_24h: number; daily_limit: number; reachable_devices: number }[] }
+      my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
       get_profile_stats: { Args: { p_profile_id: string; p_days: number }; Returns: { day: string; views: number; unique_visitors: number }[] }
       get_profile_stats_ranking: { Args: { p_days: number }; Returns: { profile_id: string; username: string; display_name: string; views: number; unique_visitors: number }[] }

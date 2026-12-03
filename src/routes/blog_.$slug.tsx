@@ -14,6 +14,7 @@ import { coverImage } from "@/lib/content-assets";
 import { errorMessage, formatDate } from "@/lib/format";
 import { Avatar } from "@/components/community/Avatar";
 import { ReportButton } from "@/components/community/ReportButton";
+import { LikeButton } from "@/components/community/Votes";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 
@@ -79,7 +80,7 @@ function PostPage() {
     <div className="section-shell py-8"><nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground"><Link to="/blog" className="inline-flex items-center gap-2 hover:text-primary"><ArrowLeft className="size-4" />Blog</Link>{hub && <><span>/</span><Link to="/games/$slug" params={{ slug: hub.slug }} className="hover:text-primary">{hub.name}</Link></>}</nav></div>
     <header className="section-shell max-w-5xl pb-10 text-center"><p className="eyebrow">{data.post.category?.name}</p><h1 className="display-title mt-5 text-4xl leading-tight sm:text-5xl lg:text-6xl">{data.post.title}</h1><p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-muted-foreground">{data.post.excerpt}</p><div className="mt-7 flex items-center justify-center gap-3 text-xs text-muted-foreground"><Avatar author={author} name={authorName(author)} className="size-8" />{author ? <Link to="/members/$username" params={{ username: author.username }} rel="author" className="hover:text-primary">{authorName(author)}</Link> : <span>{authorName(author)}</span>}<TagBadge tag={author?.shown_tag} /><span>·</span><CalendarDays className="size-3.5" /><time dateTime={data.post.published_at ?? data.post.created_at}>{formatDate(data.post.published_at ?? data.post.created_at)}</time></div></header>
     <div className="section-shell max-w-6xl"><img src={coverImage(data.post.cover_image_url)} alt={data.post.title} width={1024} height={768} fetchPriority="high" className="aspect-[16/8] w-full rounded-xl border object-cover" /></div>
-    <div className="section-shell max-w-3xl py-12"><div className="prose-content">{data.post.content}</div><div className="mt-10 border-t pt-4"><ReportButton targetType="post" targetId={data.post.id} /></div>
+    <div className="section-shell max-w-3xl py-12"><div className="prose-content">{data.post.content}</div><div className="mt-10 flex flex-wrap items-start justify-between gap-4 border-t pt-5"><LikeButton postId={data.post.id} authorId={data.post.author_id} likes={data.post.likes ?? 0} /><div className="pt-1.5 [&>div]:mt-0"><ReportButton targetType="post" targetId={data.post.id} /></div></div>
       {author && <aside aria-label="About the author" className="panel mt-10 flex flex-col gap-5 p-6 sm:flex-row sm:items-start">
         <Avatar author={author} className="size-16 text-lg" />
         <div className="min-w-0 flex-1">
