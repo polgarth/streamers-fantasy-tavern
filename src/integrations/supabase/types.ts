@@ -120,6 +120,8 @@ export type Database = {
       }
       posts: {
         Row: {
+          /** Computed field (0012_votes_likes.sql), read-only. */
+          like_count: number
           author_id: string | null
           category_id: string | null
           content: string
@@ -227,6 +229,8 @@ export type Database = {
       }
       replies: {
         Row: {
+          /** Computed field (0012_votes_likes.sql), read-only. */
+          reply_score: number
           author_id: string
           content: string
           created_at: string
@@ -341,6 +345,30 @@ export type Database = {
           { foreignKeyName: "stream_events_slot_id_fkey"; columns: ["slot_id"]; isOneToOne: false; referencedRelation: "stream_slots"; referencedColumns: ["id"] },
         ]
       }
+      thread_votes: {
+        Row: { created_at: string; thread_id: string; user_id: string; value: number }
+        Insert: { created_at?: string; thread_id: string; user_id: string; value: number }
+        Update: { created_at?: string; thread_id?: string; user_id?: string; value?: number }
+        Relationships: [
+          { foreignKeyName: "thread_votes_thread_id_fkey"; columns: ["thread_id"]; isOneToOne: false; referencedRelation: "threads"; referencedColumns: ["id"] },
+        ]
+      }
+      reply_votes: {
+        Row: { created_at: string; reply_id: string; user_id: string; value: number }
+        Insert: { created_at?: string; reply_id: string; user_id: string; value: number }
+        Update: { created_at?: string; reply_id?: string; user_id?: string; value?: number }
+        Relationships: [
+          { foreignKeyName: "reply_votes_reply_id_fkey"; columns: ["reply_id"]; isOneToOne: false; referencedRelation: "replies"; referencedColumns: ["id"] },
+        ]
+      }
+      post_likes: {
+        Row: { created_at: string; post_id: string; user_id: string }
+        Insert: { created_at?: string; post_id: string; user_id: string }
+        Update: { created_at?: string; post_id?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "post_likes_post_id_fkey"; columns: ["post_id"]; isOneToOne: false; referencedRelation: "posts"; referencedColumns: ["id"] },
+        ]
+      }
       stream_links: {
         Row: {
           created_at: string
@@ -378,6 +406,8 @@ export type Database = {
       }
       threads: {
         Row: {
+          /** Computed field (0012_votes_likes.sql), read-only. */
+          thread_score: number
           author_deleted: boolean
           author_id: string | null
           body: string

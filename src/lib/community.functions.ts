@@ -48,9 +48,9 @@ function required<T>(value: T | null, message = "The requested content was not f
 
 // Embedded with every author: the tag they show next to their name.
 const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo)";
-const postFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug)`;
-const postDetailFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag},bio,stream_links(id,platform,url,position)),category:categories(name,slug)`;
-const threadFields = `id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug),replies(count)`;
+const postFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,likes:like_count,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug)`;
+const postDetailFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,likes:like_count,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag},bio,stream_links(id,platform,url,position)),category:categories(name,slug)`;
+const threadFields = `id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,score:thread_score,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug),replies(count)`;
 const profileFields = `id,username,display_name,bio,avatar_url,stream_url,is_live,role,created_at,timezone,${shownTag}`;
 const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
 const messageFields = `id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag})`;
@@ -225,7 +225,7 @@ export const getThread = createServerFn({ method: "GET" })
     fail(error);
     if (!data) throw notFound();
     const thread = data;
-    const replies = await db.from("replies").select(`thread_id,${messageFields}`).eq("thread_id", thread.id).eq("status", "visible").order("created_at");
+    const replies = await db.from("replies").select(`thread_id,${messageFields},score:reply_score`).eq("thread_id", thread.id).eq("status", "visible").order("created_at");
     fail(replies.error);
     return { thread: cleanThread(censor)(thread as unknown as Thread), replies: ((replies.data ?? []) as unknown as Reply[]).map(cleanMessage(censor)) };
   });
@@ -271,7 +271,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -286,8 +286,11 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.from("tag_follows").select("notify,created_at,tag:streamer_tags(name)").eq("follower_id", id).order("created_at"),
       db.from("stream_slots").select("weekday,starts,ends,title,created_at").eq("profile_id", id).order("weekday"),
       db.from("stream_events").select("kind,starts_at,ends_at,title,created_at").eq("profile_id", id).order("starts_at"),
+      db.from("thread_votes").select("value,created_at,thread:threads(title,slug)").eq("user_id", id).order("created_at"),
+      db.from("reply_votes").select("value,created_at,reply_id").eq("user_id", id).order("created_at"),
+      db.from("post_likes").select("created_at,post:posts(title,slug)").eq("user_id", id).order("created_at"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -303,6 +306,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       followedTags: follows.data ?? [],
       // Weekly times are in the time zone saved on your profile.
       streamSchedule: { weekly: streamSlots.data ?? [], oneOffAndSkipped: streamEvents.data ?? [] },
+      forumThreadVotes: threadVotes.data ?? [],
+      forumReplyVotes: replyVotes.data ?? [],
+      blogPostLikes: postLikes.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };
@@ -914,6 +920,80 @@ export const getSiteStats = createServerFn({ method: "GET" })
     };
   });
 
+// Forum votes and blog hearts -----------------------------------------------
+// One per member and item, never on your own content (0012_votes_likes.sql).
+// Totals are public; members only read their own votes.
+export type MyThreadVotes = { thread: -1 | 0 | 1; replies: Record<string, -1 | 1> };
+
+export const getMyThreadVotes = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ threadId: z.string().uuid() }))
+  .handler(async ({ context, data }): Promise<MyThreadVotes> => {
+    const db = context.supabase;
+    const [thread, replies] = await Promise.all([
+      db.from("thread_votes").select("value").eq("thread_id", data.threadId).eq("user_id", context.userId).maybeSingle(),
+      db.from("reply_votes").select("reply_id,value,reply:replies!inner(thread_id)").eq("user_id", context.userId).eq("reply.thread_id", data.threadId),
+    ]);
+    fail(thread.error); fail(replies.error);
+    return {
+      thread: (thread.data?.value ?? 0) as -1 | 0 | 1,
+      replies: Object.fromEntries((replies.data ?? []).map((row) => [row.reply_id, row.value as -1 | 1])),
+    };
+  });
+
+export const getMyPostLike = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ postId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { data: row, error } = await context.supabase.from("post_likes").select("post_id").eq("post_id", data.postId).eq("user_id", context.userId).maybeSingle();
+    fail(error);
+    return { liked: Boolean(row) };
+  });
+
+const voteValue = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
+
+export const voteOnThread = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ threadId: z.string().uuid(), value: voteValue }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const { error } = data.value === 0
+      ? await db.from("thread_votes").delete().eq("thread_id", data.threadId).eq("user_id", context.userId)
+      : await db.from("thread_votes").upsert({ thread_id: data.threadId, user_id: context.userId, value: data.value }, { onConflict: "thread_id,user_id" });
+    fail(error);
+    const { data: row, error: scoreError } = await db.from("threads").select("score:thread_score").eq("id", data.threadId).single();
+    fail(scoreError);
+    return { value: data.value, score: (row as unknown as { score: number }).score };
+  });
+
+export const voteOnReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ replyId: z.string().uuid(), value: voteValue }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const { error } = data.value === 0
+      ? await db.from("reply_votes").delete().eq("reply_id", data.replyId).eq("user_id", context.userId)
+      : await db.from("reply_votes").upsert({ reply_id: data.replyId, user_id: context.userId, value: data.value }, { onConflict: "reply_id,user_id" });
+    fail(error);
+    const { data: row, error: scoreError } = await db.from("replies").select("score:reply_score").eq("id", data.replyId).single();
+    fail(scoreError);
+    return { value: data.value, score: (row as unknown as { score: number }).score };
+  });
+
+export const setPostLike = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ postId: z.string().uuid(), liked: z.boolean() }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const { error } = data.liked
+      ? await db.from("post_likes").upsert({ post_id: data.postId, user_id: context.userId }, { onConflict: "post_id,user_id", ignoreDuplicates: true })
+      : await db.from("post_likes").delete().eq("post_id", data.postId).eq("user_id", context.userId);
+    fail(error);
+    const { data: row, error: countError } = await db.from("posts").select("likes:like_count").eq("id", data.postId).single();
+    fail(countError);
+    return { liked: data.liked, likes: (row as unknown as { likes: number }).likes };
+  });
+
 // Stream calendar ------------------------------------------------------------
 // Weekly plan in the streamer's time zone, plus one-off streams and skipped
 // dates. Public to read; RLS and triggers in 0011_stream_schedule.sql decide
@@ -1047,6 +1127,8 @@ export const forumQuery = () => queryOptions({ queryKey: ["forum"], queryFn: () 
 export const threadQuery = (slug: string) => queryOptions({ queryKey: ["thread", slug], queryFn: () => getThread({ data: { slug } }) });
 export const profileQuery = (username: string) => queryOptions({ queryKey: ["public-profile", username], queryFn: () => getPublicProfile({ data: { username } }) });
 export const myTagsQuery = () => queryOptions({ queryKey: ["my-tags"], queryFn: () => getMyTags() });
+export const myThreadVotesQuery = (threadId: string) => queryOptions({ queryKey: ["my-votes", threadId], queryFn: () => getMyThreadVotes({ data: { threadId } }) });
+export const myPostLikeQuery = (postId: string) => queryOptions({ queryKey: ["my-like", postId], queryFn: () => getMyPostLike({ data: { postId } }) });
 export const myTagFollowersQuery = () => queryOptions({ queryKey: ["my-tags", "followers"], queryFn: () => getMyTagFollowers() });
 export const myPlanQuery =() => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
 export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });
