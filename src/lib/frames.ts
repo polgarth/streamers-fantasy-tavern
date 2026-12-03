@@ -25,8 +25,9 @@ export type MyFrame = {
 /** Streamer panel: frames to give, the limit and who has them. */
 export type FrameGiving = {
   frames: { id: string; picture: FramePicture }[];
-  canGive: boolean;
   sparkles: boolean;
+  /** Administrators give frames without a limit. */
+  unlimited: boolean;
   followers: number;
   limit: number;
   given: number;
@@ -38,8 +39,8 @@ export type AdminFrame = FramePicture & {
   id: string;
   name: string;
   owners: { streamerId: string; username: string; display_name: string }[];
-  worn: number;
-  given: number;
+  /** Everyone who has this frame. */
+  holders: { grantId: string; username: string; display_name: string; kind: "own" | "gift"; effects: boolean; from: string | null; worn: boolean }[];
 };
 
 /** How many frames a streamer may have given out: 10% of followers, rounded down, at least 1. Mirrors frame_gift_limit(). */

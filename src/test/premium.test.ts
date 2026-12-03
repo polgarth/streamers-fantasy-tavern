@@ -6,7 +6,7 @@ import { featuresForTerm, isPremiumFeature, premiumFeatureKeys, premiumFeatures 
 describe("Premium plans", () => {
   it("unlock more with longer terms", () => {
     expect(featuresForTerm(1)).toEqual(["profile_stats", "viewer_push", "custom_tag"]);
-    expect(featuresForTerm(3)).toEqual(["profile_stats", "viewer_push", "custom_tag", "premium_frame", "profile_customization"]);
+    expect(featuresForTerm(3)).toEqual(["profile_stats", "viewer_push", "custom_tag", "frame_effects", "profile_customization"]);
     expect(featuresForTerm(12)).toEqual(premiumFeatureKeys);
   });
 
@@ -17,9 +17,13 @@ describe("Premium plans", () => {
   });
 
   it("match the database's feature list", () => {
-    // Features are seeded in 0006 and added by later migrations.
-    const migration = ["0006_premium_entitlements", "0013_avatar_frames"].map((name) => readFileSync(resolve(__dirname, `../../drizzle/migrations/${name}.sql`), "utf8")).join("\n");
-    const seeded = Object.fromEntries([...migration.matchAll(/\('([a-z_]+)', (1|3|12)\)/g)].map((match) => [match[1], Number(match[2])]));
+    // Features are seeded in 0006; later migrations add, change or remove them, in order.
+    const migration = ["0006_premium_entitlements", "0013_avatar_frames", "0014_frames_free"].map((name) => readFileSync(resolve(__dirname, `../../drizzle/migrations/${name}.sql`), "utf8")).join("\n");
+    const seeded: Record<string, number> = {};
+    for (const match of migration.matchAll(/\('([a-z_]+)', (1|3|12)\)|delete from public\.premium_features where feature = '([a-z_]+)'/g)) {
+      if (match[3]) delete seeded[match[3]];
+      else if (match[1]) seeded[match[1]] = Number(match[2]);
+    }
     expect(seeded).toEqual(Object.fromEntries(premiumFeatureKeys.map((key) => [key, premiumFeatures[key].minTermMonths])));
   });
 });

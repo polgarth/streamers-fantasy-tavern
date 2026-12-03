@@ -1,13 +1,13 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Frame, Gift, Pencil, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
+import { Frame, Gift, Pencil, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
 import { myTagFollowersQuery } from "@/lib/community.functions";
-import { adminFramesQuery, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
+import { adminFramesQuery, adminGiveFrame, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
 import { prepareFramePicture } from "@/lib/frame-prepare";
 import { errorMessage, formatDate } from "@/lib/format";
 import type { AdminFrame, FramePicture } from "@/lib/frames";
@@ -104,14 +104,14 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
   }
 
   if (isLoading || !data) return <section className="panel p-6 sm:p-8"><p className="text-sm text-muted-foreground">Loading your frames…</p></section>;
-  const full = data.given >= data.limit;
+  const full = !data.unlimited && data.given >= data.limit;
   const pictureOf = (id: string) => data.frames.find((frame) => frame.id === id)?.picture;
 
   return <div className="grid gap-8">
     <section className="panel p-6 sm:p-8">
       <div className="flex items-center gap-2"><Frame className="size-4 text-primary" /><p className="eyebrow">Avatar frames</p></div>
       <h2 className="display-title mt-3 text-2xl">Reward your most loyal viewers</h2>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">You wear the full version of your frame. Viewers you give it to wear a simpler version of it around their avatar everywhere on the Tavern, and keep it for good, even if your plan ends.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Frames are free. You wear the full version of your frame; viewers you give it to wear a simpler version around their avatar everywhere on the Tavern and keep it for good.</p>
       {!data.frames.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">You don't have a frame yet. Frames are designed by the Tavern's administrators for each streamer. Ask them for yours.</p>
         : <div className="mt-6 flex flex-wrap gap-8">
           {data.frames.map((frame) => <div key={frame.id} className="flex items-center gap-5">
@@ -123,19 +123,16 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
 
     {data.frames.length > 0 && <section className="panel p-6 sm:p-8">
       <div className="flex items-center gap-2"><Gift className="size-4 text-primary" /><p className="eyebrow">Give a frame</p></div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
+      {data.unlimited ? <p className="mt-4 text-sm leading-6 text-muted-foreground"><span className="text-foreground">No limit:</span> as an administrator you can give frames to anyone. In the admin panel you can also give any frame to members who don't follow your tag.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
         <p className="font-display text-4xl font-semibold tabular-nums">{data.given}<span className="text-muted-foreground"> / {data.limit}</span></p>
         <p className="text-sm leading-6 text-muted-foreground">
           <span className="text-foreground">How many you can give:</span> 10% of your tag's followers, rounded down, but always at least 1. You have {data.followers} {data.followers === 1 ? "follower" : "followers"}, so up to {data.limit} {data.limit === 1 ? "viewer" : "viewers"} can wear your frame at a time.
           Taking a frame back frees a place. If you lose followers, nobody loses their frame; you just can't give new ones until you're below the limit again.
         </p>
-      </div>
-      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />{data.sparkles ? "Your yearly plan makes the frames you give sparkle. They keep the sparkles for good." : "With the yearly plan, the frames you give also sparkle, including the ones you've already given."}</p>
+      </div>}
+      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan makes your frame and the frames you give sparkle. They keep the sparkles for good, even if your plan ends." : <>Sparkles around your frame and the frames you give come with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
 
-      {!data.canGive ? <div className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-        Giving frames comes with the 3-month and yearly plans. Frames you've already given stay with your viewers.
-        <div><Button variant="outline" size="sm" className="mt-3" onClick={onSeePlans}><Crown />See Premium plans</Button></div>
-      </div> : <form onSubmit={(event) => void give(event)} className="mt-6 flex flex-wrap items-end gap-3">
+      <form onSubmit={(event) => void give(event)} className="mt-6 flex flex-wrap items-end gap-3">
         {data.frames.length > 1 && <label className="grid gap-1 text-xs text-muted-foreground">Frame
           <select className="form-field mt-0 h-10 min-w-36" value={chosenFrame} onChange={(event) => setFrameId(event.target.value)}>
             {data.frames.map((frame, index) => <option key={frame.id} value={frame.id}>Frame {index + 1}</option>)}
@@ -149,7 +146,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
         </label>
         <Button type="submit" disabled={busy || full || !username}><Gift />Give frame</Button>
         {full && <p className="basis-full text-xs text-muted-foreground">You've given all {data.limit} of your frames. Take one back to give it to someone else.</p>}
-      </form>}
+      </form>
     </section>}
 
     {data.gifts.length > 0 && <section className="panel p-6 sm:p-8">
@@ -202,7 +199,7 @@ export function AdminFrames() {
             <span className="grid size-20 place-items-center"><FramedPreview person={null} picture={frame} kind="gift" effects className="size-14" /></span>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 font-semibold"><span className="size-3 shrink-0 rounded-full" style={{ background: frame.spark_color }} />{frame.name}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{frame.simple_path === frame.full_path ? "No simple version yet · " : ""}given {frame.given} · worn by {frame.worn}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{frame.simple_path === frame.full_path ? "No simple version yet · " : ""}{frame.holders.length} {frame.holders.length === 1 ? "member has" : "members have"} it · worn by {frame.holders.filter((holder) => holder.worn).length}</p>
             </div>
             <div className="flex gap-1">
               <Button variant="ghost" size="icon" aria-label={`Edit ${frame.name}`} onClick={() => setEditing(frame)}><Pencil /></Button>
@@ -210,6 +207,7 @@ export function AdminFrames() {
             </div>
           </div>
           <FrameOwners frame={frame} onChange={refreshAll} />
+          <FrameHolders frame={frame} onChange={refreshAll} />
         </li>)}
       </ul>}
   </section>;
@@ -231,6 +229,40 @@ function FrameOwners({ frame, onChange }: { frame: AdminFrame; onChange: () => P
       <input className="form-field mt-0 h-9 flex-1" placeholder="Streamer's username" value={username} onChange={(event) => setUsername(event.target.value)} aria-label={`Assign ${frame.name} to a streamer`} />
       <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}>Assign</Button>
     </form>
+  </div>;
+}
+
+/** Administrators: everyone who has the frame, and giving it to anyone without a limit. */
+function FrameHolders({ frame, onChange }: { frame: AdminFrame; onChange: () => Promise<void> }) {
+  const { busy, run } = useBusy();
+  const [username, setUsername] = useState("");
+  const [version, setVersion] = useState<"simple" | "full">("simple");
+  const [sparkles, setSparkles] = useState(false);
+  function give(event: FormEvent) {
+    event.preventDefault();
+    if (!username.trim()) return;
+    void run(() => adminGiveFrame({ data: { frameId: frame.id, username, version, sparkles } }), "Frame given").then((done) => { if (done) { setUsername(""); void onChange(); } });
+  }
+  return <div className="mt-4 border-t pt-4">
+    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Members with this frame</p>
+    {!frame.holders.length ? <p className="mt-2 text-sm text-muted-foreground">Nobody yet</p> :
+      <ul className="mt-2 flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+        {frame.holders.map((holder) => <li key={holder.grantId} className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-sm" title={holder.from ? `From @${holder.from}` : undefined}>
+          {holder.display_name}
+          <span className="text-xs text-muted-foreground">{holder.kind === "own" ? "full" : "simple"}{holder.effects ? " · sparkles" : ""}{holder.worn ? " · worn" : ""}</span>
+          <button type="button" className="rounded-full p-1 text-muted-foreground hover:text-destructive" aria-label={`Take the frame back from ${holder.display_name}`} disabled={busy} onClick={() => { if (window.confirm(`Take this frame back from ${holder.display_name}?`)) void run(() => adminTakeBackFrame({ data: { grantId: holder.grantId } }), "Frame taken back").then((done) => done && onChange()); }}><X className="size-3.5" /></button>
+        </li>)}
+      </ul>}
+    <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={give}>
+      <input className="form-field mt-0 h-9 min-w-40 flex-1" placeholder="Any member's username" value={username} onChange={(event) => setUsername(event.target.value)} aria-label={`Give ${frame.name} to a member`} />
+      <select className="form-field mt-0 h-9 w-auto" value={version} onChange={(event) => setVersion(event.target.value === "full" ? "full" : "simple")} aria-label="Version">
+        <option value="simple">Simple version</option>
+        <option value="full">Full version</option>
+      </select>
+      <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="accent-primary" checked={sparkles} onChange={(event) => setSparkles(event.target.checked)} />Sparkles</label>
+      <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}><Gift />Give</Button>
+    </form>
+    <p className="mt-2 text-xs text-muted-foreground">No limit and no tag needed. Doesn't count towards any streamer's limit.</p>
   </div>;
 }
 
