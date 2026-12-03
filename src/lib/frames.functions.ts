@@ -1,0 +1,243 @@
+// Server functions for avatar frames. Rules live in the database
+// (drizzle/migrations/0013_avatar_frames.sql); these functions only call it and
+// turn its answers into messages for members.
+import { createServerFn } from "@tanstack/react-start";
+import { queryOptions } from "@tanstack/react-query";
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { frameBucket, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
+import { imageMimeTypes, readImageInfo } from "@/lib/image-check";
+
+function fail(error: { message: string } | null) {
+  if (error) throw new Error(error.message);
+}
+
+const pictureFields = "full_path,simple_path,spark_color,hole";
+const maxFrameBytes = 1024 * 1024;
+
+type Db = SupabaseClient<Database>;
+
+async function isAdmin(db: Db, userId: string) {
+  const { data } = await db.rpc("has_role", { _user_id: userId, _role: "admin" });
+  if (!data) throw new Error("Administrator access required");
+}
+
+// Members ---------------------------------------------------------------------
+
+export const getMyFrames = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ frames: MyFrame[]; wornId: string | null }> => {
+    const db = context.supabase;
+    const [frames, profile] = await Promise.all([
+      db.rpc("my_frames"),
+      db.from("profiles").select("worn_frame_id").eq("id", context.userId).single(),
+    ]);
+    fail(frames.error); fail(profile.error);
+    return {
+      wornId: profile.data?.worn_frame_id ?? null,
+      frames: (frames.data ?? []).map((row) => ({
+        grantId: row.grant_id,
+        kind: row.kind === "own" ? "own" : "gift",
+        effects: row.effects,
+        picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole },
+        from: row.from_username ? { username: row.from_username, display_name: row.from_display_name ?? row.from_username } : null,
+        receivedAt: row.received_at,
+      })),
+    };
+  });
+
+export const wearFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ grantId: z.string().uuid().nullable() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("profiles").update({ worn_frame_id: data.grantId }).eq("id", context.userId);
+    fail(error);
+    return { wornId: data.grantId };
+  });
+
+// Streamers -------------------------------------------------------------------
+
+export const getMyFrameGiving = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<FrameGiving> => {
+    const db = context.supabase;
+    // Moving to the yearly plan turns sparkles on for frames already given.
+    const sync = await db.rpc("sync_my_frame_effects");
+    fail(sync.error);
+    const [owned, limit, gifts, features] = await Promise.all([
+      db.from("frame_owners").select(`frame_id,frame:avatar_frames(${pictureFields})`).eq("streamer_id", context.userId).order("created_at"),
+      db.rpc("frame_gift_limit", { _streamer: context.userId }),
+      db.rpc("my_frame_gifts"),
+      db.rpc("my_entitlements"),
+    ]);
+    fail(owned.error); fail(limit.error); fail(gifts.error); fail(features.error);
+    const counts = limit.data?.[0] ?? { followers: 0, gift_limit: 1, given: 0 };
+    const entitled = new Set(features.data ?? []);
+    return {
+      frames: (owned.data ?? []).flatMap((row) => (row.frame ? [{ id: row.frame_id, picture: row.frame as FramePicture }] : [])),
+      canGive: entitled.has("premium_frame"),
+      sparkles: entitled.has("frame_effects"),
+      followers: counts.followers,
+      limit: counts.gift_limit,
+      given: counts.given,
+      gifts: (gifts.data ?? []).map((row) => ({ grantId: row.grant_id, frameId: row.frame_id, username: row.username, display_name: row.display_name, avatar_url: row.avatar_url, given_at: row.given_at })),
+    };
+  });
+
+export const giveFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ frameId: z.string().uuid(), username: z.string().trim().min(1).max(40) }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    const { data: allowed } = await db.rpc("has_entitlement", { _user_id: context.userId, _feature: "premium_frame" });
+    if (!allowed) throw new Error("Giving frames needs the 3-month or yearly plan");
+    const { data: person, error: personError } = await db.from("profiles").select("id").eq("username", data.username).maybeSingle();
+    fail(personError);
+    if (!person) throw new Error("No member with that username");
+    const { error } = await db.from("frame_grants").insert({ frame_id: data.frameId, user_id: person.id, granted_by: context.userId, kind: "gift" });
+    if (error?.code === "23505") throw new Error("This member already has this frame");
+    if (error && /row-level security/i.test(error.message)) throw new Error("You can't give this frame");
+    fail(error);
+    return { given: true };
+  });
+
+export const takeBackFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ grantId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.from("frame_grants").delete().eq("id", data.grantId).eq("granted_by", context.userId).eq("kind", "gift").select("id");
+    fail(error);
+    if (!rows?.length) throw new Error("This frame was already taken back");
+    return { takenBack: true };
+  });
+
+// Administrators --------------------------------------------------------------
+
+export const getAdminFrames = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AdminFrame[]> => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const [frames, owners, grants, worn] = await Promise.all([
+      db.from("avatar_frames").select(`id,name,${pictureFields}`).order("created_at"),
+      db.from("frame_owners").select("frame_id,streamer_id"),
+      db.from("frame_grants").select("frame_id").eq("kind", "gift"),
+      db.from("profiles").select("worn:frame_grants!profiles_worn_frame_id_fkey(frame_id)").not("worn_frame_id", "is", null),
+    ]);
+    fail(frames.error); fail(owners.error); fail(grants.error); fail(worn.error);
+    const ownerIds = [...new Set((owners.data ?? []).map((row) => row.streamer_id))];
+    const people = ownerIds.length ? await db.from("profiles").select("id,username,display_name").in("id", ownerIds) : { data: [], error: null };
+    fail(people.error);
+    const byId = new Map((people.data ?? []).map((person) => [person.id, person]));
+    const count = (ids: string[]) => ids.reduce((map, id) => map.set(id, (map.get(id) ?? 0) + 1), new Map<string, number>());
+    const given = count((grants.data ?? []).map((row) => row.frame_id));
+    const wornBy = count((worn.data ?? []).flatMap((row) => (row.worn ? [(row.worn as { frame_id: string }).frame_id] : [])));
+    return (frames.data ?? []).map((frame) => ({
+      ...frame,
+      owners: (owners.data ?? []).filter((row) => row.frame_id === frame.id).flatMap((row) => {
+        const person = byId.get(row.streamer_id);
+        return person ? [{ streamerId: person.id, username: person.username, display_name: person.display_name }] : [];
+      }),
+      given: given.get(frame.id) ?? 0,
+      worn: wornBy.get(frame.id) ?? 0,
+    }));
+  });
+
+const pictureInput = z.object({ base64: z.string().max(Math.ceil((maxFrameBytes * 4) / 3) + 8), hole: z.number().min(0.2).max(0.5) });
+
+async function uploadPicture(db: Db, frameId: string, version: "full" | "simple", base64: string) {
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)); } catch { throw new Error("The picture couldn't be read"); }
+  if (bytes.length > maxFrameBytes) throw new Error("A frame picture must be 1 MB or smaller");
+  const info = readImageInfo(bytes);
+  if (!info || info.format === "jpeg") throw new Error("Use a PNG or WebP picture with a transparent middle");
+  if (info.width !== info.height || info.width < 256 || info.width > 1024) throw new Error("A frame picture must be square, 256–1024 pixels");
+  const path = `${frameId}/${version}-${Date.now()}.${info.format}`;
+  const { error } = await db.storage.from(frameBucket).upload(path, bytes, { contentType: imageMimeTypes[info.format], cacheControl: "31536000", upsert: false });
+  fail(error);
+  return path;
+}
+
+export const saveFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({
+    id: z.string().uuid().optional(),
+    name: z.string().trim().min(1).max(40),
+    sparkColor: z.string().regex(/^#[0-9a-f]{6}$/),
+    full: pictureInput.optional(),
+    simple: pictureInput.optional(),
+  }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const id = data.id ?? crypto.randomUUID();
+    let current: { full_path: string; simple_path: string; hole: number } | null = null;
+    if (data.id) {
+      const { data: row, error } = await db.from("avatar_frames").select("full_path,simple_path,hole").eq("id", data.id).single();
+      fail(error);
+      current = row;
+    } else if (!data.full) throw new Error("Add the full frame picture");
+    const fullPath = data.full ? await uploadPicture(db, id, "full", data.full.base64) : current!.full_path;
+    // Until a simpler version is uploaded, viewers wear the full picture.
+    const simplePath = data.simple ? await uploadPicture(db, id, "simple", data.simple.base64)
+      : current && current.simple_path !== current.full_path ? current.simple_path : fullPath;
+    const hole = data.full?.hole ?? current!.hole;
+    const row = { name: data.name, spark_color: data.sparkColor, full_path: fullPath, simple_path: simplePath, hole };
+    const { error } = data.id
+      ? await db.from("avatar_frames").update(row).eq("id", id)
+      : await db.from("avatar_frames").insert({ id, ...row });
+    if (error?.code === "23505") throw new Error("Another frame already has this name");
+    fail(error);
+    // Old pictures of this frame that are no longer used.
+    if (current) {
+      const stale = [current.full_path, current.simple_path].filter((path) => !path.startsWith("/") && path !== row.full_path && path !== row.simple_path);
+      if (stale.length) await db.storage.from(frameBucket).remove(stale);
+    }
+    return { id };
+  });
+
+export const deleteFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const { data: rows, error } = await db.from("avatar_frames").delete().eq("id", data.id).select("full_path,simple_path");
+    fail(error);
+    const files = (rows ?? []).flatMap((row) => [row.full_path, row.simple_path]).filter((path) => !path.startsWith("/"));
+    if (files.length) await db.storage.from(frameBucket).remove([...new Set(files)]);
+    return { deleted: true };
+  });
+
+export const assignFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ frameId: z.string().uuid(), username: z.string().trim().min(1).max(40) }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const { data: person, error: personError } = await db.from("profiles").select("id,role").eq("username", data.username.replace(/^@/, "")).maybeSingle();
+    fail(personError);
+    if (!person) throw new Error("No member with that username");
+    if (person.role !== "streamer" && person.role !== "admin") throw new Error("Frames can only be assigned to streamers");
+    const { error } = await db.from("frame_owners").insert({ frame_id: data.frameId, streamer_id: person.id });
+    if (error?.code === "23505") throw new Error("This streamer already has this frame");
+    fail(error);
+    return { assigned: true };
+  });
+
+export const unassignFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ frameId: z.string().uuid(), streamerId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase;
+    await isAdmin(db, context.userId);
+    const { error } = await db.from("frame_owners").delete().eq("frame_id", data.frameId).eq("streamer_id", data.streamerId);
+    fail(error);
+    return { unassigned: true };
+  });
+
+export const myFramesQuery = () => queryOptions({ queryKey: ["my-frames"], queryFn: () => getMyFrames() });
+export const myFrameGivingQuery = () => queryOptions({ queryKey: ["my-frames", "giving"], queryFn: () => getMyFrameGiving() });
+export const adminFramesQuery = () => queryOptions({ queryKey: ["admin-frames"], queryFn: () => getAdminFrames() });

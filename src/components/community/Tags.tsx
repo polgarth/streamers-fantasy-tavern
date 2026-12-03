@@ -53,10 +53,8 @@ export function FollowTagButton({ tag }: { tag: TagBadgeData & { profile_id: str
 export function FollowedTags() {
   const { data, isLoading } = useQuery(myTagsQuery());
   const { busy, run } = useTagActions();
-  return <section className="panel p-6 sm:p-8">
-    <div className="flex items-center gap-2"><Tag className="size-4 text-primary" /><p className="eyebrow">Streamer tags</p></div>
-    <h2 className="display-title mt-3 text-2xl">Tags you follow</h2>
-    <p className="mt-2 text-sm text-muted-foreground">Follow streamers' tags on their profiles. Pick one to show next to your name, and choose whose live streams you want to hear about. Notifications will start once they launch on the site. A streamer can see your name and profile in their list of followers.</p>
+  return <div>
+    <p className="text-sm leading-6 text-muted-foreground">Follow streamers' tags on their profiles. Pick one to show next to your name, and choose whose live streams you want to hear about. Notifications will start once they launch on the site. A streamer can see your name and profile in their list of followers.</p>
     {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading your tags…</p> : !data.follows.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">You don't follow any tags yet. Look for "Follow" on a streamer's profile.</p> :
       <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
         <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
@@ -76,7 +74,7 @@ export function FollowedTags() {
           <Button variant="ghost" size="icon" className="shrink-0" disabled={busy} aria-label={`Unfollow ${follow.name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${follow.name}`, data.shownTagId === follow.tagId)}><X /></Button>
         </div>)}
       </div>}
-  </section>;
+  </div>;
 }
 
 /** Streamer panel: everyone who follows your tag, newest first, each linking to their profile. */

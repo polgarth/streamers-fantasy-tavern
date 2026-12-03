@@ -17,7 +17,8 @@ describe("Premium plans", () => {
   });
 
   it("match the database's feature list", () => {
-    const migration = readFileSync(resolve(__dirname, "../../drizzle/migrations/0006_premium_entitlements.sql"), "utf8");
+    // Features are seeded in 0006 and added by later migrations.
+    const migration = ["0006_premium_entitlements", "0013_avatar_frames"].map((name) => readFileSync(resolve(__dirname, `../../drizzle/migrations/${name}.sql`), "utf8")).join("\n");
     const seeded = Object.fromEntries([...migration.matchAll(/\('([a-z_]+)', (1|3|12)\)/g)].map((match) => [match[1], Number(match[2])]));
     expect(seeded).toEqual(Object.fromEntries(premiumFeatureKeys.map((key) => [key, premiumFeatures[key].minTermMonths])));
   });

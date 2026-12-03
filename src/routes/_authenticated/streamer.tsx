@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { BarChart3, BellRing, CalendarClock, Check, Crown, ExternalLink, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
+import { BarChart3, BellRing, CalendarClock, Check, Crown, ExternalLink, Frame, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
 import { ProfileStats } from "@/components/stats/ProfileStats";
 import { ScheduleEditor } from "@/components/community/StreamSchedule";
+import { FrameGiving } from "@/components/community/Frames";
 import { TagEditor, TagFollowers } from "@/components/community/Tags";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,7 +19,7 @@ import { can } from "@/lib/permissions";
 import { premiumFeatureKeys, premiumFeatures, termLabels, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 import { privateSeo } from "@/lib/seo";
 
-const tabs = ["profile", "schedule", "stats", "notifications", "subscription"] as const;
+const tabs = ["profile", "schedule", "stats", "notifications", "frames", "subscription"] as const;
 type Tab = (typeof tabs)[number];
 
 export const Route = createFileRoute("/_authenticated/streamer")({
@@ -42,7 +43,7 @@ function StreamerPanel() {
 
   return <div className="section-shell py-10 sm:py-14">
     <header className="panel flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-      <Avatar author={profile} className="size-20 text-xl" />
+      <Avatar author={profile} sparkle className="size-20 text-xl" />
       <div className="min-w-0 flex-1">
         <p className="eyebrow">Streamer panel</p>
         <h1 className="display-title mt-2 truncate text-3xl">{profile.display_name}</h1>
@@ -62,12 +63,14 @@ function StreamerPanel() {
           <TabsTrigger value="schedule" className="gap-1.5 px-3 py-1.5"><CalendarClock className="size-4" />Schedule</TabsTrigger>
           <TabsTrigger value="stats" className="gap-1.5 px-3 py-1.5"><BarChart3 className="size-4" />Statistics<PremiumMark /></TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5 px-3 py-1.5"><BellRing className="size-4" />Notifications<PremiumMark /></TabsTrigger>
+          <TabsTrigger value="frames" className="gap-1.5 px-3 py-1.5"><Frame className="size-4" />Frames<PremiumMark /></TabsTrigger>
           <TabsTrigger value="subscription" className="gap-1.5 px-3 py-1.5"><Crown className="size-4" />Subscription</TabsTrigger>
         </TabsList>
       </div>
 
       <TabsContent value="profile" className="mt-6 grid gap-8"><ProfileSettings /><StreamChannels /></TabsContent>
       <TabsContent value="schedule" className="mt-6"><ScheduleEditor /></TabsContent>
+      <TabsContent value="frames" className="mt-6"><FrameGiving onSeePlans={() => setTab("subscription")} /></TabsContent>
       <TabsContent value="stats" className="mt-6">
         {plan?.features.includes("profile_stats") ? <section className="panel p-6 sm:p-8">
           <div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><p className="eyebrow">Included in your plan</p></div>

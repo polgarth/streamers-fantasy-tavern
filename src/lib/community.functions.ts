@@ -46,8 +46,8 @@ function required<T>(value: T | null, message = "The requested content was not f
   return value;
 }
 
-// Embedded with every author: the tag they show next to their name.
-const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo)";
+// Embedded with every author: the tag they show next to their name and the avatar frame they wear.
+const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo),frame:frame_grants!profiles_worn_frame_id_fkey(kind,effects,frame:avatar_frames(full_path,simple_path,spark_color,hole))";
 const postFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,likes:like_count,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug)`;
 const postDetailFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at,likes:like_count,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag},bio,stream_links(id,platform,url,position)),category:categories(name,slug)`;
 const threadFields = `id,category_id,author_id,author_deleted,title,slug,body,status,is_pinned,is_locked,created_at,updated_at,score:thread_score,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug),replies(count)`;
@@ -271,7 +271,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -289,8 +289,10 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.from("thread_votes").select("value,created_at,thread:threads(title,slug)").eq("user_id", id).order("created_at"),
       db.from("reply_votes").select("value,created_at,reply_id").eq("user_id", id).order("created_at"),
       db.from("post_likes").select("created_at,post:posts(title,slug)").eq("user_id", id).order("created_at"),
+      db.rpc("my_frames"),
+      db.rpc("my_frame_gifts"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -309,6 +311,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       forumThreadVotes: threadVotes.data ?? [],
       forumReplyVotes: replyVotes.data ?? [],
       blogPostLikes: postLikes.data ?? [],
+      // Frames you have ("own": your streamer frame, "gift": given to you) and frames you gave.
+      avatarFrames: (frames.data ?? []).map((row) => ({ kind: row.kind, sparkles: row.effects, from: row.from_username, received_at: row.received_at, worn: row.grant_id === profile.data?.worn_frame_id })),
+      framesGiven: (frameGifts.data ?? []).map((row) => ({ to: row.username, given_at: row.given_at })),
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };

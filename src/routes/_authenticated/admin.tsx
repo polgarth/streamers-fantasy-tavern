@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/community/RoleBadge";
 import { SiteStats } from "@/components/admin/SiteStats";
 import { ProfileStatsRanking } from "@/components/admin/ProfileStatsRanking";
+import { AdminFrames } from "@/components/community/Frames";
 import { errorMessage } from "@/lib/format";
 import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Category } from "@/lib/community-types";
@@ -92,6 +93,7 @@ function AdminPage() {
 
     <SiteStats />
     <ProfileStatsRanking />
+    <AdminFrames />
 
     <section className="panel mt-8 p-6">
       <h2 className="font-display text-xl font-semibold">Members & roles</h2>
