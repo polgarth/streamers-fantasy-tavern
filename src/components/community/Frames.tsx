@@ -8,9 +8,11 @@ import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
 import { adminQuery, myTagFollowersQuery } from "@/lib/community.functions";
 import { adminFramesQuery, adminGiveFrame, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
-import { prepareFramePicture } from "@/lib/frame-prepare";
+import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
+import { useMarkSeen } from "@/components/community/Titles";
+import { TitleFlag } from "@/components/community/TitleFlag";
 import { errorMessage, formatDate } from "@/lib/format";
-import type { AdminFrame, FramePicture } from "@/lib/frames";
+import { flagHeight, type AdminFrame, type FramePicture } from "@/lib/frames";
 import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,7 @@ export function MyFrames() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery(myFramesQuery());
   const { busy, run } = useBusy();
+  useMarkSeen("frames", Boolean(data?.frames.some((frame) => !frame.seen)));
 
   async function wear(grantId: string | null) {
     const done = await run(() => wearFrame({ data: { grantId } }), grantId ? "Frame on" : "Frame off");
@@ -58,7 +61,7 @@ export function MyFrames() {
     <FrameChoice checked={!data.wornId} disabled={busy} onSelect={() => void wear(null)} label="No frame" detail="Your picture on its own">
       <Avatar author={profile ? { ...profile, frame: null } : null} className="size-16 text-base" />
     </FrameChoice>
-    {data.frames.map((frame) => <FrameChoice key={frame.grantId} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
+    {data.frames.map((frame) => <FrameChoice key={frame.grantId} fresh={!frame.seen} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
       label={frame.kind === "own" ? "Your streamer frame" : `From ${frame.from?.display_name ?? "a streamer"}`}
       detail={`${frame.effects ? "Sparkling · " : ""}since ${formatDate(frame.receivedAt)}`}>
       <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} />
@@ -66,8 +69,9 @@ export function MyFrames() {
   </div>;
 }
 
-function FrameChoice({ checked, disabled, onSelect, label, detail, children }: { checked: boolean; disabled: boolean; onSelect: () => void; label: string; detail: string; children: React.ReactNode }) {
-  return <label className={cn("flex cursor-pointer items-center gap-5 rounded-lg border px-5 py-5 transition-colors hover:border-primary/60", checked && "border-primary bg-primary/5")}>
+function FrameChoice({ checked, disabled, onSelect, label, detail, children, fresh = false }: { checked: boolean; disabled: boolean; onSelect: () => void; label: string; detail: string; children: React.ReactNode; fresh?: boolean }) {
+  return <label className={cn("relative flex cursor-pointer items-center gap-5 rounded-lg border px-5 py-5 transition-colors hover:border-primary/60", checked && "border-primary bg-primary/5")}>
+    {fresh && <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 text-xs font-semibold text-red-400"><span className="new-dot" />New</span>}
     <input type="radio" name="worn-frame" className="sr-only" checked={checked} disabled={disabled} onChange={onSelect} />
     <span className="grid size-20 shrink-0 place-items-center">{children}</span>
     <span className="min-w-0">
@@ -206,6 +210,7 @@ export function AdminFrames() {
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 font-semibold"><span className="size-3 shrink-0 rounded-full" style={{ background: frame.spark_color }} />{frame.name}</p>
               <p className="mt-1 text-xs text-muted-foreground">{frame.simple_path === frame.full_path ? "No simple version yet · " : ""}{frame.holders.length} {frame.holders.length === 1 ? "member has" : "members have"} it · worn by {frame.holders.filter((holder) => holder.worn).length}</p>
+              {frame.flag_path ? <TitleFlag title="Crystal Keeper" frame={frame} className="mt-2" /> : <p className="mt-1 text-xs text-muted-foreground">No title flag yet (plain ribbon)</p>}
             </div>
             <div className="flex gap-1">
               <Button variant="ghost" size="icon" aria-label={`Edit ${frame.name}`} onClick={() => setEditing(frame)}><Pencil /></Button>
@@ -297,6 +302,13 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   const [color, setColor] = useState(frame?.spark_color ?? "#f0c36a");
   const [full, setFull] = useState<Picked>(null);
   const [simple, setSimple] = useState<Picked>(null);
+  const [flag, setFlag] = useState<{ base64: string; preview: string } | null>(null);
+  const [removeFlag, setRemoveFlag] = useState(false);
+
+  async function pickFlag(file: File | undefined) {
+    if (!file) return;
+    try { setFlag(await prepareFlagPicture(file)); setRemoveFlag(false); } catch (error) { toast.error(errorMessage(error)); }
+  }
 
   async function pick(file: File | undefined, set: (value: Picked) => void) {
     if (!file) return;
@@ -309,7 +321,8 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
       name, sparkColor: color,
       ...(full ? { full: { base64: full.base64, hole: full.hole } } : {}),
       ...(simple ? { simple: { base64: simple.base64, hole: simple.hole } } : {}),
-    } }), frame ? "Frame saved" : "Frame added");
+      ...(flag ? { flag: { base64: flag.base64 } } : removeFlag ? { removeFlag: true } : {}),
+    } }),frame ? "Frame saved" : "Frame added");
     if (done) await onDone(true);
   }
   const previewPicture = (picked: Picked, fallback: string | undefined): FramePicture | null => {
@@ -332,6 +345,16 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
           <span className="text-xs text-muted-foreground">Square PNG or WebP with a transparent middle.{label.startsWith("Simple") ? " Until you add it, viewers wear the full version." : ""}</span>
         </label>
       </div>)}
+    </div>
+    <div className="flex flex-wrap items-center gap-4 rounded-md border p-4">
+      <span className="grid min-w-44 place-items-center">
+        <TitleFlag title="Crystal Keeper" size="lg" frame={{ full_path: "", simple_path: "", spark_color: color, hole: 0.35, flag_path: flag?.preview ?? (removeFlag ? null : frame?.flag_path ?? null) }} />
+      </span>
+      <label className="grid min-w-0 flex-1 gap-1 text-sm">Title flag (optional)
+        <input type="file" accept="image/png,image/webp" className="text-xs file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:text-foreground" onChange={(event) => void pickFlag(event.target.files?.[0])} />
+        <span className="text-xs text-muted-foreground">PNG or WebP, {flagHeight} px high and 2.5–8 times as wide (e.g. 800×{flagHeight}). The left and right {flagHeight}×{flagHeight} ends stay as drawn, the middle stretches to fit the title. Without a flag, titles use a plain ribbon in the sparkle colour.</span>
+      </label>
+      {(flag || (frame?.flag_path && !removeFlag)) && <Button type="button" variant="ghost" size="sm" onClick={() => { setFlag(null); setRemoveFlag(Boolean(frame?.flag_path)); }}><X className="size-4" />Remove flag</Button>}
     </div>
     <div className="flex flex-wrap gap-2">
       <Button type="submit" disabled={busy || !name.trim() || (!frame && !full)}>{frame ? "Save frame" : "Add frame"}</Button>

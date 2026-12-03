@@ -7,14 +7,14 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { frameBucket, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
+import { flagHeight, frameBucket, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
 import { imageMimeTypes, readImageInfo } from "@/lib/image-check";
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-const pictureFields = "full_path,simple_path,spark_color,hole";
+const pictureFields = "full_path,simple_path,spark_color,hole,flag_path";
 const maxFrameBytes = 1024 * 1024;
 
 type Db = SupabaseClient<Database>;
@@ -41,9 +41,10 @@ export const getMyFrames = createServerFn({ method: "GET" })
         grantId: row.grant_id,
         kind: row.kind === "own" ? "own" : "gift",
         effects: row.effects,
-        picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole },
+        picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole, flag_path: row.flag_path },
         from: row.from_username ? { username: row.from_username, display_name: row.from_display_name ?? row.from_username } : null,
         receivedAt: row.received_at,
+        seen: row.seen,
       })),
     };
   });
@@ -181,13 +182,15 @@ export const adminTakeBackFrame = createServerFn({ method: "POST" })
 
 const pictureInput = z.object({ base64: z.string().max(Math.ceil((maxFrameBytes * 4) / 3) + 8), hole: z.number().min(0.2).max(0.5) });
 
-async function uploadPicture(db: Db, frameId: string, version: "full" | "simple", base64: string) {
+async function uploadPicture(db: Db, frameId: string, version: "full" | "simple" | "flag", base64: string) {
   let bytes: Uint8Array;
   try { bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)); } catch { throw new Error("The picture couldn't be read"); }
   if (bytes.length > maxFrameBytes) throw new Error("A frame picture must be 1 MB or smaller");
   const info = readImageInfo(bytes);
   if (!info || info.format === "jpeg") throw new Error("Use a PNG or WebP picture with a transparent middle");
-  if (info.width !== info.height || info.width < 256 || info.width > 1024) throw new Error("A frame picture must be square, 256–1024 pixels");
+  if (version === "flag") {
+    if (info.height !== flagHeight || info.width < flagHeight * 2.5 || info.width > flagHeight * 8) throw new Error(`A flag must be ${flagHeight} pixels high and 2.5–8 times as wide`);
+  } else if (info.width !== info.height || info.width < 256 || info.width > 1024) throw new Error("A frame picture must be square, 256–1024 pixels");
   const path = `${frameId}/${version}-${Date.now()}.${info.format}`;
   const { error } = await db.storage.from(frameBucket).upload(path, bytes, { contentType: imageMimeTypes[info.format], cacheControl: "31536000", upsert: false });
   fail(error);
@@ -202,14 +205,16 @@ export const saveFrame = createServerFn({ method: "POST" })
     sparkColor: z.string().regex(/^#[0-9a-f]{6}$/),
     full: pictureInput.optional(),
     simple: pictureInput.optional(),
+    flag: z.object({ base64: z.string().max(Math.ceil((maxFrameBytes * 4) / 3) + 8) }).optional(),
+    removeFlag: z.boolean().optional(),
   }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
     await isAdmin(db, context.userId);
     const id = data.id ?? crypto.randomUUID();
-    let current: { full_path: string; simple_path: string; hole: number } | null = null;
+    let current: { full_path: string; simple_path: string; hole: number; flag_path: string | null } | null = null;
     if (data.id) {
-      const { data: row, error } = await db.from("avatar_frames").select("full_path,simple_path,hole").eq("id", data.id).single();
+      const { data: row, error } = await db.from("avatar_frames").select("full_path,simple_path,hole,flag_path").eq("id", data.id).single();
       fail(error);
       current = row;
     } else if (!data.full) throw new Error("Add the full frame picture");
@@ -218,7 +223,8 @@ export const saveFrame = createServerFn({ method: "POST" })
     const simplePath = data.simple ? await uploadPicture(db, id, "simple", data.simple.base64)
       : current && current.simple_path !== current.full_path ? current.simple_path : fullPath;
     const hole = data.full?.hole ?? current!.hole;
-    const row = { name: data.name, spark_color: data.sparkColor, full_path: fullPath, simple_path: simplePath, hole };
+    const flagPath = data.flag ? await uploadPicture(db, id, "flag", data.flag.base64) : data.removeFlag ? null : current?.flag_path ?? null;
+    const row = { name: data.name, spark_color: data.sparkColor, full_path: fullPath, simple_path: simplePath, hole, flag_path: flagPath };
     const { error } = data.id
       ? await db.from("avatar_frames").update(row).eq("id", id)
       : await db.from("avatar_frames").insert({ id, ...row });
@@ -226,7 +232,7 @@ export const saveFrame = createServerFn({ method: "POST" })
     fail(error);
     // Old pictures of this frame that are no longer used.
     if (current) {
-      const stale = [current.full_path, current.simple_path].filter((path) => !path.startsWith("/") && path !== row.full_path && path !== row.simple_path);
+      const stale = [current.full_path, current.simple_path, current.flag_path].filter((path): path is string => !!path && !path.startsWith("/") && path !== row.full_path && path !== row.simple_path && path !== row.flag_path);
       if (stale.length) await db.storage.from(frameBucket).remove(stale);
     }
     return { id };
@@ -238,9 +244,9 @@ export const deleteFrame = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const db = context.supabase;
     await isAdmin(db, context.userId);
-    const { data: rows, error } = await db.from("avatar_frames").delete().eq("id", data.id).select("full_path,simple_path");
+    const { data: rows, error } = await db.from("avatar_frames").delete().eq("id", data.id).select("full_path,simple_path,flag_path");
     fail(error);
-    const files = (rows ?? []).flatMap((row) => [row.full_path, row.simple_path]).filter((path) => !path.startsWith("/"));
+    const files = (rows ?? []).flatMap((row) => [row.full_path, row.simple_path, row.flag_path]).filter((path): path is string => !!path && !path.startsWith("/"));
     if (files.length) await db.storage.from(frameBucket).remove([...new Set(files)]);
     return { deleted: true };
   });
@@ -272,6 +278,69 @@ export const unassignFrame = createServerFn({ method: "POST" })
     return { unassigned: true };
   });
 
+// Titles and new items ---------------------------------------------------------
+
+export type MyTitle = { id: string; name: string; kind: "forum" | "blog"; threshold: number; obtainedAt: string | null; seen: boolean };
+export type MyTitles = { titles: MyTitle[]; shownId: string | null; forumPosts: number; blogPosts: number };
+
+/** Every title, which ones the member has, and how far they are. Also awards titles reached since the last visit. */
+export const getMyTitles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MyTitles> => {
+    const db = context.supabase;
+    const progress = await db.rpc("my_titles");
+    fail(progress.error);
+    const [titles, mine, profile] = await Promise.all([
+      db.from("titles").select("id,name,kind,threshold").order("kind").order("threshold"),
+      db.from("member_titles").select("title_id,obtained_at,seen_at").eq("user_id", context.userId),
+      db.from("profiles").select("shown_title_id").eq("id", context.userId).single(),
+    ]);
+    fail(titles.error); fail(mine.error); fail(profile.error);
+    const owned = new Map((mine.data ?? []).map((row) => [row.title_id, row]));
+    const counts = progress.data?.[0] ?? { forum_posts: 0, blog_posts: 0 };
+    return {
+      shownId: profile.data?.shown_title_id ?? null,
+      forumPosts: counts.forum_posts,
+      blogPosts: counts.blog_posts,
+      titles: (titles.data ?? []).map((title) => {
+        const row = owned.get(title.id);
+        return { id: title.id, name: title.name, kind: title.kind === "blog" ? "blog" : "forum", threshold: title.threshold, obtainedAt: row?.obtained_at ?? null, seen: !row || row.seen_at !== null };
+      }),
+    };
+  });
+
+export const showTitle = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ titleId: z.string().max(40).nullable() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("profiles").update({ shown_title_id: data.titleId }).eq("id", context.userId);
+    fail(error);
+    return { shownId: data.titleId };
+  });
+
+export type NewItems = { titles: number; frames: number; total: number };
+
+export const getMyNewItems = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<NewItems> => {
+    const { data, error } = await context.supabase.rpc("my_new_items");
+    fail(error);
+    const counts = data?.[0] ?? { titles: 0, frames: 0 };
+    return { ...counts, total: counts.titles + counts.frames };
+  });
+
+/** Called when the member opens the list of their frames or titles. */
+export const markItemsSeen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ kind: z.enum(["titles", "frames"]) }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("mark_my_items_seen", { _kind: data.kind });
+    fail(error);
+    return { seen: true };
+  });
+
+export const myTitlesQuery = () => queryOptions({ queryKey: ["my-titles"], queryFn: () => getMyTitles() });
+export const myNewItemsQuery = () => queryOptions({ queryKey: ["my-new-items"], queryFn: () => getMyNewItems(), staleTime: 60_000, refetchOnWindowFocus: true });
 export const myFramesQuery = () => queryOptions({ queryKey: ["my-frames"], queryFn: () => getMyFrames() });
 export const myFrameGivingQuery = () => queryOptions({ queryKey: ["my-frames", "giving"], queryFn: () => getMyFrameGiving() });
 export const adminFramesQuery = () => queryOptions({ queryKey: ["admin-frames"], queryFn: () => getAdminFrames() });

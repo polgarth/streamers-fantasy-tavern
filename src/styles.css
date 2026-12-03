@@ -234,3 +234,56 @@
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
 }
+
+/* Title flags (src/components/community/TitleFlag.tsx). With a frame's flag
+   picture, its two square ends stay as drawn and the middle stretches to the
+   title; without one, a plain ribbon in the frame's colour (gold by default). */
+.title-flag {
+  --flag-h: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--flag-h);
+  min-width: calc(var(--flag-h) * 2.5);
+  font-size: calc(var(--flag-h) * 0.5);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff7e2;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 75%);
+}
+.title-flag-lg { --flag-h: 26px; font-size: 11px; }
+.title-flag-art {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 calc(var(--flag-h) * 0.9);
+  border-image-source: var(--flag-image);
+  border-image-slice: 0 160 fill;
+  border-image-width: 0 var(--flag-h);
+  border-image-repeat: stretch;
+}
+.title-flag-plain {
+  padding: 0 calc(var(--flag-h) * 0.8);
+  background:
+    linear-gradient(#e9c46a, #e9c46a) top / 100% 1.5px no-repeat,
+    linear-gradient(#e9c46a, #e9c46a) bottom / 100% 1.5px no-repeat,
+    linear-gradient(180deg, color-mix(in oklch, var(--flag-color) 70%, black), color-mix(in oklch, var(--flag-color) 40%, black));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--flag-h) * 0.4) 50%, 100% 100%, 0 100%, calc(var(--flag-h) * 0.4) 50%);
+}
+
+/* Red dot for new items. */
+.new-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px var(--background), 0 0 8px rgb(239 68 68 / 70%);
+}
+
+/* "You have obtained a new item!" under the header. */
+.new-item-bar {
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--primary) 16%, transparent), transparent);
+}

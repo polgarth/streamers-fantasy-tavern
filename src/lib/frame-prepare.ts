@@ -1,6 +1,6 @@
 // Browser side, admin panel: checks a frame picture, scales it to at most
 // 512×512 WebP and measures its transparent middle. The server checks again.
-import { measureFrameHole } from "@/lib/frames";
+import { flagHeight, measureFrameHole } from "@/lib/frames";
 
 const maxSide = 512;
 const maxBytes = 1024 * 1024;
@@ -45,4 +45,37 @@ export async function prepareFramePicture(file: File): Promise<{ base64: string;
   let binary = "";
   for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
   return { base64: btoa(binary), hole: Math.min(0.5, hole), preview: URL.createObjectURL(blob) };
+}
+
+/**
+ * A title flag: a picture `flagHeight` pixels high, 2.5–8 times as wide. Its
+ * left and right ends (each a square, as high as the picture) stay as they are;
+ * the middle stretches to fit the title.
+ */
+export async function prepareFlagPicture(file: File): Promise<{ base64: string; preview: string }> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("This file couldn't be opened as an image. Use a PNG or WebP picture.");
+  }
+  const ratio = bitmap.width / bitmap.height;
+  if (bitmap.height < flagHeight) { bitmap.close(); throw new Error(`A flag must be at least ${flagHeight} pixels high.`); }
+  if (ratio < 2.5 || ratio > 8) { bitmap.close(); throw new Error("A flag must be 2.5 to 8 times as wide as it is high (for example 800×160)."); }
+  const canvas = document.createElement("canvas");
+  canvas.height = flagHeight;
+  canvas.width = Math.round(flagHeight * ratio);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let blob: Blob | null = null;
+  for (const [type, quality] of [["image/webp", 0.9], ["image/png", undefined]] as const) {
+    const candidate = await toBlob(canvas, type, quality);
+    if (candidate && candidate.type === type && candidate.size <= maxBytes) { blob = candidate; break; }
+  }
+  if (!blob) throw new Error("This picture is too large even after compressing.");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  return { base64: btoa(binary), preview: URL.createObjectURL(blob) };
 }

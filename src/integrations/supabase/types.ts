@@ -191,6 +191,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           shown_tag_id: string | null
           worn_frame_id: string | null
+          shown_title_id: string | null
           timezone: string | null
           stream_url: string | null
           updated_at: string
@@ -206,6 +207,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
           worn_frame_id?: string | null
+          shown_title_id?: string | null
           timezone?: string | null
           stream_url?: string | null
           updated_at?: string
@@ -221,6 +223,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"]
           shown_tag_id?: string | null
           worn_frame_id?: string | null
+          shown_title_id?: string | null
           timezone?: string | null
           stream_url?: string | null
           updated_at?: string
@@ -228,6 +231,7 @@ export type Database = {
         }
         Relationships: [
           { foreignKeyName: "profiles_shown_tag_id_fkey"; columns: ["shown_tag_id"]; isOneToOne: false; referencedRelation: "streamer_tags"; referencedColumns: ["profile_id"] },
+          { foreignKeyName: "profiles_shown_title_id_fkey"; columns: ["shown_title_id"]; isOneToOne: false; referencedRelation: "titles"; referencedColumns: ["id"] },
           { foreignKeyName: "profiles_worn_frame_id_fkey"; columns: ["worn_frame_id"]; isOneToOne: false; referencedRelation: "frame_grants"; referencedColumns: ["id"] },
         ]
       }
@@ -366,9 +370,9 @@ export type Database = {
         ]
       }
       avatar_frames: {
-        Row: { created_at: string; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string }
-        Insert: { created_at?: string; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string }
-        Update: { created_at?: string; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string }
+        Row: { created_at: string; flag_path: string | null; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string }
+        Insert: { created_at?: string; flag_path?: string | null; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string }
+        Update: { created_at?: string; flag_path?: string | null; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string }
         Relationships: []
       }
       frame_owners: {
@@ -380,11 +384,25 @@ export type Database = {
         ]
       }
       frame_grants: {
-        Row: { created_at: string; effects: boolean; frame_id: string; granted_by: string | null; id: string; kind: string; user_id: string }
+        Row: { created_at: string; effects: boolean; frame_id: string; granted_by: string | null; id: string; kind: string; seen_at: string | null; user_id: string }
         Insert: { created_at?: string; effects?: boolean; frame_id: string; granted_by?: string | null; id?: string; kind: string; user_id: string }
         Update: { created_at?: string; effects?: boolean; frame_id?: string; granted_by?: string | null; id?: string; kind?: string; user_id?: string }
         Relationships: [
           { foreignKeyName: "frame_grants_frame_id_fkey"; columns: ["frame_id"]; isOneToOne: false; referencedRelation: "avatar_frames"; referencedColumns: ["id"] },
+        ]
+      }
+      titles: {
+        Row: { id: string; kind: string; name: string; threshold: number }
+        Insert: { id: string; kind: string; name: string; threshold: number }
+        Update: { id?: string; kind?: string; name?: string; threshold?: number }
+        Relationships: []
+      }
+      member_titles: {
+        Row: { obtained_at: string; seen_at: string | null; title_id: string; user_id: string }
+        Insert: { obtained_at?: string; seen_at?: string | null; title_id: string; user_id: string }
+        Update: { obtained_at?: string; seen_at?: string | null; title_id?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "member_titles_title_id_fkey"; columns: ["title_id"]; isOneToOne: false; referencedRelation: "titles"; referencedColumns: ["id"] },
         ]
       }
       post_likes: {
@@ -601,7 +619,10 @@ export type Database = {
       frame_gift_limit: { Args: { _streamer: string }; Returns: { followers: number; gift_limit: number; given: number }[] }
       sync_my_frame_effects: { Args: never; Returns: number }
       my_frame_gifts: { Args: never; Returns: { grant_id: string; frame_id: string; username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; given_at: string }[] }
-      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string }[] }
+      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string; seen: boolean; flag_path: string | null }[] }
+      my_titles: { Args: never; Returns: { forum_posts: number; blog_posts: number }[] }
+      my_new_items: { Args: never; Returns: { titles: number; frames: number }[] }
+      mark_my_items_seen: { Args: { _kind: string }; Returns: undefined }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
       my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
