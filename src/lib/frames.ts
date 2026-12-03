@@ -10,7 +10,7 @@ export type WornFrame = {
   frame: FramePicture | null;
 };
 
-export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number };
+export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null };
 
 /** A frame the signed-in member has (profile, Cosmetics). */
 export type MyFrame = {
@@ -20,6 +20,8 @@ export type MyFrame = {
   picture: FramePicture;
   from: { username: string; display_name: string } | null;
   receivedAt: string;
+  /** False until the member has looked at their frames. */
+  seen: boolean;
 };
 
 /** Streamer panel: frames to give, the limit and who has them. */
@@ -84,3 +86,9 @@ export function measureFrameHole(alpha: (x: number, y: number) => number, width:
   }
   return 0.5;
 }
+
+/**
+ * Title flags: a picture flagHeight pixels high, with a square end on each
+ * side (flagHeight × flagHeight) and a middle that stretches to fit the title.
+ */
+export const flagHeight = 160;

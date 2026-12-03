@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BarChart3, BellRing, CalendarClock, Check, Crown, ExternalLink, Frame, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
+import { FlaggedAvatar } from "@/components/community/TitleFlag";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
 import { ProfileStats } from "@/components/stats/ProfileStats";
@@ -43,7 +44,7 @@ function StreamerPanel() {
 
   return <div className="section-shell py-10 sm:py-14">
     <header className="panel flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
-      <Avatar author={profile} sparkle className="size-20 text-xl" />
+      <FlaggedAvatar author={profile} sparkle className="size-20 text-xl" />
       <div className="min-w-0 flex-1">
         <p className="eyebrow">Streamer panel</p>
         <h1 className="display-title mt-2 truncate text-3xl">{profile.display_name}</h1>
