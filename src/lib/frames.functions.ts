@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { flagHeight, frameBucket, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
+import { flagHeight, frameBucket, frameEffects, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
 import { requireAdmin } from "@/lib/community-db";
 import { imageMimeTypes, readImageInfo } from "@/lib/image-check";
 
@@ -15,7 +15,7 @@ function fail(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-const pictureFields = "full_path,simple_path,spark_color,hole,flag_path";
+const pictureFields = "full_path,simple_path,spark_color,hole,flag_path,effect";
 const maxFrameBytes = 1024 * 1024;
 
 type Db = SupabaseClient<Database>;
@@ -37,7 +37,7 @@ export const getMyFrames = createServerFn({ method: "GET" })
         grantId: row.grant_id,
         kind: row.kind === "own" ? "own" : "gift",
         effects: row.effects,
-        picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole, flag_path: row.flag_path },
+        picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole, flag_path: row.flag_path, effect: row.effect },
         from: row.from_username ? { username: row.from_username, display_name: row.from_display_name ?? row.from_username } : null,
         receivedAt: row.received_at,
         seen: row.seen,
@@ -231,6 +231,7 @@ export const saveFrame = createServerFn({ method: "POST" })
     id: z.string().uuid().optional(),
     name: z.string().trim().min(1).max(40),
     sparkColor: z.string().regex(/^#[0-9a-f]{6}$/),
+    effect: z.enum(frameEffects),
     full: pictureInput.optional(),
     simple: pictureInput.optional(),
     flag: z.object({ base64: z.string().max(Math.ceil((maxFrameBytes * 4) / 3) + 8) }).optional(),
@@ -252,7 +253,7 @@ export const saveFrame = createServerFn({ method: "POST" })
       : current && current.simple_path !== current.full_path ? current.simple_path : fullPath;
     const hole = data.full?.hole ?? current!.hole;
     const flagPath = data.flag ? await uploadPicture(db, id, "flag", data.flag.base64) : data.removeFlag ? null : current?.flag_path ?? null;
-    const row = { name: data.name, spark_color: data.sparkColor, full_path: fullPath, simple_path: simplePath, hole, flag_path: flagPath };
+    const row = { name: data.name, spark_color: data.sparkColor, effect: data.effect, full_path: fullPath, simple_path: simplePath, hole, flag_path: flagPath };
     const { error } = data.id
       ? await db.from("avatar_frames").update(row).eq("id", id)
       : await db.from("avatar_frames").insert({ id, ...row });

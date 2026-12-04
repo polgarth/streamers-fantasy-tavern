@@ -148,6 +148,13 @@
       "when": 1796393997191,
       "tag": "0021_mute_ban_admin_cosmetics",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796414579449,
+      "tag": "0022_frame_glitch_effect",
+      "breakpoints": true
     }
   ]
 }
