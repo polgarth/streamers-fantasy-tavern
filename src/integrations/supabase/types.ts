@@ -370,9 +370,9 @@ export type Database = {
         ]
       }
       avatar_frames: {
-        Row: { created_at: string; flag_path: string | null; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string }
-        Insert: { created_at?: string; flag_path?: string | null; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string }
-        Update: { created_at?: string; flag_path?: string | null; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string }
+        Row: { created_at: string; flag_path: string | null; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string; effect: string }
+        Insert: { created_at?: string; flag_path?: string | null; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string; effect?: string }
+        Update: { created_at?: string; flag_path?: string | null; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string; effect?: string }
         Relationships: []
       }
       frame_owners: {
@@ -619,7 +619,7 @@ export type Database = {
       frame_gift_limit: { Args: { _streamer: string }; Returns: { followers: number; gift_limit: number; given: number }[] }
       sync_my_frame_effects: { Args: never; Returns: number }
       my_frame_gifts: { Args: never; Returns: { grant_id: string; frame_id: string; username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; given_at: string }[] }
-      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string; seen: boolean; flag_path: string | null }[] }
+      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string; seen: boolean; flag_path: string | null; effect: string }[] }
       my_titles: { Args: never; Returns: { forum_posts: number; blog_posts: number }[] }
       my_new_items: { Args: never; Returns: { titles: number; frames: number }[] }
       mark_my_items_seen: { Args: { _kind: string }; Returns: undefined }

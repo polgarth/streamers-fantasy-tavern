@@ -220,6 +220,53 @@
   .avatar-sparks { display: none; }
 }
 
+/* Glitch effect (FrameGlitch in Avatar.tsx): each band is a narrow window onto
+   a copy of the avatar. Most of the time it's invisible; for a fraction of a
+   second the copy jumps, turns green and gets a neon edge. steps() keeps the
+   movement jerky, like a damaged film. */
+.avatar-glitch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.avatar-glitch-band {
+  position: absolute;
+  overflow: hidden;
+  opacity: 0;
+  /* Faint scan lines across the strip. */
+  mask-image: repeating-linear-gradient(0deg, #000 0 2px, rgb(0 0 0 / 70%) 2px 3px);
+  -webkit-mask-image: repeating-linear-gradient(0deg, #000 0 2px, rgb(0 0 0 / 70%) 2px 3px);
+  animation: avatar-glitch var(--glitch-length, 4s) steps(1, end) var(--glitch-delay, 0s) infinite;
+  will-change: opacity;
+}
+/* The torn strip: the avatar's own pixels turned green, with a thinner neon
+   copy just beside them (the frame's colour), so only the picture and frame
+   are tinted, never the page behind them. Faint scan lines run across it. */
+.avatar-glitch-copy {
+  position: absolute;
+  filter: sepia(1) saturate(7) hue-rotate(78deg) brightness(1.15) drop-shadow(2px 0 0 var(--neon)) drop-shadow(0 0 3px var(--neon));
+  animation: avatar-glitch-jump var(--glitch-length, 4s) steps(1, end) var(--glitch-delay, 0s) infinite;
+  will-change: transform;
+}
+@keyframes avatar-glitch {
+  0% { opacity: 0; }
+  86% { opacity: 1; }
+  88% { opacity: 0; }
+  90% { opacity: 1; }
+  94% { opacity: 0; }
+}
+@keyframes avatar-glitch-jump {
+  0% { transform: none; }
+  86% { transform: translate(-4%, var(--glitch-jump)); }
+  88% { transform: translate(3%, calc(var(--glitch-jump) * -0.5)); }
+  90% { transform: translate(-2%, calc(var(--glitch-jump) * 0.6)); }
+  92% { transform: translate(0, calc(var(--glitch-jump) * -0.3)); }
+  94% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-glitch { display: none; }
+}
+
 /* The picture inside a frame: centred, square, clipped to the frame's inside
    (a mask from src/lib/frame-mask.ts) or to a circle until that is known. */
 .avatar-frame-fill {

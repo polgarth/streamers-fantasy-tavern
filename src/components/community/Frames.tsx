@@ -13,7 +13,10 @@ import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
 import { useMarkSeen } from "@/components/community/Titles";
 import { TitleFlag } from "@/components/community/TitleFlag";
 import { errorMessage, formatDate } from "@/lib/format";
-import { flagHeight, type AdminFrame, type FramePicture } from "@/lib/frames";
+import { flagHeight, type AdminFrame, type FrameEffect, type FramePicture } from "@/lib/frames";
+
+// Quick picks for the glitch effect's neon edge.
+const glitchNeons = [["Pink", "#ff3fb4"], ["Blue", "#38c8ff"]] as const;
 import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +69,7 @@ export function MyFrames() {
     </FrameChoice>
     {data.frames.map((frame) => <FrameChoice key={frame.grantId} fresh={!frame.seen} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
       label={frame.kind === "own" ? (frame.from ? `Full version from ${frame.from.display_name}` : "Your streamer frame") : `From ${frame.from?.display_name ?? "a streamer"}`}
-      detail={`${frame.effects ? "Sparkling · " : ""}since ${formatDate(frame.receivedAt)}`}>
+      detail={`${frame.effects ? "With effect · " : ""}since ${formatDate(frame.receivedAt)}`}>
       <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} />
     </FrameChoice>)}
   </div>
@@ -83,7 +86,7 @@ function AllFramesShelf({ onWorn }: { onWorn: () => Promise<void> }) {
   const others = (data ?? []).filter((frame) => !frame.holders.some((holder) => holder.username === profile?.username));
   return <section>
     <h3 className="font-display text-lg font-semibold">All frames <span className="ml-1 text-xs font-normal uppercase tracking-wider text-muted-foreground">administrator</span></h3>
-    <p className="mt-1 text-xs text-muted-foreground">Put on any frame, with its flag and sparkles. It's added to your frames above.</p>
+    <p className="mt-1 text-xs text-muted-foreground">Put on any frame, with its flag and effect (sparkles or glitch). It's added to your frames above.</p>
     {isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading frames…</p> : !others.length ? <p className="mt-4 text-sm text-muted-foreground">You already have every frame.</p> :
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {others.map((frame) => <li key={frame.id} className="flex items-center gap-5 rounded-lg border px-5 py-5">
@@ -162,7 +165,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
           Taking a frame back frees a place. If you lose followers, nobody loses their frame; you just can't give new ones until you're below the limit again.
         </p>
       </div>}
-      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan makes your frame and the frames you give sparkle. They keep the sparkles for good, even if your plan ends." : <>Sparkles around your frame and the frames you give come with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
+      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan turns on your frame's effect (sparkles or glitch) for your frame and the frames you give. They keep it for good, even if your plan ends." : <>Your frame's effect (sparkles or glitch) on your frame and the frames you give comes with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
 
       <form onSubmit={(event) => void give(event)} className="mt-6 flex flex-wrap items-end gap-3">
         {data.frames.length > 1 && <label className="grid gap-1 text-xs text-muted-foreground">Frame
@@ -296,7 +299,7 @@ function FrameHolders({ frame, members, onChange }: { frame: AdminFrame; members
       <ul className="mt-2 flex max-h-40 flex-wrap gap-2 overflow-y-auto">
         {frame.holders.map((holder) => <li key={holder.grantId} className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-sm" title={holder.from ? `From @${holder.from}` : undefined}>
           {holder.display_name}
-          <span className="text-xs text-muted-foreground">{holder.kind === "own" ? "full" : "simple"}{holder.effects ? " · sparkles" : ""}{holder.worn ? " · worn" : ""}</span>
+          <span className="text-xs text-muted-foreground">{holder.kind === "own" ? "full" : "simple"}{holder.effects ? " · effect" : ""}{holder.worn ? " · worn" : ""}</span>
           <button type="button" className="rounded-full p-1 text-muted-foreground hover:text-destructive" aria-label={`Take the frame back from ${holder.display_name}`} disabled={busy} onClick={() => { if (window.confirm(`Take this frame back from ${holder.display_name}?`)) void run(() => adminTakeBackFrame({ data: { grantId: holder.grantId } }), "Frame taken back").then((done) => done && onChange()); }}><X className="size-3.5" /></button>
         </li>)}
       </ul>}
@@ -306,7 +309,7 @@ function FrameHolders({ frame, members, onChange }: { frame: AdminFrame; members
         <option value="simple">Simple version</option>
         <option value="full">Full version</option>
       </select>
-      <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="accent-primary" checked={sparkles} onChange={(event) => setSparkles(event.target.checked)} />Sparkles</label>
+      <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="accent-primary" checked={sparkles} onChange={(event) => setSparkles(event.target.checked)} />With effect</label>
       <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}><Gift />Give</Button>
     </form>
     <p className="mt-2 text-xs text-muted-foreground">No limit and no tag needed. Doesn't count towards any streamer's limit.</p>
@@ -336,6 +339,7 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   const { busy, run } = useBusy();
   const [name, setName] = useState(frame?.name ?? "");
   const [color, setColor] = useState(frame?.spark_color ?? "#f0c36a");
+  const [effect, setEffect] = useState<FrameEffect>(frame?.effect === "glitch" ? "glitch" : "sparkles");
   const [full, setFull] = useState<Picked>(null);
   const [simple, setSimple] = useState<Picked>(null);
   const [flag, setFlag] = useState<{ base64: string; preview: string } | null>(null);
@@ -367,7 +371,7 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
     setSaveError(null);
     const done = await run(() => saveFrame({ data: {
       ...(frame ? { id: frame.id } : {}),
-      name, sparkColor: color,
+      name, sparkColor: color, effect,
       ...(full ? { full: { base64: full.base64, hole: full.hole } } : {}),
       ...(simple ? { simple: { base64: simple.base64, hole: simple.hole } } : {}),
       ...(flag ? { flag: { base64: flag.base64 } } : removeFlag ? { removeFlag: true } : {}),
@@ -376,16 +380,29 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   }
   const previewPicture = (picked: Picked, fallback: string | undefined): FramePicture | null => {
     const path = picked?.preview ?? fallback;
-    return path ? { full_path: path, simple_path: path, spark_color: color, hole: picked?.hole ?? frame?.hole ?? 0.35 } : null;
+    return path ? { full_path: path, simple_path: path, spark_color: color, hole: picked?.hole ?? frame?.hole ?? 0.35, effect } : null;
   };
   const fullPreview = previewPicture(full, frame?.full_path);
   const simplePreview = previewPicture(simple, frame?.simple_path);
 
   return <form onSubmit={(event) => void save(event)} className="mt-6 grid gap-5 rounded-lg border bg-background/40 p-5">
-    <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+    <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
       <label className="grid gap-1 text-sm">Name (only for administrators)<input className="form-field mt-0" value={name} maxLength={40} required onChange={(event) => setName(event.target.value)} /></label>
-      <label className="grid gap-1 text-sm">Sparkle colour<input type="color" className="h-10 w-20 cursor-pointer rounded-md border bg-transparent p-1" value={color} onChange={(event) => setColor(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Effect
+        <select className="form-field mt-0 h-10" value={effect} onChange={(event) => setEffect(event.target.value as FrameEffect)}>
+          <option value="sparkles">Sparkles</option>
+          <option value="glitch">Glitch (film)</option>
+        </select>
+      </label>
+      <div className="grid gap-1 text-sm">
+        <label htmlFor="frame-color">{effect === "glitch" ? "Neon edge colour" : "Sparkle colour"}</label>
+        <div className="flex items-center gap-2">
+          <input id="frame-color" type="color" className="h-10 w-20 cursor-pointer rounded-md border bg-transparent p-1" value={color} onChange={(event) => setColor(event.target.value)} />
+          {effect === "glitch" && glitchNeons.map(([label, value]) => <button key={value} type="button" title={label} aria-label={`${label} neon`} className={cn("size-7 rounded-full border-2", color === value ? "border-foreground" : "border-transparent")} style={{ background: value, boxShadow: `0 0 8px ${value}` }} onClick={() => setColor(value)} />)}
+        </div>
+      </div>
     </div>
+    <p className="-mt-2 text-xs text-muted-foreground">{effect === "glitch" ? "Every few seconds, green bands tear the avatar for a moment, edged with a thin neon line in this colour. The colour is also used for the plain title ribbon." : "Small stars twinkle around the frame in this colour. The colour is also used for the plain title ribbon."} Members see the effect when the frame comes with effects (full version with a 3-month or yearly plan, or given by you with the effect).</p>
     <div className="grid gap-4 sm:grid-cols-2">
       {([["full", "Full version (streamer)", full, setFull, fullPreview], ["simple", "Simple version (viewers)", simple, setSimple, simplePreview]] as const).map(([field, label, picked, set, preview]) => <div key={field} className="flex items-center gap-4 rounded-md border p-4">
         <span className="grid size-20 shrink-0 place-items-center">{preview ? <FramedPreview person={null} picture={preview} kind="own" effects className="size-14" /> : <Frame className="size-8 text-muted-foreground" />}</span>

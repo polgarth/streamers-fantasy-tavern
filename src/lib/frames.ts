@@ -10,7 +10,11 @@ export type WornFrame = {
   frame: FramePicture | null;
 };
 
-export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null };
+export const frameEffects = ["sparkles", "glitch"] as const;
+/** sparkles: small stars around the frame. glitch: short film-style glitches, green bands edged with neon in spark_color. */
+export type FrameEffect = (typeof frameEffects)[number];
+
+export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null; effect?: string };
 
 /** A frame the signed-in member has (profile, Cosmetics). */
 export type MyFrame = {

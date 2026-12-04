@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import { avatarRing } from "@/lib/avatar-ring";
@@ -11,6 +11,15 @@ import type { Author } from "@/lib/community-types";
 const sparks = [
   [-60, 0.44, 0, 3.4], [10, 0.46, 1.3, 4.1], [70, 0.43, 2.4, 3.7], [130, 0.45, 0.7, 4.4],
   [190, 0.44, 1.9, 3.2], [235, 0.46, 3.1, 4.6], [290, 0.42, 2.8, 3.9], [160, 0.47, 3.8, 4.2],
+] as const;
+
+// Glitch bands: left edge and width (shares of the frame's width), delay and
+// length of one cycle in seconds, and how far the torn strip jumps (share of
+// the avatar's height). Different lengths keep them out of step, so the
+// glitches show up in different places.
+const glitchBands = [
+  [0.17, 0.07, 0.6, 3.7, -0.07], [0.4, 0.12, 2.2, 4.9, 0.05], [0.62, 0.05, 1.3, 5.6, -0.04],
+  [0.77, 0.09, 3.4, 4.3, 0.08], [0.29, 0.04, 4.6, 6.4, 0.04],
 ] as const;
 
 /** The shape of the inside of a frame, worked out in the browser after the first render. */
@@ -28,9 +37,9 @@ function useFrameMask(url: string | null) {
 /**
  * A member's picture, or their initials, with the ring for their role. If they
  * wear an avatar frame, the ring is replaced by the frame and the picture fills
- * the whole inside of the frame. `sparkle` turns on the frame's sparkles where
- * the avatar is large enough to show them (profiles, posts and replies), if the
- * frame has them.
+ * the whole inside of the frame. `sparkle` turns on the frame's effect
+ * (sparkles or glitch) where the avatar is large enough to show it (profiles,
+ * posts and replies), if the worn frame comes with effects.
  */
 export function Avatar({ author, name, className, sparkle = false }: { author?: Author | undefined; name?: string; className?: string; sparkle?: boolean }) {
   const displayName = name ?? author?.display_name ?? "The Crystal Tavern";
@@ -58,13 +67,40 @@ export function Avatar({ author, name, className, sparkle = false }: { author?: 
   const fill: CSSProperties = mask
     ? { width, maskImage: `url(${mask})`, WebkitMaskImage: `url(${mask})`, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }
     : { width: "100%", borderRadius: "9999px" };
-  return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
+  const layers = <>
     <span className="avatar-frame-fill" style={fill} aria-hidden="true">
       {author?.avatar_url ? <img src={author.avatar_url} alt="" className="size-full object-cover" />
         : <span className="grid size-full place-items-center bg-secondary font-display font-bold text-primary">{initials(displayName)}</span>}
     </span>
     <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="avatar-frame" style={{ width }} />
-    {sparkle && worn.effects && <FrameSparks picture={worn.frame} width={width} />}
+  </>;
+  const effect = sparkle && worn.effects ? (worn.frame.effect === "glitch" ? "glitch" : "sparkles") : null;
+  return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
+    {layers}
+    {effect === "sparkles" && <FrameSparks picture={worn.frame} width={width} />}
+    {effect === "glitch" && <FrameGlitch picture={worn.frame} scale={scale}>{layers}</FrameGlitch>}
+  </span>;
+}
+
+/**
+ * Film-style glitch: for a moment, narrow vertical strips of the avatar (the
+ * picture and the frame) jump up or down, tinted green, with a thin neon edge in
+ * the frame's colour. Each strip holds a copy of the avatar lined up with the
+ * real one, so only the strip appears torn.
+ */
+function FrameGlitch({ picture, scale, children }: { picture: FramePicture; scale: number; children: ReactNode }) {
+  // Strips are placed in the avatar's own box (100% = the picture), and reach
+  // over the whole frame, which overhangs it by `scale`.
+  const top = 50 - scale * 50;
+  const height = scale * 100;
+  return <span className="avatar-glitch" aria-hidden="true" style={{ "--neon": picture.spark_color } as CSSProperties}>
+    {glitchBands.map(([start, share, delay, duration, jump]) => {
+      const left = 50 + (start - 0.5) * scale * 100;
+      const width = share * scale * 100;
+      return <span key={start} className="avatar-glitch-band" style={{ left: `${left}%`, width: `${width}%`, top: `${top}%`, height: `${height}%`, "--glitch-delay": `${delay}s`, "--glitch-length": `${duration}s`, "--glitch-jump": `${jump * 100}%` } as CSSProperties}>
+        <span className="avatar-glitch-copy" style={{ left: `${(-left / width) * 100}%`, width: `${(100 / width) * 100}%`, top: `${(-top / height) * 100}%`, height: `${(100 / height) * 100}%` }}>{children}</span>
+      </span>;
+    })}
   </span>;
 }
 
