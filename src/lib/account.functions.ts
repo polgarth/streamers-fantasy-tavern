@@ -1,0 +1,170 @@
+import { createServerFn } from "@tanstack/react-start";
+import { queryOptions } from "@tanstack/react-query";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { liveStatusInput, profileSchema, streamLinksInput } from "@/lib/validation";
+import { detectPlatform } from "@/lib/streaming";
+import type { Account, Category, Post, Profile } from "@/lib/community-types";
+import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
+import { fail, postFields, profileFields, profileWithLinksFields, requireStreamer, required, sortLinks } from "@/lib/community-db";
+import { removeTagLogoFiles } from "@/lib/tags.functions";
+
+export const getMyAccount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<Account> => {
+    const [{ data: profile, error }, roles] = await Promise.all([
+      context.supabase.from("profiles").select(profileWithLinksFields).eq("id", context.userId).single(),
+      context.supabase.from("user_roles").select("role").eq("user_id", context.userId),
+    ]);
+    fail(error); fail(roles.error);
+    return { userId: context.userId, profile: sortLinks(required(profile) as unknown as Profile), roles: (roles.data ?? []).map((row) => row.role) };
+  });
+
+/** Everything the database holds about the signed-in member (GDPR access and portability). */
+export const exportMyData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = context.supabase;
+    const id = context.userId;
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles] = await Promise.all([
+      db.from("profiles").select("*").eq("id", id).maybeSingle(),
+      db.from("user_roles").select("role,created_at").eq("user_id", id),
+      db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
+      db.from("posts").select("title,slug,excerpt,content,cover_image_url,status,published_at,created_at,updated_at").eq("author_id", id).order("created_at"),
+      db.from("comments").select("post_id,content,status,created_at").eq("author_id", id).order("created_at"),
+      db.from("threads").select("title,slug,body,status,created_at,updated_at").eq("author_id", id).order("created_at"),
+      db.from("replies").select("thread_id,content,status,created_at").eq("author_id", id).order("created_at"),
+      db.from("reports").select("target_type,target_id,reason,details,status,created_at").eq("reporter_id", id).order("created_at"),
+      db.from("premium_periods").select("term_months,starts_at,ends_at,source,created_at").eq("user_id", id).order("starts_at"),
+      db.rpc("my_profile_stats"),
+      db.from("streamer_tags").select("name,logo_path,created_at,updated_at").eq("profile_id", id).maybeSingle(),
+      db.from("tag_follows").select("notify,created_at,tag:streamer_tags(name)").eq("follower_id", id).order("created_at"),
+      db.from("stream_slots").select("weekday,starts,ends,title,created_at").eq("profile_id", id).order("weekday"),
+      db.from("stream_events").select("kind,starts_at,ends_at,title,created_at").eq("profile_id", id).order("starts_at"),
+      db.from("thread_votes").select("value,created_at,thread:threads(title,slug)").eq("user_id", id).order("created_at"),
+      db.from("reply_votes").select("value,created_at,reply_id").eq("user_id", id).order("created_at"),
+      db.from("post_likes").select("created_at,post:posts(title,slug)").eq("user_id", id).order("created_at"),
+      db.rpc("my_frames"),
+      db.rpc("my_frame_gifts"),
+      db.from("member_titles").select("obtained_at,title:titles(name)").eq("user_id", id).order("obtained_at"),
+    ]);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles]) fail(result.error);
+    return {
+      profile: profile.data,
+      roles: roles.data ?? [],
+      streamLinks: streamLinks.data ?? [],
+      blogPosts: posts.data ?? [],
+      comments: comments.data ?? [],
+      forumThreads: threads.data ?? [],
+      forumReplies: replies.data ?? [],
+      premiumPeriods: premium.data ?? [],
+      // Daily totals only; visitors are anonymous.
+      profileVisits: profileVisits.data ?? [],
+      streamerTag: ownTag.data,
+      followedTags: follows.data ?? [],
+      // Weekly times are in the time zone saved on your profile.
+      streamSchedule: { weekly: streamSlots.data ?? [], oneOffAndSkipped: streamEvents.data ?? [] },
+      forumThreadVotes: threadVotes.data ?? [],
+      forumReplyVotes: replyVotes.data ?? [],
+      blogPostLikes: postLikes.data ?? [],
+      // Frames you have ("own": your streamer frame, "gift": given to you) and frames you gave.
+      avatarFrames: (frames.data ?? []).map((row) => ({ kind: row.kind, sparkles: row.effects, from: row.from_username, received_at: row.received_at, worn: row.grant_id === profile.data?.worn_frame_id })),
+      framesGiven: (frameGifts.data ?? []).map((row) => ({ to: row.username, given_at: row.given_at })),
+      // Titles earned for forum and blog posts; shown_title_id in profile is the one you show.
+      titles: titles.data ?? [],
+      // Reports are visible to moderators only, so a member may not be able to read their own.
+      reportsFiled: reports.error ? [] : (reports.data ?? []),
+    };
+  });
+
+/** Permanently deletes the signed-in member's account. See drizzle/migrations/0003_account_deletion.sql. */
+export const deleteMyAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // Storage files aren't removed by the database, so delete the tag logo first.
+    await removeTagLogoFiles(context.supabase, context.userId);
+    const { error } = await context.supabase.rpc("delete_my_account");
+    fail(error);
+    return { deleted: true };
+  });
+
+export type MyPlan = {
+  features: PremiumFeature[];
+  /** The active premium period that ends last, if any. */
+  period: { term: PremiumTerm; startsAt: string; endsAt: string; source: string } | null;
+};
+
+/** What the signed-in member may use. The database decides; see drizzle/migrations/0006_premium_entitlements.sql. */
+export const getMyPlan = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MyPlan> => {
+    const now = new Date().toISOString();
+    const [features, periods] = await Promise.all([
+      context.supabase.rpc("my_entitlements"),
+      context.supabase.from("premium_periods").select("term_months,starts_at,ends_at,source").eq("user_id", context.userId).lte("starts_at", now).gt("ends_at", now).order("ends_at", { ascending: false }).limit(1),
+    ]);
+    fail(features.error); fail(periods.error);
+    const active = periods.data?.[0];
+    return {
+      features: (features.data ?? []).filter(isPremiumFeature),
+      period: active ? { term: active.term_months as PremiumTerm, startsAt: active.starts_at, endsAt: active.ends_at, source: active.source } : null,
+    };
+  });
+
+export const getStudioData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [posts, categories] = await Promise.all([
+      context.supabase.from("posts").select(postFields).eq("author_id", context.userId).order("created_at", { ascending: false }),
+      context.supabase.from("categories").select("*").eq("kind", "blog").order("position"),
+    ]);
+    fail(posts.error); fail(categories.error);
+    return { posts: (posts.data ?? []) as unknown as Post[], categories: (categories.data ?? []) as Category[] };
+  });
+
+export const updateMyProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(profileSchema)
+  .handler(async ({ data, context }) => {
+    const { data: profile, error } = await context.supabase.from("profiles").update({
+      username: data.username,
+      display_name: data.displayName,
+      bio: data.bio,
+      avatar_url: data.avatarUrl || null,
+      updated_at: new Date().toISOString(),
+    }).eq("id", context.userId).select(profileFields).single();
+    fail(error);
+    return required(profile) as Profile;
+  });
+
+export const saveMyStreamLinks = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(streamLinksInput)
+  .handler(async ({ data, context }) => {
+    // One step in the database: the whole list is saved or nothing changes, and a
+    // live stream on a removed channel ends.
+    const { error } = await context.supabase.rpc("save_my_stream_links", { _links: data.urls.map((url) => ({ url, platform: detectPlatform(url) })) });
+    fail(error);
+    return { success: true };
+  });
+
+export const setMyLiveStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(liveStatusInput)
+  .handler(async ({ data, context }) => {
+    if (!data.linkId) {
+      const { error } = await context.supabase.from("profiles").update({ is_live: false, updated_at: new Date().toISOString() }).eq("id", context.userId);
+      fail(error);
+      return { live: false, url: null };
+    }
+    await requireStreamer(context.supabase, context.userId, "Ask an administrator for the streamer role to go live");
+    const { data: link, error: linkError } = await context.supabase.from("stream_links").select("url").eq("id", data.linkId).eq("profile_id", context.userId).single();
+    fail(linkError);
+    const url = required(link, "Choose one of your own channels").url;
+    const { error } = await context.supabase.from("profiles").update({ is_live: true, stream_url: url, updated_at: new Date().toISOString() }).eq("id", context.userId);
+    fail(error);
+    return { live: true, url };
+  });
+
+export const myPlanQuery =() => queryOptions({ queryKey: ["my-plan"], queryFn: () => getMyPlan() });
+
+export const studioQuery = () => queryOptions({ queryKey: ["studio"], queryFn: () => getStudioData() });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { PenLine } from "lucide-react";
-import { blogQuery } from "@/lib/community.functions";
+import { blogQuery } from "@/lib/content.functions";
 import { absoluteUrl, breadcrumbs, organizationJsonLd, seo } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { PageIntro } from "@/components/community/PageIntro";

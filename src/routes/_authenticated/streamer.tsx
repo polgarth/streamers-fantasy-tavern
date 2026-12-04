@@ -14,7 +14,7 @@ import { FrameGiving } from "@/components/community/Frames";
 import { TagEditor, TagFollowers } from "@/components/community/Tags";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { myPlanQuery, type MyPlan } from "@/lib/community.functions";
+import { myPlanQuery, type MyPlan } from "@/lib/account.functions";
 import { formatDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { premiumFeatureKeys, premiumFeatures, termLabels, type PremiumFeature, type PremiumTerm } from "@/lib/premium";

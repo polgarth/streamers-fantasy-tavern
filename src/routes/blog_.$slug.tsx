@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Send } from "lucide-react";
 import { toast } from "sonner";
-import { createPostComment, postQuery } from "@/lib/community.functions";
+import { createPostComment, postQuery } from "@/lib/content.functions";
 import { absoluteUrl, breadcrumbs, organizationJsonLd, seo } from "@/lib/seo";
 import { findGameHub } from "@/lib/games";
 import { platformLabels } from "@/lib/streaming";

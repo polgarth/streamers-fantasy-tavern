@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
-import { addMyStream, deleteMyStreamEvent, saveMyTimezone, saveMyWeeklyPlan, skipMyStreamSlot, streamScheduleQuery, type UpcomingStreamer } from "@/lib/community.functions";
+import { addMyStream, deleteMyStreamEvent, saveMyTimezone, saveMyWeeklyPlan, skipMyStreamSlot, streamScheduleQuery, type UpcomingStreamer } from "@/lib/schedule.functions";
 import { errorMessage } from "@/lib/format";
 import { browserTimeZone, describeTimes, nextSlotOccurrence, occurrences, offsetLabel, offsetMinutes, timeZoneList, weekdayNames, zonedParts, zonedToUtc, type Occurrence, type StreamSchedule, type StreamSlot } from "@/lib/schedule";
 import { cn } from "@/lib/utils";

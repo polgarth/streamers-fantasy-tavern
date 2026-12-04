@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { setMyLiveStatus } from "@/lib/community.functions";
+import { setMyLiveStatus } from "@/lib/account.functions";
 import type { StreamLink } from "@/lib/community-types";
 import { errorMessage } from "@/lib/format";
 import { can } from "@/lib/permissions";

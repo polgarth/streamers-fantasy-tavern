@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
-import { createForumThread, forumQuery } from "@/lib/community.functions";
+import { createForumThread, forumQuery } from "@/lib/content.functions";
 import { privateSeo } from "@/lib/seo";
 import { errorMessage } from "@/lib/format";
 import { Button } from "@/components/ui/button";

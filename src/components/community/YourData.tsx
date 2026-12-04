@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { deleteMyAccount, exportMyData } from "@/lib/community.functions";
+import { deleteMyAccount, exportMyData } from "@/lib/account.functions";
 import { errorMessage } from "@/lib/format";
 
 const confirmWord = "DELETE";

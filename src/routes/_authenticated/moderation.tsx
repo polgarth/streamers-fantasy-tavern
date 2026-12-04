@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Check, Eye, EyeOff, ExternalLink, Gavel, Pencil, Plus, Shield, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { addBannedWord, bannedWordsQuery, editModeratedContent, issueUserSanction, moderateContent, moderationQuery, removeBannedWord, resolveContentReport } from "@/lib/community.functions";
+import { addBannedWord, bannedWordsQuery, editModeratedContent, issueUserSanction, moderateContent, moderationQuery, removeBannedWord, resolveContentReport } from "@/lib/moderation.functions";
 import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";

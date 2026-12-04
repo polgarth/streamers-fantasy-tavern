@@ -3,7 +3,7 @@ import { Plus, Radio, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
-import { saveMyStreamLinks, updateMyProfile } from "@/lib/community.functions";
+import { saveMyStreamLinks, updateMyProfile } from "@/lib/account.functions";
 import { errorMessage } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { detectPlatform, platformLabels } from "@/lib/streaming";

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gem, Pencil, Plus, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
-import { adminQuery, assignUserRole, removeCategory, saveCategory } from "@/lib/community.functions";
+import { adminQuery, assignUserRole, removeCategory, saveCategory } from "@/lib/moderation.functions";
 import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";

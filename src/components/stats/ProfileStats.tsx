@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, UserRound } from "lucide-react";
-import { profileStatsQuery } from "@/lib/community.functions";
+import { profileStatsQuery } from "@/lib/stats.functions";
 import type { ChartConfig } from "@/components/ui/chart";
 import { RangeSelect, seriesColors, StatTile, sumOf, TrafficChart, TrafficTable, ViewToggle, type TrafficView } from "@/components/stats/Traffic";
 

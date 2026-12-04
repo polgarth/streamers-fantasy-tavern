@@ -3,7 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { Flag } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
-import { reportContent } from "@/lib/community.functions";
+import { reportContent } from "@/lib/moderation.functions";
 import { errorMessage } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
