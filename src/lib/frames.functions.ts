@@ -124,32 +124,54 @@ export const takeBackFrame = createServerFn({ method: "POST" })
 
 // Administrators --------------------------------------------------------------
 
+// PostgREST returns at most 1000 rows per request, and a long id list doesn't
+// fit in one URL, so admin lists are read in pages and looked up in batches.
+const pageSize = 1000;
+const idBatch = 150;
+
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await page(from, from + pageSize - 1);
+    fail(error);
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
+
+async function profilesById(db: Db, ids: Iterable<string>) {
+  const list = [...ids];
+  const batches = [];
+  for (let index = 0; index < list.length; index += idBatch) batches.push(list.slice(index, index + idBatch));
+  const results = await Promise.all(batches.map((batch) => db.from("profiles").select("id,username,display_name").in("id", batch)));
+  const byId = new Map<string, { id: string; username: string; display_name: string }>();
+  for (const result of results) { fail(result.error); for (const person of result.data ?? []) byId.set(person.id, person); }
+  return byId;
+}
+
 export const getAdminFrames = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminFrame[]> => {
     const db = context.supabase;
     await isAdmin(db, context.userId);
-    const [frames, owners, grants, worn] = await Promise.all([
-      db.from("avatar_frames").select(`id,name,${pictureFields}`).order("created_at"),
-      db.from("frame_owners").select("frame_id,streamer_id"),
-      db.from("frame_grants").select("id,frame_id,user_id,granted_by,kind,effects").order("created_at"),
-      db.from("profiles").select("worn_frame_id").not("worn_frame_id", "is", null),
+    const [frames, ownerRows, grantRows, wornRows] = await Promise.all([
+      allRows((from, to) => db.from("avatar_frames").select(`id,name,${pictureFields}`).order("created_at").order("id").range(from, to)),
+      allRows((from, to) => db.from("frame_owners").select("frame_id,streamer_id").order("frame_id").order("streamer_id").range(from, to)),
+      allRows((from, to) => db.from("frame_grants").select("id,frame_id,user_id,granted_by,kind,effects").order("created_at").order("id").range(from, to)),
+      allRows((from, to) => db.from("profiles").select("id,worn_frame_id").not("worn_frame_id", "is", null).order("id").range(from, to)),
     ]);
-    fail(frames.error); fail(owners.error); fail(grants.error); fail(worn.error);
     const ids = new Set<string>();
-    for (const row of owners.data ?? []) ids.add(row.streamer_id);
-    for (const row of grants.data ?? []) { ids.add(row.user_id); if (row.granted_by) ids.add(row.granted_by); }
-    const people = ids.size ? await db.from("profiles").select("id,username,display_name").in("id", [...ids]) : { data: [], error: null };
-    fail(people.error);
-    const byId = new Map((people.data ?? []).map((person) => [person.id, person]));
-    const wornIds = new Set((worn.data ?? []).map((row) => row.worn_frame_id));
-    return (frames.data ?? []).map((frame) => ({
+    for (const row of ownerRows) ids.add(row.streamer_id);
+    for (const row of grantRows) { ids.add(row.user_id); if (row.granted_by) ids.add(row.granted_by); }
+    const byId = await profilesById(db, ids);
+    const wornIds = new Set(wornRows.map((row) => row.worn_frame_id));
+    return frames.map((frame) => ({
       ...frame,
-      owners: (owners.data ?? []).filter((row) => row.frame_id === frame.id).flatMap((row) => {
+      owners: ownerRows.filter((row) => row.frame_id === frame.id).flatMap((row) => {
         const person = byId.get(row.streamer_id);
         return person ? [{ streamerId: person.id, username: person.username, display_name: person.display_name }] : [];
       }),
-      holders: (grants.data ?? []).filter((row) => row.frame_id === frame.id).flatMap((row) => {
+      holders: grantRows.filter((row) => row.frame_id === frame.id).flatMap((row) => {
         const person = byId.get(row.user_id);
         return person ? [{ grantId: row.id, username: person.username, display_name: person.display_name, kind: row.kind === "own" ? "own" as const : "gift" as const, effects: row.effects, from: row.granted_by ? byId.get(row.granted_by)?.username ?? null : null, worn: wornIds.has(row.id) }] : [];
       }),

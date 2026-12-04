@@ -62,7 +62,7 @@ export function MyFrames() {
       <Avatar author={profile ? { ...profile, frame: null } : null} className="size-16 text-base" />
     </FrameChoice>
     {data.frames.map((frame) => <FrameChoice key={frame.grantId} fresh={!frame.seen} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
-      label={frame.kind === "own" ? "Your streamer frame" : `From ${frame.from?.display_name ?? "a streamer"}`}
+      label={frame.kind === "own" ? (frame.from ? `Full version from ${frame.from.display_name}` : "Your streamer frame") : `From ${frame.from?.display_name ?? "a streamer"}`}
       detail={`${frame.effects ? "Sparkling · " : ""}since ${formatDate(frame.receivedAt)}`}>
       <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} />
     </FrameChoice>)}
@@ -204,7 +204,7 @@ export function AdminFrames() {
       <div>
         <div className="flex items-center gap-2"><Frame className="size-4 text-primary" /><p className="eyebrow">Cosmetics</p></div>
         <h2 className="display-title mt-3 text-2xl">Avatar frames</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Assign a frame to a streamer: they wear the full version and, with the 3-month or yearly plan, give the simple version to up to 10% of their tag's followers. Names are only shown here.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Assign a frame to a streamer: they wear the full version and give the simple version for free to up to 10% of their tag's followers (at least 1). The 3-month or yearly plan adds sparkles. You can give any frame to anyone, without a limit. Names are only shown here.</p>
       </div>
       {!editing && <Button onClick={() => setEditing("new")}><Plus />New frame</Button>}
     </div>

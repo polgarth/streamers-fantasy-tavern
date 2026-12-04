@@ -53,20 +53,42 @@ export function insideOfFrame(alpha: Uint8ClampedArray | Uint8Array, width: numb
 }
 
 /**
- * Like insideOfFrame, but first closes narrow gaps: the frame is thickened by
- * 1, 2… maxClose pixels until the inside no longer leaks, and the inside is
- * then grown back by the same amount so it still reaches the frame's edge.
+ * Like insideOfFrame, but first closes narrow gaps. The frame is thickened by
+ * 1, 2… maxClose pixels until the inside no longer leaks. The inside found
+ * that way is then widened back to the frame's real inner edge, but only
+ * through see-through pixels that can't be reached from outside the frame, so
+ * the picture never shows through the gap itself or past the frame. Finally it
+ * tucks under the frame's edge as usual.
  */
 export function insideOfFrameClosingGaps(alpha: Uint8ClampedArray | Uint8Array, width: number, height: number, grow = tuckUnder): Uint8Array | null {
+  const clear = (index: number) => (alpha[index] ?? 255) < seeThrough;
   let thick: Uint8Array = Uint8Array.from(alpha, (value) => (value >= seeThrough ? 255 : 0));
   for (let close = 0; close <= maxClose; close++) {
     if (close > 0) thick = thicken(thick, width);
-    const inside = insideOfFrame(thick, width, height, grow + close);
-    if (inside) {
-      // Growing back must not cover the frame itself where it was thickened.
-      if (close > 0) for (let index = 0; index < inside.length; index++) if ((alpha[index] ?? 255) >= 250 && !nearSeeThrough(alpha, index, width, grow)) inside[index] = 0;
-      return inside;
+    const core = insideOfFrame(thick, width, height, 0);
+    if (!core) continue;
+    if (close === 0) return insideOfFrame(alpha, width, height, grow);
+    // Everything the outside reaches without crossing the thickened frame.
+    const outside = new Uint8Array(width * height);
+    const stack: number[] = [];
+    for (let x = 0; x < width; x++) for (const y of [0, height - 1]) stack.push(y * width + x);
+    for (let y = 0; y < height; y++) for (const x of [0, width - 1]) stack.push(y * width + x);
+    while (stack.length) {
+      const index = stack.pop()!;
+      if (outside[index] || thick[index]) continue;
+      outside[index] = 1;
+      const x = index % width;
+      if (x > 0) stack.push(index - 1);
+      if (x < width - 1) stack.push(index + 1);
+      if (index >= width) stack.push(index - width);
+      if (index + width < width * height) stack.push(index + width);
     }
+    // Widen the core back over the see-through pixels it lost to thickening.
+    let inside = core;
+    for (let step = 0; step < close; step++) inside = widen(inside, width, (index) => clear(index) && !outside[index]);
+    // Tuck under the frame's inner edge: onto the frame itself only.
+    for (let step = 0; step < grow; step++) inside = widen(inside, width, (index) => !clear(index));
+    return inside;
   }
   return null;
 }
@@ -81,17 +103,15 @@ function thicken(opaque: Uint8Array, width: number) {
   return next;
 }
 
-/** Whether a see-through pixel lies within reach pixels (the tuck under the frame's edge). */
-function nearSeeThrough(alpha: Uint8ClampedArray | Uint8Array, index: number, width: number, reach: number) {
-  const x0 = index % width, y0 = (index - x0) / width;
-  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
-    if (Math.abs(dx) + Math.abs(dy) > reach) continue;
-    const x = x0 + dx, y = y0 + dy;
-    if (x < 0 || x >= width || y < 0) continue;
-    const value = alpha[y * width + x];
-    if (value !== undefined && value < seeThrough) return true;
+/** One pixel wider in the four directions, only onto pixels `allowed` accepts. */
+function widen(inside: Uint8Array, width: number, allowed: (index: number) => boolean) {
+  const next = inside.slice();
+  for (let index = 0; index < inside.length; index++) {
+    if (inside[index] || !allowed(index)) continue;
+    const x = index % width;
+    if ((x > 0 && inside[index - 1]) || (x < width - 1 && inside[index + 1]) || inside[index - width] || inside[index + width]) next[index] = 1;
   }
-  return false;
+  return next;
 }
 
 async function build(url: string): Promise<string | null> {
