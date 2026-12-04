@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insideOfFrame } from "@/lib/frame-mask";
+import { insideOfFrame, insideOfFrameClosingGaps } from "@/lib/frame-mask";
 
 function frame(size: number, draw: (x: number, y: number) => boolean) {
   const alpha = new Uint8Array(size * size);
@@ -23,5 +23,17 @@ describe("inside of a frame", () => {
   it("gives up when the frame has a gap to the outside", () => {
     const alpha = frame(40, (x, y) => (x < 6 || y < 6 || x > 33 || y > 33) && !(y > 15 && y < 20 && x < 6));
     expect(insideOfFrame(alpha, 40, 40)).toBeNull();
+  });
+  it("closes a narrow gap, such as between two wing tips, and stays inside", () => {
+    const alpha = frame(40, (x, y) => (x < 6 || y < 6 || x > 33 || y > 33) && !(y < 6 && x >= 19 && x <= 21));
+    const inside = insideOfFrameClosingGaps(alpha, 40, 40)!;
+    expect(inside).not.toBeNull();
+    expect(inside[20 * 40 + 20]).toBe(1);
+    expect(inside[0 * 40 + 20]).toBe(0); // outside, beyond the gap
+    expect(inside[20 * 40 + 1]).toBe(0); // the frame itself
+  });
+  it("still gives up on a wide opening", () => {
+    const alpha = frame(40, (x, y) => (x < 6 || y < 6 || x > 33 || y > 33) && !(y < 6 && x > 12 && x < 28));
+    expect(insideOfFrameClosingGaps(alpha, 40, 40)).toBeNull();
   });
 });
