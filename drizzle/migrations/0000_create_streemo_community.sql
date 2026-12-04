@@ -162,11 +162,8 @@ begin
   if char_length(base_name) < 3 then base_name := 'traveler'; end if;
   insert into public.profiles (id, username, display_name)
   values (new.id, base_name || '_' || substr(new.id::text, 1, 6), left(coalesce(nullif(new.raw_user_meta_data ->> 'display_name', ''), base_name), 50));
-  if lower(new.email) = 'polgarth@gmail.com' then
-    insert into public.user_roles (user_id, role) values (new.id, 'admin');
-  else
-    insert into public.user_roles (user_id, role) values (new.id, 'user');
-  end if;
+  -- The first administrator was given their role by hand (see 0019).
+  insert into public.user_roles (user_id, role) values (new.id, 'user');
   return new;
 end;
 $$;

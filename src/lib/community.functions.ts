@@ -805,12 +805,8 @@ export const assignUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ userId: z.string().uuid(), role: z.enum(["user", "streamer", "moderator", "admin"]) }))
   .handler(async ({ data, context }) => {
-    const { data: allowed } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (!allowed) throw new Error("Administrator access required");
-    if (data.userId === context.userId && data.role !== "admin") throw new Error("Keep your own administrator role while managing users");
-    const removed = await context.supabase.from("user_roles").delete().eq("user_id", data.userId);
-    fail(removed.error);
-    const { error } = await context.supabase.from("user_roles").insert({ user_id: data.userId, role: data.role as AppRole });
+    // One step in the database: swaps the role and ends a live stream the new role can't have.
+    const { error } = await context.supabase.rpc("set_member_role", { _user_id: data.userId, _role: data.role as AppRole });
     fail(error);
     return { success: true };
   });
