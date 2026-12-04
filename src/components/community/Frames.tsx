@@ -176,6 +176,14 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
 // Admin panel ----------------------------------------------------------------
 
 type Picked = { base64: string; hole: number; preview: string } | null;
+type PictureField = "full" | "simple" | "flag";
+
+/** Under a picture field: preparing, the reason a file was refused, or that a new one is ready. */
+function PictureStatus({ status, picked }: { status: { loading?: boolean; error?: string }; picked: boolean }) {
+  if (status.loading) return <span className="text-xs text-muted-foreground" role="status">Preparing the picture…</span>;
+  if (status.error) return <span className="text-xs font-medium text-destructive" role="alert">{status.error}</span>;
+  return picked ? <span className="text-xs text-primary" role="status">New picture ready. Save to use it.</span> : null;
+}
 
 /** Administrators add frames, upload both versions and assign them to streamers. */
 export function AdminFrames() {
@@ -305,24 +313,37 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   const [flag, setFlag] = useState<{ base64: string; preview: string } | null>(null);
   const [removeFlag, setRemoveFlag] = useState(false);
 
-  async function pickFlag(file: File | undefined) {
-    if (!file) return;
-    try { setFlag(await prepareFlagPicture(file)); setRemoveFlag(false); } catch (error) { toast.error(errorMessage(error)); }
-  }
+  // Per picture field: being prepared, or why the chosen file can't be used.
+  // Errors stay next to the field until another file is chosen.
+  const [status, setStatus] = useState<Record<PictureField, { loading?: boolean; error?: string }>>({ full: {}, simple: {}, flag: {} });
+  const preparing = Object.values(status).some((field) => field.loading);
 
-  async function pick(file: File | undefined, set: (value: Picked) => void) {
+  async function choose<T>(field: PictureField, input: HTMLInputElement, prepare: (file: File) => Promise<T>, done: (value: T) => void) {
+    const file = input.files?.[0];
+    // Clear the input so choosing the same file again (after fixing it) works.
+    input.value = "";
     if (!file) return;
-    try { set(await prepareFramePicture(file)); } catch (error) { toast.error(errorMessage(error)); }
+    setStatus((current) => ({ ...current, [field]: { loading: true } }));
+    try {
+      done(await prepare(file));
+      setStatus((current) => ({ ...current, [field]: {} }));
+    } catch (error) {
+      const message = `${file.name}: ${errorMessage(error)}`;
+      setStatus((current) => ({ ...current, [field]: { error: message } }));
+      toast.error(message);
+    }
   }
+  const [saveError, setSaveError] = useState<string | null>(null);
   async function save(event: FormEvent) {
     event.preventDefault();
+    setSaveError(null);
     const done = await run(() => saveFrame({ data: {
       ...(frame ? { id: frame.id } : {}),
       name, sparkColor: color,
       ...(full ? { full: { base64: full.base64, hole: full.hole } } : {}),
       ...(simple ? { simple: { base64: simple.base64, hole: simple.hole } } : {}),
       ...(flag ? { flag: { base64: flag.base64 } } : removeFlag ? { removeFlag: true } : {}),
-    } }),frame ? "Frame saved" : "Frame added");
+    } }).catch((error: unknown) => { setSaveError(errorMessage(error)); throw error; }), frame ? "Frame saved" : "Frame added");
     if (done) await onDone(true);
   }
   const previewPicture = (picked: Picked, fallback: string | undefined): FramePicture | null => {
@@ -338,11 +359,12 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
       <label className="grid gap-1 text-sm">Sparkle colour<input type="color" className="h-10 w-20 cursor-pointer rounded-md border bg-transparent p-1" value={color} onChange={(event) => setColor(event.target.value)} /></label>
     </div>
     <div className="grid gap-4 sm:grid-cols-2">
-      {([["Full version (streamer)", full, setFull, fullPreview, !frame], ["Simple version (viewers)", simple, setSimple, simplePreview, false]] as const).map(([label, , set, preview, needed]) => <div key={label} className="flex items-center gap-4 rounded-md border p-4">
+      {([["full", "Full version (streamer)", full, setFull, fullPreview], ["simple", "Simple version (viewers)", simple, setSimple, simplePreview]] as const).map(([field, label, picked, set, preview]) => <div key={field} className="flex items-center gap-4 rounded-md border p-4">
         <span className="grid size-20 shrink-0 place-items-center">{preview ? <FramedPreview person={null} picture={preview} kind="own" effects className="size-14" /> : <Frame className="size-8 text-muted-foreground" />}</span>
         <label className="grid min-w-0 gap-1 text-sm">{label}
-          <input type="file" accept="image/png,image/webp" required={needed} className="text-xs file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:text-foreground" onChange={(event) => void pick(event.target.files?.[0], set)} />
-          <span className="text-xs text-muted-foreground">Square PNG or WebP with a transparent middle.{label.startsWith("Simple") ? " Until you add it, viewers wear the full version." : ""}</span>
+          <input type="file" accept="image/png,image/webp" className="text-xs file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:text-foreground" onChange={(event) => void choose(field, event.currentTarget, prepareFramePicture, set)} />
+          <PictureStatus status={status[field]} picked={Boolean(picked)} />
+          <span className="text-xs text-muted-foreground">PNG or WebP, at least 256 px, with a transparent middle. Not quite square is fine: it's centred on a square.{field === "simple" ? " Until you add it, viewers wear the full version." : ""}</span>
         </label>
       </div>)}
     </div>
@@ -351,13 +373,16 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
         <TitleFlag title="Crystal Keeper" size="lg" frame={{ full_path: "", simple_path: "", spark_color: color, hole: 0.35, flag_path: flag?.preview ?? (removeFlag ? null : frame?.flag_path ?? null) }} />
       </span>
       <label className="grid min-w-0 flex-1 gap-1 text-sm">Title flag (optional)
-        <input type="file" accept="image/png,image/webp" className="text-xs file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:text-foreground" onChange={(event) => void pickFlag(event.target.files?.[0])} />
-        <span className="text-xs text-muted-foreground">PNG or WebP, {flagHeight} px high and 2.5–8 times as wide (e.g. 800×{flagHeight}). The left and right {flagHeight}×{flagHeight} ends stay as drawn, the middle stretches to fit the title. Without a flag, titles use a plain ribbon in the sparkle colour.</span>
+        <input type="file" accept="image/png,image/webp" className="text-xs file:mr-3 file:rounded-md file:border file:bg-secondary file:px-3 file:py-1.5 file:text-foreground" onChange={(event) => void choose("flag", event.currentTarget, prepareFlagPicture, (value) => { setFlag(value); setRemoveFlag(false); })} />
+        <PictureStatus status={status.flag} picked={Boolean(flag)} />
+        <span className="text-xs text-muted-foreground">PNG or WebP, at least {flagHeight} px high and 2.5–8 times as wide (e.g. 800×{flagHeight}; larger pictures are scaled down). The left and right {flagHeight}×{flagHeight} ends stay as drawn, the middle stretches to fit the title. Without a flag, titles use a plain ribbon in the sparkle colour.</span>
       </label>
       {(flag || (frame?.flag_path && !removeFlag)) && <Button type="button" variant="ghost" size="sm" onClick={() => { setFlag(null); setRemoveFlag(Boolean(frame?.flag_path)); }}><X className="size-4" />Remove flag</Button>}
     </div>
+    {saveError && <p className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">Couldn't save: {saveError}</p>}
     <div className="flex flex-wrap gap-2">
-      <Button type="submit" disabled={busy || !name.trim() || (!frame && !full)}>{frame ? "Save frame" : "Add frame"}</Button>
+      <Button type="submit" disabled={busy || preparing || !name.trim() || (!frame && !full)}>{busy ? "Saving…" : frame ? "Save frame" : "Add frame"}</Button>
+      {!frame && !full && <span className="self-center text-xs text-muted-foreground">Choose the full version picture to add the frame.</span>}
       <Button type="button" variant="ghost" onClick={() => void onDone(false)}>Cancel</Button>
     </div>
   </form>;
