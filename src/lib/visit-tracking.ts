@@ -121,7 +121,9 @@ export async function recordProfileVisit(request: Request, username: string, env
   if (!supabaseUrl || !publishableKey || !ingestKey) return false;
   if (detectBot(request.headers.get("user-agent"))) return false;
   try {
-    const hash = await visitorHash(ingestKey, statsDay(), clientIp(request), request.headers.get("user-agent") ?? "");
+    // One visitor per network per day: the browser name is left out, so a script
+    // can't count as a new visitor just by changing it. Only the hash is stored.
+    const hash = await visitorHash(ingestKey, statsDay(), clientIp(request), "");
     const bearer = request.headers.get("authorization");
     const signedIn = bearer?.startsWith("Bearer ") && bearer.split(".").length === 3;
     const headers: Record<string, string> = { apikey: publishableKey, "content-type": "application/json" };

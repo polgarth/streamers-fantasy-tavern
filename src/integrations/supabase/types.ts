@@ -623,6 +623,7 @@ export type Database = {
       my_titles: { Args: never; Returns: { forum_posts: number; blog_posts: number }[] }
       my_new_items: { Args: never; Returns: { titles: number; frames: number }[] }
       mark_my_items_seen: { Args: { _kind: string }; Returns: undefined }
+      set_member_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: undefined }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
       my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }
       record_profile_view: { Args: { p_key: string; p_username: string; p_visitor_hash: string }; Returns: undefined }
