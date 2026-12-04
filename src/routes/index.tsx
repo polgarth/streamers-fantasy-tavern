@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Flame, Gem, MessageSquare, PlayCircle, Radio } from "lucide-react";
-import heroCrystal from "@/assets/hero-crystal.png";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
 import { homeQuery } from "@/lib/content.functions";
 import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
@@ -25,8 +24,7 @@ function Index() {
   const { data } = useSuspenseQuery(homeQuery());
   return <>
     <section className="kingdom-hero relative flex items-center border-b">
-      <img src={heroCrystal} alt="" aria-hidden="true" width={576} height={1152} className="hero-crystal pointer-events-none absolute z-[60] object-contain" />
-      <img src={heroImage} alt="A crystal floating above a mountain kingdom, with a castle, waterfalls and a cloaked adventurer" width={1920} height={768} className="absolute inset-0 z-0 size-full object-cover object-center" fetchPriority="high" />
+      <img src={heroImage} alt="A mountain kingdom with a castle, waterfalls and a cloaked adventurer" width={1920} height={768} className="absolute inset-0 z-0 size-full object-cover object-center" fetchPriority="high" />
       <div className="kingdom-shade absolute inset-0 z-[1]" />
       <div className="section-shell relative z-10 py-12 sm:py-14">
         <div className="max-w-xl">
