@@ -126,10 +126,15 @@ export type Report = {
   target?: ReportTarget | null;
 };
 
+export type SanctionKind = "warning" | "mute" | "ban";
+
+/** An active mute (can read, can't write) or ban (can't sign in). No end date means for good. */
+export type Restriction = { kind: "mute" | "ban"; expiresAt: string | null; reason: string };
+
 export type Sanction = {
   id: string;
   user_id: string;
-  kind: "warning" | "temporary_ban";
+  kind: SanctionKind;
   reason: string;
   expires_at: string | null;
   created_at: string;
@@ -139,6 +144,7 @@ export type Account = {
   userId: string;
   profile: Profile;
   roles: AppRole[];
+  restriction: Restriction | null;
 };
 
 export const deletedMemberName = "Deleted member";

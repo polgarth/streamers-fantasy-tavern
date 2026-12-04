@@ -45,6 +45,16 @@ export const getMyFrames = createServerFn({ method: "GET" })
     };
   });
 
+/** Administrators put on any frame themselves (full version with sparkles), no streamer needed. */
+export const adminWearFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ frameId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { data: grantId, error } = await context.supabase.rpc("admin_wear_frame", { _frame_id: data.frameId });
+    fail(error);
+    return { wornId: grantId };
+  });
+
 export const wearFrame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ grantId: z.string().uuid().nullable() }))
@@ -299,7 +309,8 @@ export const unassignFrame = createServerFn({ method: "POST" })
 // Titles and new items ---------------------------------------------------------
 
 export type MyTitle = { id: string; name: string; kind: "forum" | "blog"; threshold: number; obtainedAt: string | null; seen: boolean };
-export type MyTitles = { titles: MyTitle[]; shownId: string | null; forumPosts: number; blogPosts: number };
+// canShowAny: administrators may show any title, earned or not (the database allows it too).
+export type MyTitles = { titles: MyTitle[]; shownId: string | null; forumPosts: number; blogPosts: number; canShowAny: boolean };
 
 /** Every title, which ones the member has, and how far they are. Also awards titles reached since the last visit. */
 export const getMyTitles = createServerFn({ method: "GET" })
@@ -308,18 +319,20 @@ export const getMyTitles = createServerFn({ method: "GET" })
     const db = context.supabase;
     const progress = await db.rpc("my_titles");
     fail(progress.error);
-    const [titles, mine, profile] = await Promise.all([
+    const [titles, mine, profile, admin] = await Promise.all([
       db.from("titles").select("id,name,kind,threshold").order("kind").order("threshold"),
       db.from("member_titles").select("title_id,obtained_at,seen_at").eq("user_id", context.userId),
       db.from("profiles").select("shown_title_id").eq("id", context.userId).single(),
+      db.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     ]);
-    fail(titles.error); fail(mine.error); fail(profile.error);
+    fail(titles.error); fail(mine.error); fail(profile.error); fail(admin.error);
     const owned = new Map((mine.data ?? []).map((row) => [row.title_id, row]));
     const counts = progress.data?.[0] ?? { forum_posts: 0, blog_posts: 0 };
     return {
       shownId: profile.data?.shown_title_id ?? null,
       forumPosts: counts.forum_posts,
       blogPosts: counts.blog_posts,
+      canShowAny: admin.data === true,
       titles: (titles.data ?? []).map((title) => {
         const row = owned.get(title.id);
         return { id: title.id, name: title.name, kind: title.kind === "blog" ? "blog" : "forum", threshold: title.threshold, obtainedAt: row?.obtained_at ?? null, seen: !row || row.seen_at !== null };

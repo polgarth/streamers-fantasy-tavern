@@ -50,13 +50,14 @@ export const getAdminData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireAdmin(context.supabase, context.userId);
-    const [profiles, roles, categories] = await Promise.all([
+    const [profiles, roles, categories, sanctions] = await Promise.all([
       context.supabase.from("profiles").select("id,username,display_name,bio,avatar_url,stream_url,is_live,created_at").order("display_name"),
       context.supabase.from("user_roles").select("user_id,role"),
       context.supabase.from("categories").select("*").order("position"),
+      context.supabase.from("user_sanctions").select("id,user_id,kind,reason,expires_at,created_at").in("kind", ["mute", "ban"]).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`),
     ]);
-    fail(profiles.error); fail(roles.error); fail(categories.error);
-    return { profiles: (profiles.data ?? []) as Profile[], roles: roles.data ?? [], categories: (categories.data ?? []) as Category[] };
+    fail(profiles.error); fail(roles.error); fail(categories.error); fail(sanctions.error);
+    return { profiles: (profiles.data ?? []) as Profile[], roles: roles.data ?? [], categories: (categories.data ?? []) as Category[], activeSanctions: (sanctions.data ?? []) as Sanction[] };
   });
 
 export const reportContent = createServerFn({ method: "POST" })
@@ -143,19 +144,28 @@ export const issueUserSanction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({
     userId: z.string().uuid(),
-    kind: z.enum(["warning", "temporary_ban"]),
+    kind: z.enum(["warning", "mute", "ban"]),
     reason: z.string().trim().min(3).max(500),
-    days: z.number().int().min(1).max(30).optional(),
+    // 1–30 days; null means for good (administrators only). Ignored for warnings.
+    days: z.number().int().min(1).max(30).nullable(),
   }))
   .handler(async ({ data, context }) => {
     await requireModerator(context.supabase, context.userId);
-    if (data.userId === context.userId) throw new Error("You cannot sanction your own account");
-    const { data: targetAdmin } = await context.supabase.rpc("has_role", { _user_id: data.userId, _role: "admin" });
-    const { data: targetModerator } = await context.supabase.rpc("has_role", { _user_id: data.userId, _role: "moderator" });
-    const { data: admin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if ((targetAdmin || targetModerator) && !admin) throw new Error("Only an administrator can sanction staff");
-    const expiresAt = data.kind === "temporary_ban" ? new Date(Date.now() + (data.days ?? 1) * 86400000).toISOString() : null;
+    // The database enforces the rest: not yourself, staff only by an
+    // administrator, for good only by an administrator, at most 30 days.
+    const expiresAt = data.kind === "warning" || data.days === null ? null : new Date(Date.now() + data.days * 86400000).toISOString();
     const { error } = await context.supabase.from("user_sanctions").insert({ user_id: data.userId, moderator_id: context.userId, kind: data.kind, reason: data.reason, expires_at: expiresAt });
+    fail(error);
+    return { success: true };
+  });
+
+/** Lifts a mute or ban early (administrators only; a lifted ban lets the member sign in again). */
+export const liftUserSanction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ sanctionId: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context.supabase, context.userId);
+    const { error } = await context.supabase.from("user_sanctions").delete().eq("id", data.sanctionId);
     fail(error);
     return { success: true };
   });

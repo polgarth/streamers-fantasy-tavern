@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro } from "@/components/community/PageIntro";
 import { Button } from "@/components/ui/button";
 import { openCookieSettings, consentStorageKey, visitorStorageKey } from "@/lib/consent";
+import { banNoticeStorageKey } from "@/lib/ban-notice";
 import { dataController, minimumAge, privacyEmail, privacyLastUpdated } from "@/lib/legal";
 import { breadcrumbs, seo } from "@/lib/seo";
 
@@ -61,7 +62,7 @@ function PrivacyPage() {
           ["Titles you have earned and when, the one you show, and which new items (titles, frames) you have already looked at", "To award titles for what you write, show the title you chose under your avatar (public) and tell you when you get something new. Titles are worked out from your visible forum posts and published blog posts.", "Providing the service (Art. 6(1)(b))"],
           ["A streamer's own tag name and logo", "To show the tag on the site. These are public.", "Providing the service (Art. 6(1)(b))"],
           ["A streamer's time zone, weekly stream plan, one-off streams and skipped dates", "To show the stream schedule on the streamer's profile and the Live page, converted to each visitor's time zone. These are public. Your own time zone is detected by your browser to show local times and is never sent to us.", "Providing the service (Art. 6(1)(b))"],
-          ["Reports you file and moderation actions on your account", "To keep the community safe", "Our legitimate interest in moderation (Art. 6(1)(f))"],
+          ["Reports you file and moderation actions on your account: warnings, mutes (you can read but not post) and bans (you can't sign in), with the reason and end date", "To keep the community safe. You see the reason and end date of a mute or ban yourself, and they're in your data download.", "Our legitimate interest in moderation (Art. 6(1)(f))"],
           ["Anonymous visitor ID, whether you're signed in, the page you're on", "Live count of people on the site, shown to staff and streamers", "Your consent (Art. 6(1)(a)), only if you allow it"],
           ["When a page is loaded: an anonymous ID made from your IP address and browser with a key that changes every day, and the name of a search engine crawler if it is one", "Daily visit totals for our administrators (unique visitors, visits, crawler visits), and daily totals of visits to each streamer's profile, which the streamer can see with Premium. Your IP address itself is never stored, and nobody can see who visited.", "Our legitimate interest in understanding how the site is used (Art. 6(1)(f))"],
           ["IP address and basic request data handled by our hosting providers", "To deliver the site and protect it from abuse", "Our legitimate interest in running a secure site (Art. 6(1)(f))"],
@@ -95,6 +96,7 @@ function PrivacyPage() {
           [<code key="a">sb-…-auth-token</code>, "Keeps you signed in. Removed when you sign out.", "Necessary"],
           [<code key="b">crystal-tavern:post-auth</code>, "Remembers which page to return to during Google sign-in. Cleared right after.", "Necessary"],
           [<code key="c">{consentStorageKey}</code>, "Remembers your choice in the privacy banner.", "Necessary"],
+          [<code key="e">{banNoticeStorageKey}</code>, "Only if your account is banned: the end date and reason, so the \"banned\" page stays after you're signed out. Removed when the ban ends.", "Necessary"],
           [<code key="d">{visitorStorageKey}</code>, "Anonymous ID so the live visitor count counts you once across tabs.", "Only with your consent"],
         ]} />
         <p>The live visitor count isn't stored anywhere: you disappear from it as soon as you close the site. You can change your choice at any time.</p>

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { privateSeo } from "@/lib/seo";
 import { signUpSchema } from "@/lib/validation";
 import { errorMessage } from "@/lib/format";
+import { isBannedError, saveUnknownBan } from "@/lib/ban-notice";
 import { minimumAge } from "@/lib/legal";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ function AuthPage() {
         if (!data.session) setConfirmed(true); else await navigate({ to: destination });
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (isBannedError(error)) { saveUnknownBan(); throw new Error("This account is banned from the community."); }
         if (error) throw error;
         await navigate({ to: destination });
       }

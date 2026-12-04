@@ -5,12 +5,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccount } from "@/lib/account.functions";
 import { highestRole, type AppRole } from "@/lib/permissions";
-import type { Profile } from "@/lib/community-types";
+import type { Profile, Restriction } from "@/lib/community-types";
+import { clearBanNotice, isBannedError, saveBanNotice, saveUnknownBan } from "@/lib/ban-notice";
 
 type AuthContextValue = {
   user: User | null;
   profile: Profile | null;
   role: AppRole | null;
+  /** An active mute or ban on the signed-in account. */
+  restriction: Restriction | null;
   loading: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -22,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [restriction, setRestriction] = useState<Restriction | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const navigate = useNavigate();
@@ -34,12 +38,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     const call = ++latestRefresh.current;
-    const { data } = await supabase.auth.getUser();
+    const { data, error: userError } = await supabase.auth.getUser();
     if (call !== latestRefresh.current) return;
+    if (isBannedError(userError)) saveUnknownBan();
     if (!data.user) {
       currentUserId.current = null;
       loadedFor.current = null;
-      setUser(null); setProfile(null); setRole(null); setLoading(false);
+      setUser(null); setProfile(null); setRole(null); setRestriction(null); setLoading(false);
       return;
     }
     currentUserId.current = data.user.id;
@@ -50,6 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(data.user);
       setProfile(account.profile);
       setRole(highestRole(account.roles));
+      setRestriction(account.restriction);
+      // Keep the "banned" page after signing out; forget it once the ban is lifted.
+      if (account.restriction?.kind === "ban") saveBanNotice({ until: account.restriction.expiresAt, reason: account.restriction.reason, exact: true });
+      else clearBanNotice();
     } catch (error) {
       if (call !== latestRefresh.current) return;
       // Still signed in, even if the account couldn't be loaded (for example a
@@ -57,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // signed out.
       console.error("[auth] couldn't load the account", error);
       setUser(data.user);
-      if (loadedFor.current !== data.user.id) { setProfile(null); setRole(null); }
+      if (loadedFor.current !== data.user.id) { setProfile(null); setRole(null); setRestriction(null); }
     } finally {
       if (call === latestRefresh.current) setLoading(false);
     }
@@ -90,11 +99,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     currentUserId.current = null;
     loadedFor.current = null;
-    setUser(null); setProfile(null); setRole(null);
+    setUser(null); setProfile(null); setRole(null); setRestriction(null);
     await navigate({ to: "/auth", replace: true });
   }, [navigate, queryClient]);
 
-  const value = useMemo(() => ({ user, profile, role, loading, refresh, signOut }), [user, profile, role, loading, refresh, signOut]);
+  const value = useMemo(() => ({ user, profile, role, restriction, loading, refresh, signOut }), [user, profile, role, restriction, loading, refresh, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

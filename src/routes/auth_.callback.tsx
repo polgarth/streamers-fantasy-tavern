@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Gem } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { privateSeo } from "@/lib/seo";
+import { saveUnknownBan } from "@/lib/ban-notice";
 
 export const Route = createFileRoute("/auth_/callback")({
   head: () => privateSeo("Completing Sign In", "Completing your secure sign in to The Crystal Tavern."),
@@ -14,7 +15,13 @@ function AuthCallback() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     void supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session) { setFailed(true); return; }
+      if (!data.session) {
+        // A banned account coming back from Google: show the "banned" page.
+        const answer = new URLSearchParams(`${window.location.search.slice(1)}&${window.location.hash.slice(1)}`);
+        if (/banned/i.test(answer.get("error_description") ?? "")) { saveUnknownBan(); await navigate({ to: "/", replace: true }); return; }
+        setFailed(true);
+        return;
+      }
       const stored = sessionStorage.getItem("crystal-tavern:post-auth") ?? "/profile";
       sessionStorage.removeItem("crystal-tavern:post-auth");
       const destination = stored.startsWith("/") && !stored.startsWith("//") ? stored : "/profile";

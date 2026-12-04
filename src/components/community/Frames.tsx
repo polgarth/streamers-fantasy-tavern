@@ -8,7 +8,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
 import { adminQuery } from "@/lib/moderation.functions";
 import { myTagFollowersQuery } from "@/lib/tags.functions";
-import { adminFramesQuery, adminGiveFrame, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
+import { adminFramesQuery, adminGiveFrame, adminWearFrame, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
 import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
 import { useMarkSeen } from "@/components/community/Titles";
 import { TitleFlag } from "@/components/community/TitleFlag";
@@ -45,7 +45,7 @@ function useBusy() {
 
 /** The frames the signed-in member has; they choose which one to wear. */
 export function MyFrames() {
-  const { profile, refresh } = useAuth();
+  const { profile, role, refresh } = useAuth();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery(myFramesQuery());
   const { busy, run } = useBusy();
@@ -57,8 +57,10 @@ export function MyFrames() {
   }
 
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Loading your frames…</p>;
-  if (!data.frames.length) return <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">You don't have any frames yet. Streamers give their avatar frame to their most loyal viewers, so follow the tags of the streamers you watch.</p>;
-  return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Frame you wear">
+  const admin = role === "admin";
+  if (!data.frames.length && !admin) return <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">You don't have any frames yet. Streamers give their avatar frame to their most loyal viewers, so follow the tags of the streamers you watch.</p>;
+  return <div className="grid gap-8">
+  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Frame you wear">
     <FrameChoice checked={!data.wornId} disabled={busy} onSelect={() => void wear(null)} label="No frame" detail="Your picture on its own">
       <Avatar author={profile ? { ...profile, frame: null } : null} className="size-16 text-base" />
     </FrameChoice>
@@ -67,7 +69,32 @@ export function MyFrames() {
       detail={`${frame.effects ? "Sparkling · " : ""}since ${formatDate(frame.receivedAt)}`}>
       <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} />
     </FrameChoice>)}
+  </div>
+  {admin && <AllFramesShelf onWorn={() => Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), queryClient.invalidateQueries({ queryKey: ["admin-frames"] }), refresh()]).then(() => undefined)} />}
   </div>;
+}
+
+/** Administrators: every frame on the site, to put on yourself (full version, sparkling). */
+function AllFramesShelf({ onWorn }: { onWorn: () => Promise<void> }) {
+  const { profile } = useAuth();
+  const { data, isLoading } = useQuery(adminFramesQuery());
+  const { busy, run } = useBusy();
+  // Frames you already have are in the list above.
+  const others = (data ?? []).filter((frame) => !frame.holders.some((holder) => holder.username === profile?.username));
+  return <section>
+    <h3 className="font-display text-lg font-semibold">All frames <span className="ml-1 text-xs font-normal uppercase tracking-wider text-muted-foreground">administrator</span></h3>
+    <p className="mt-1 text-xs text-muted-foreground">Put on any frame, with its flag and sparkles. It's added to your frames above.</p>
+    {isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading frames…</p> : !others.length ? <p className="mt-4 text-sm text-muted-foreground">You already have every frame.</p> :
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {others.map((frame) => <li key={frame.id} className="flex items-center gap-5 rounded-lg border px-5 py-5">
+          <span className="grid size-20 shrink-0 place-items-center"><FramedPreview person={profile} picture={frame} kind="own" effects /></span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">{frame.name}</span>
+            <Button type="button" size="sm" className="mt-2" disabled={busy} onClick={() => void run(() => adminWearFrame({ data: { frameId: frame.id } }), `${frame.name} on`).then((done) => (done ? onWorn() : undefined))}>Put on</Button>
+          </span>
+        </li>)}
+      </ul>}
+  </section>;
 }
 
 function FrameChoice({ checked, disabled, onSelect, label, detail, children, fresh = false }: { checked: boolean; disabled: boolean; onSelect: () => void; label: string; detail: string; children: React.ReactNode; fresh?: boolean }) {
