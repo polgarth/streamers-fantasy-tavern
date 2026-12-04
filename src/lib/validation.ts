@@ -16,7 +16,8 @@ export const profileSchema = z.object({
 export const maxStreamLinks = 8;
 
 export const streamLinksInput = z.object({
-  urls: z.array(z.string().trim().url("Enter a full link starting with https://").max(1000).regex(/^https?:\/\//i, "Enter a full link starting with https://"))
+  // The scheme is lower-cased ("HTTPS://" → "https://"), as the database expects.
+  urls: z.array(z.string().trim().url("Enter a full link starting with https://").max(1000).regex(/^https?:\/\//i, "Enter a full link starting with https://").transform((url) => url.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase())))
     .max(maxStreamLinks, `Add up to ${maxStreamLinks} channels`)
     .refine((urls) => new Set(urls.map((url) => url.toLowerCase())).size === urls.length, "Each channel can only be added once"),
 });

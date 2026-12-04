@@ -149,8 +149,13 @@ export function ScheduleEditor() {
   const zones = useMemo(() => timeZoneList(), []);
   const savedZone = schedule?.timezone ?? null;
 
-  useEffect(() => { if (viewerZone && !zoneChoice) setZoneChoice(savedZone ?? viewerZone); }, [viewerZone, savedZone, zoneChoice]);
-  useEffect(() => { if (schedule) setSlots(schedule.slots.map(toDraft)); }, [schedule]);
+  // Start from the saved time zone; the device's zone only if none is saved yet.
+  // Waits for the schedule, or the device's zone would win while it loads.
+  useEffect(() => { if (schedule && viewerZone && !zoneChoice) setZoneChoice(savedZone ?? viewerZone); }, [schedule, viewerZone, savedZone, zoneChoice]);
+  // Reset the weekly plan form only when the saved plan changes, so skipping a
+  // date or adding a one-off stream keeps unsaved edits.
+  const savedSlots = schedule ? JSON.stringify(schedule.slots) : null;
+  useEffect(() => { if (savedSlots) setSlots((JSON.parse(savedSlots) as StreamSlot[]).map(toDraft)); }, [savedSlots]);
   useEffect(() => {
     if (!savedZone || oneOff.date || !now) return;
     const today = zonedParts(now, savedZone);

@@ -27,22 +27,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const currentUserId = useRef<string | null>(null);
+  // Each refresh gets a number; a slower, older one (for example still loading
+  // when the member signs out) must not overwrite what a newer one found.
+  const latestRefresh = useRef(0);
+  const loadedFor = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
+    const call = ++latestRefresh.current;
     const { data } = await supabase.auth.getUser();
+    if (call !== latestRefresh.current) return;
     if (!data.user) {
       currentUserId.current = null;
+      loadedFor.current = null;
       setUser(null); setProfile(null); setRole(null); setLoading(false);
       return;
     }
     currentUserId.current = data.user.id;
     try {
       const account = await getMyAccount();
+      if (call !== latestRefresh.current) return;
+      loadedFor.current = data.user.id;
       setUser(data.user);
       setProfile(account.profile);
       setRole(highestRole(account.roles));
+    } catch (error) {
+      if (call !== latestRefresh.current) return;
+      // Still signed in, even if the account couldn't be loaded (for example a
+      // network error): keep what we had for this person instead of looking
+      // signed out.
+      console.error("[auth] couldn't load the account", error);
+      setUser(data.user);
+      if (loadedFor.current !== data.user.id) { setProfile(null); setRole(null); }
     } finally {
-      setLoading(false);
+      if (call === latestRefresh.current) setLoading(false);
     }
   }, []);
 
@@ -67,9 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh, router, queryClient]);
 
   const signOut = useCallback(async () => {
+    latestRefresh.current += 1;
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
+    currentUserId.current = null;
+    loadedFor.current = null;
     setUser(null); setProfile(null); setRole(null);
     await navigate({ to: "/auth", replace: true });
   }, [navigate, queryClient]);
