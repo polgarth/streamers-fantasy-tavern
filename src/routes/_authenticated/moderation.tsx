@@ -7,7 +7,8 @@ import { addBannedWord, bannedWordsQuery, editModeratedContent, issueUserSanctio
 import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
-import { authorName } from "@/lib/community-types";
+import { authorName, type SanctionKind } from "@/lib/community-types";
+import { DurationSelect, sanctionHelp, sanctionLabel } from "@/components/community/Sanctions";
 import { errorMessage, formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/moderation")({
@@ -20,8 +21,8 @@ function ModerationPage() {
   const allowed = role === "moderator" || role === "admin";
   const { data, isLoading, error, refetch } = useQuery({ ...moderationQuery(), enabled: allowed });
   const [userId, setUserId] = useState("");
-  const [kind, setKind] = useState<"warning" | "temporary_ban">("warning");
-  const [days, setDays] = useState(1);
+  const [kind, setKind] = useState<SanctionKind>("warning");
+  const [days, setDays] = useState<number | null>(7);
   const [reason, setReason] = useState("");
   const [editingReportId, setEditingReportId] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState("");
@@ -108,11 +109,11 @@ function ModerationPage() {
 
       <aside className="panel h-fit p-6">
         <Gavel className="size-5 text-primary" />
-        <h2 className="mt-3 font-display text-xl font-semibold">Warn or suspend</h2>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">Warnings are recorded. Suspensions prevent posting, commenting and replying until they expire.</p>
+        <h2 className="mt-3 font-display text-xl font-semibold">Warn, mute or ban</h2>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">Moderators can mute or ban members for 1–30 days; staff accounts, bans for good and lifting a sanction early are for administrators.</p>
         <form className="mt-5" onSubmit={(event) => {
           event.preventDefault();
-          void action(() => issueUserSanction({ data: { userId, kind, reason, days: kind === "temporary_ban" ? days : undefined } }), "Sanction recorded").then((recorded) => {
+          void action(() => issueUserSanction({ data: { userId, kind, reason, days: kind === "warning" ? null : days } }), "Sanction recorded").then((recorded) => {
             if (recorded) { setReason(""); setUserId(""); }
           });
         }}>
@@ -123,9 +124,10 @@ function ModerationPage() {
             </select>
           </label>
           <label className="form-label mt-4 block">Action
-            <select className="form-field" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}><option value="warning">Warning</option><option value="temporary_ban">Temporary suspension</option></select>
+            <select className="form-field" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}><option value="warning">Warning</option><option value="mute">Mute (can read, can't post)</option><option value="ban">Ban (can't sign in)</option></select>
+            <span className="mt-1 block text-[0.7rem] font-normal normal-case leading-4 tracking-normal text-muted-foreground">{sanctionHelp[kind]}</span>
           </label>
-          {kind === "temporary_ban" && <label className="form-label mt-4 block">Days (1–30)<input type="number" min={1} max={30} className="form-field" value={days} onChange={(event) => setDays(Number(event.target.value))} /></label>}
+          {kind !== "warning" && <label className="form-label mt-4 block">How long<DurationSelect value={days} onChange={setDays} allowForever={role === "admin"} /></label>}
           <label className="form-label mt-4 block">Reason<textarea className="form-field min-h-24" minLength={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} required /></label>
           <Button className="mt-5 w-full" disabled={busy}>Record action</Button>
         </form>
@@ -134,7 +136,7 @@ function ModerationPage() {
           {data.sanctions.slice(0, 5).map((item) => {
             const member = data.profiles.find((profile) => profile.id === item.user_id);
             return <div key={item.id} className="mt-3 text-xs">
-              <span className="font-bold text-primary">{item.kind === "warning" ? "Warning" : `Suspended until ${formatDate(item.expires_at!)}`}</span>
+              <span className="font-bold text-primary">{sanctionLabel(item)}</span>
               {member && <p className="mt-1 font-semibold">{member.display_name} (@{member.username})</p>}
               <p className="mt-1 text-muted-foreground">{item.reason}</p>
             </div>;

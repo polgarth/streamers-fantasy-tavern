@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { liveStatusInput, profileSchema, streamLinksInput } from "@/lib/validation";
 import { detectPlatform } from "@/lib/streaming";
-import type { Account, Category, Post, Profile } from "@/lib/community-types";
+import type { Account, Category, Post, Profile, Restriction } from "@/lib/community-types";
 import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 import { fail, postFields, profileFields, profileWithLinksFields, requireStreamer, required, sortLinks } from "@/lib/community-db";
 import { removeTagLogoFiles } from "@/lib/tags.functions";
@@ -11,12 +11,19 @@ import { removeTagLogoFiles } from "@/lib/tags.functions";
 export const getMyAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<Account> => {
-    const [{ data: profile, error }, roles] = await Promise.all([
+    const [{ data: profile, error }, roles, restriction] = await Promise.all([
       context.supabase.from("profiles").select(profileWithLinksFields).eq("id", context.userId).single(),
       context.supabase.from("user_roles").select("role").eq("user_id", context.userId),
+      context.supabase.rpc("my_restriction"),
     ]);
-    fail(error); fail(roles.error);
-    return { userId: context.userId, profile: sortLinks(required(profile) as unknown as Profile), roles: (roles.data ?? []).map((row) => row.role) };
+    fail(error); fail(roles.error); fail(restriction.error);
+    const active = restriction.data?.[0];
+    return {
+      userId: context.userId,
+      profile: sortLinks(required(profile) as unknown as Profile),
+      roles: (roles.data ?? []).map((row) => row.role),
+      restriction: active ? { kind: active.kind as Restriction["kind"], expiresAt: active.expires_at, reason: active.reason } : null,
+    };
   });
 
 /** Everything the database holds about the signed-in member (GDPR access and portability). */
@@ -25,7 +32,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles, sanctions] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -46,8 +53,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.rpc("my_frames"),
       db.rpc("my_frame_gifts"),
       db.from("member_titles").select("obtained_at,title:titles(name)").eq("user_id", id).order("obtained_at"),
+      db.from("user_sanctions").select("kind,reason,expires_at,created_at").eq("user_id", id).order("created_at"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles, sanctions]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -71,6 +79,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       framesGiven: (frameGifts.data ?? []).map((row) => ({ to: row.username, given_at: row.given_at })),
       // Titles earned for forum and blog posts; shown_title_id in profile is the one you show.
       titles: titles.data ?? [],
+      moderationActions: sanctions.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };

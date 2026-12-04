@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/components/auth-provider";
+import { RestrictionGate } from "@/components/RestrictionGate";
 import { PresenceProvider } from "@/components/presence-provider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { CookieBanner } from "@/components/layout/CookieBanner";
@@ -48,5 +49,5 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  return <QueryClientProvider client={queryClient}><AuthProvider><PresenceProvider><div className="min-h-screen"><SiteHeader /><main><Outlet /></main><SiteFooter /></div><CookieBanner /><Toaster position="bottom-right" /></PresenceProvider></AuthProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><AuthProvider><PresenceProvider><RestrictionGate><div className="min-h-screen"><SiteHeader /><main><Outlet /></main><SiteFooter /></div></RestrictionGate><CookieBanner /><Toaster position="bottom-right" /></PresenceProvider></AuthProvider></QueryClientProvider>;
 }

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gem, Pencil, Plus, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
-import { adminQuery, assignUserRole, removeCategory, saveCategory } from "@/lib/moderation.functions";
+import { adminQuery, assignUserRole, issueUserSanction, liftUserSanction, removeCategory, saveCategory } from "@/lib/moderation.functions";
 import { privateSeo } from "@/lib/seo";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { RoleBadge } from "@/components/community/RoleBadge";
 import { SiteStats } from "@/components/admin/SiteStats";
 import { ProfileStatsRanking } from "@/components/admin/ProfileStatsRanking";
 import { AdminFrames } from "@/components/community/Frames";
+import { MemberSanctions, sanctionLabel } from "@/components/community/Sanctions";
 import { errorMessage } from "@/lib/format";
 import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Category } from "@/lib/community-types";
@@ -97,9 +98,10 @@ function AdminPage() {
 
     <section className="panel mt-8 p-6">
       <h2 className="font-display text-xl font-semibold">Members & roles</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Mute: can read but not post. Ban: signed out and can't sign in. Moderators can do both for 1–30 days to members (not staff); only you can make it permanent or lift it early.</p>
       <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[650px] text-left text-sm">
-          <thead className="border-b text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="pb-3">Member</th><th className="pb-3">Current role</th><th className="pb-3">Assign role</th></tr></thead>
+        <table className="w-full min-w-[860px] text-left text-sm">
+          <thead className="border-b text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="pb-3">Member</th><th className="pb-3">Current role</th><th className="pb-3">Assign role</th><th className="pb-3">Mute / ban</th></tr></thead>
           <tbody>{data.profiles.map((profile) => {
             const current = highestRole(data.roles.filter((item) => item.user_id === profile.id).map((item) => item.role));
             return <tr key={profile.id} className="border-b last:border-0">
@@ -108,6 +110,15 @@ function AdminPage() {
               <td><select aria-label={`Role for ${profile.display_name}`} className="rounded-md border bg-background px-3 py-2 text-xs" value={current ?? "user"} disabled={busy} onChange={(event) => void action(() => assignUserRole({ data: { userId: profile.id, role: event.target.value as AppRole } }), `${profile.display_name}'s role updated`)}>
                 <option value="user">Adventurer</option><option value="streamer">Streamer</option><option value="moderator">Moderator</option><option value="admin">Administrator</option>
               </select></td>
+              <td className="py-4">{profile.id === user?.id ? <span className="text-xs text-muted-foreground">—</span> : <MemberSanctions
+                memberName={profile.display_name}
+                active={data.activeSanctions.filter((item) => item.user_id === profile.id)}
+                canLift
+                allowForever
+                disabled={busy}
+                onIssue={(kind, days, reason) => action(() => issueUserSanction({ data: { userId: profile.id, kind, days, reason } }), kind === "ban" ? `${profile.display_name} is banned` : `${profile.display_name} is muted`)}
+                onLift={(sanction) => { if (window.confirm(`Lift "${sanctionLabel(sanction)}" for ${profile.display_name}?`)) void action(() => liftUserSanction({ data: { sanctionId: sanction.id } }), "Lifted"); }}
+              />}</td>
             </tr>;
           })}</tbody>
         </table>
