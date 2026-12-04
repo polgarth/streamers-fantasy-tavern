@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Gem, MessageSquare, Radio } from "lucide-react";
-import { gameHubQuery } from "@/lib/community.functions";
+import { gameHubQuery } from "@/lib/content.functions";
 import { findGameHub, gameHubs } from "@/lib/games";
 import { absoluteUrl, breadcrumbs, seo } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";

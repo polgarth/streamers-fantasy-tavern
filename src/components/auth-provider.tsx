@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { getMyAccount } from "@/lib/community.functions";
+import { getMyAccount } from "@/lib/account.functions";
 import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Profile } from "@/lib/community-types";
 

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSitemapData } from "@/lib/community.functions";
+import { getSitemapData } from "@/lib/content.functions";
 import { gameHubs } from "@/lib/games";
 import { siteUrl } from "@/lib/seo";
 

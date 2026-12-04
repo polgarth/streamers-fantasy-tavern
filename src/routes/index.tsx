@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Flame, Gem, MessageSquare, PlayCircle, Radio } from "lucide-react";
 import heroCrystal from "@/assets/hero-crystal.png";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
-import { homeQuery } from "@/lib/community.functions";
+import { homeQuery } from "@/lib/content.functions";
 import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { Avatar } from "@/components/community/Avatar";

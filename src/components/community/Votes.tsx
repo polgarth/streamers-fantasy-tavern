@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
-import { myPostLikeQuery, myThreadVotesQuery, setPostLike, voteOnReply, voteOnThread } from "@/lib/community.functions";
+import { myPostLikeQuery, myThreadVotesQuery, setPostLike, voteOnReply, voteOnThread } from "@/lib/votes.functions";
 import { errorMessage, formatScore } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

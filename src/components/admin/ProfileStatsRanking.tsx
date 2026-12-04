@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { profileStatsRankingQuery } from "@/lib/community.functions";
+import { profileStatsRankingQuery } from "@/lib/stats.functions";
 import { ProfileStats } from "@/components/stats/ProfileStats";
 import { formatNumber, RangeSelect } from "@/components/stats/Traffic";
 

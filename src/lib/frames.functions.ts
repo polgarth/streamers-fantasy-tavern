@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { flagHeight, frameBucket, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
+import { requireAdmin } from "@/lib/community-db";
 import { imageMimeTypes, readImageInfo } from "@/lib/image-check";
 
 function fail(error: { message: string } | null) {
@@ -18,11 +19,6 @@ const pictureFields = "full_path,simple_path,spark_color,hole,flag_path";
 const maxFrameBytes = 1024 * 1024;
 
 type Db = SupabaseClient<Database>;
-
-async function isAdmin(db: Db, userId: string) {
-  const { data } = await db.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (!data) throw new Error("Administrator access required");
-}
 
 // Members ---------------------------------------------------------------------
 
@@ -153,7 +149,7 @@ export const getAdminFrames = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminFrame[]> => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const [frames, ownerRows, grantRows, wornRows] = await Promise.all([
       allRows((from, to) => db.from("avatar_frames").select(`id,name,${pictureFields}`).order("created_at").order("id").range(from, to)),
       allRows((from, to) => db.from("frame_owners").select("frame_id,streamer_id").order("frame_id").order("streamer_id").range(from, to)),
@@ -184,7 +180,7 @@ export const adminGiveFrame = createServerFn({ method: "POST" })
   .inputValidator(z.object({ frameId: z.string().uuid(), username: z.string().trim().min(1).max(40), version: z.enum(["full", "simple"]), sparkles: z.boolean() }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const userId = await memberId(db, data.username);
     const { error } = await db.from("frame_grants").insert({ frame_id: data.frameId, user_id: userId, granted_by: context.userId, kind: data.version === "full" ? "own" : "gift", effects: data.sparkles });
     grantError(error);
@@ -196,7 +192,7 @@ export const adminTakeBackFrame = createServerFn({ method: "POST" })
   .inputValidator(z.object({ grantId: z.string().uuid() }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const { error } = await db.from("frame_grants").delete().eq("id", data.grantId);
     fail(error);
     return { takenBack: true };
@@ -232,7 +228,7 @@ export const saveFrame = createServerFn({ method: "POST" })
   }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const id = data.id ?? crypto.randomUUID();
     let current: { full_path: string; simple_path: string; hole: number; flag_path: string | null } | null = null;
     if (data.id) {
@@ -265,7 +261,7 @@ export const deleteFrame = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: z.string().uuid() }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const { data: rows, error } = await db.from("avatar_frames").delete().eq("id", data.id).select("full_path,simple_path,flag_path");
     fail(error);
     const files = (rows ?? []).flatMap((row) => [row.full_path, row.simple_path, row.flag_path]).filter((path): path is string => !!path && !path.startsWith("/"));
@@ -278,7 +274,7 @@ export const assignFrame = createServerFn({ method: "POST" })
   .inputValidator(z.object({ frameId: z.string().uuid(), username: z.string().trim().min(1).max(40) }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const { data: person, error: personError } = await db.from("profiles").select("id,role").eq("username", data.username.replace(/^@/, "")).maybeSingle();
     fail(personError);
     if (!person) throw new Error("No member with that username");
@@ -294,7 +290,7 @@ export const unassignFrame = createServerFn({ method: "POST" })
   .inputValidator(z.object({ frameId: z.string().uuid(), streamerId: z.string().uuid() }))
   .handler(async ({ context, data }) => {
     const db = context.supabase;
-    await isAdmin(db, context.userId);
+    await requireAdmin(db, context.userId);
     const { error } = await db.from("frame_owners").delete().eq("frame_id", data.frameId).eq("streamer_id", data.streamerId);
     fail(error);
     return { unassigned: true };

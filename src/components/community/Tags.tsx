@@ -8,7 +8,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { followTag, myTagFollowersQuery, myTagsQuery, removeMyTagLogo, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/community.functions";
+import { followTag, myTagFollowersQuery, myTagsQuery, removeMyTagLogo, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/tags.functions";
 import { errorMessage, formatDate } from "@/lib/format";
 import { tagLogoRules } from "@/lib/image-check";
 import { tagLogoUrl, type TagBadge as TagBadgeData } from "@/lib/tags";

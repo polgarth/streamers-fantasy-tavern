@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
-import { forumQuery } from "@/lib/community.functions";
+import { forumQuery } from "@/lib/content.functions";
 import { breadcrumbs, seo } from "@/lib/seo";
 import { PageIntro } from "@/components/community/PageIntro";
 import { ThreadRow } from "@/components/community/ThreadRow";
