@@ -584,18 +584,10 @@ export const saveMyStreamLinks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(streamLinksInput)
   .handler(async ({ data, context }) => {
-    const removed = await context.supabase.from("stream_links").delete().eq("profile_id", context.userId);
-    fail(removed.error);
-    if (data.urls.length) {
-      const { error } = await context.supabase.from("stream_links").insert(data.urls.map((url, position) => ({ profile_id: context.userId, platform: detectPlatform(url), url, position })));
-      fail(error);
-    }
-    const { data: profile, error: profileError } = await context.supabase.from("profiles").select("stream_url").eq("id", context.userId).single();
-    fail(profileError);
-    if (profile?.stream_url && !data.urls.includes(profile.stream_url)) {
-      const { error } = await context.supabase.from("profiles").update({ is_live: false, stream_url: null, updated_at: new Date().toISOString() }).eq("id", context.userId);
-      fail(error);
-    }
+    // One step in the database: the whole list is saved or nothing changes, and a
+    // live stream on a removed channel ends.
+    const { error } = await context.supabase.rpc("save_my_stream_links", { _links: data.urls.map((url) => ({ url, platform: detectPlatform(url) })) });
+    fail(error);
     return { success: true };
   });
 
