@@ -2,13 +2,16 @@
 // completely (round, square or any other shape). The frame picture is scanned
 // once per address: everything reachable from the centre through see-through
 // pixels is "inside", grown a little so the picture tucks under the frame's
-// inner edge. Returns a mask image (data URL), or null when the inside can't
-// be found (it would leak out through a gap in the frame); the avatar is then
-// shown as a circle.
+// inner edge. Narrow gaps in the frame (for example between two wing tips) are
+// closed first, up to a few pixels wide. Returns a mask image (data URL), or
+// null when the inside can't be found (it would leak out through a wider
+// opening); the avatar is then shown as a circle.
 
 const size = 160;
 const seeThrough = 128;
 const tuckUnder = 2;
+// Gaps up to about twice this many pixels (at 160 px) are treated as closed.
+const maxClose = 3;
 
 const cache = new Map<string, Promise<string | null>>();
 
@@ -49,6 +52,48 @@ export function insideOfFrame(alpha: Uint8ClampedArray | Uint8Array, width: numb
   return grown;
 }
 
+/**
+ * Like insideOfFrame, but first closes narrow gaps: the frame is thickened by
+ * 1, 2… maxClose pixels until the inside no longer leaks, and the inside is
+ * then grown back by the same amount so it still reaches the frame's edge.
+ */
+export function insideOfFrameClosingGaps(alpha: Uint8ClampedArray | Uint8Array, width: number, height: number, grow = tuckUnder): Uint8Array | null {
+  let thick: Uint8Array = Uint8Array.from(alpha, (value) => (value >= seeThrough ? 255 : 0));
+  for (let close = 0; close <= maxClose; close++) {
+    if (close > 0) thick = thicken(thick, width);
+    const inside = insideOfFrame(thick, width, height, grow + close);
+    if (inside) {
+      // Growing back must not cover the frame itself where it was thickened.
+      if (close > 0) for (let index = 0; index < inside.length; index++) if ((alpha[index] ?? 255) >= 250 && !nearSeeThrough(alpha, index, width, grow)) inside[index] = 0;
+      return inside;
+    }
+  }
+  return null;
+}
+
+function thicken(opaque: Uint8Array, width: number) {
+  const next = opaque.slice();
+  for (let index = 0; index < opaque.length; index++) {
+    if (opaque[index]) continue;
+    const x = index % width;
+    if ((x > 0 && opaque[index - 1]) || (x < width - 1 && opaque[index + 1]) || opaque[index - width] || opaque[index + width]) next[index] = 255;
+  }
+  return next;
+}
+
+/** Whether a see-through pixel lies within reach pixels (the tuck under the frame's edge). */
+function nearSeeThrough(alpha: Uint8ClampedArray | Uint8Array, index: number, width: number, reach: number) {
+  const x0 = index % width, y0 = (index - x0) / width;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+    if (Math.abs(dx) + Math.abs(dy) > reach) continue;
+    const x = x0 + dx, y = y0 + dy;
+    if (x < 0 || x >= width || y < 0) continue;
+    const value = alpha[y * width + x];
+    if (value !== undefined && value < seeThrough) return true;
+  }
+  return false;
+}
+
 async function build(url: string): Promise<string | null> {
   const image = new Image();
   image.crossOrigin = "anonymous";
@@ -64,7 +109,7 @@ async function build(url: string): Promise<string | null> {
   const pixels = context.getImageData(0, 0, size, size);
   const alpha = new Uint8ClampedArray(size * size);
   for (let index = 0; index < alpha.length; index++) alpha[index] = pixels.data[index * 4 + 3] ?? 255;
-  const inside = insideOfFrame(alpha, size, size);
+  const inside = insideOfFrameClosingGaps(alpha, size, size);
   if (!inside) return null;
   for (let index = 0; index < inside.length; index++) {
     pixels.data[index * 4] = 255;

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Avatar } from "@/components/community/Avatar";
-import { frameUrl, type FramePicture } from "@/lib/frames";
+import { frameScale, frameUrl, type FramePicture } from "@/lib/frames";
 import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +16,19 @@ export function TitleFlag({ title, frame, size = "sm", className }: { title: str
   return <span className={cn("title-flag font-display", flag ? "title-flag-art" : "title-flag-plain", size === "lg" && "title-flag-lg", className)} style={style} title={`Title: ${title}`}>{title}</span>;
 }
 
-/** A large avatar with the member's title on a flag pinned under it (profiles, post authors). */
+/**
+ * A large avatar with the member's title on a flag under it (profiles, post
+ * authors). A frame reaches out past the avatar, so the flag goes under the
+ * frame's bottom edge rather than over its ornaments.
+ */
 export function FlaggedAvatar({ author, className, wrapperClassName, sparkle = false }: { author: Author | undefined; className?: string; wrapperClassName?: string; sparkle?: boolean }) {
   const title = author?.shown_title?.name;
+  const frame = author?.frame?.frame;
+  // How far the frame reaches below the avatar, as a share of the avatar's width.
+  const below = frame ? Math.max(0, (frameScale(frame.hole) - 1) / 2) : 0;
   return <span className={cn("relative inline-flex shrink-0 flex-col items-center", wrapperClassName)}>
     <Avatar author={author} sparkle={sparkle} {...(className ? { className } : {})} />
-    {title && <TitleFlag title={title} frame={author?.frame?.frame} size="lg" className={cn("relative z-10", author?.frame?.frame ? "-mt-1" : "-mt-2.5")} />}
+    {title && below > 0 && <span aria-hidden="true" className={cn("pointer-events-none block", className)} style={{ height: "auto", aspectRatio: `1 / ${below}` }} />}
+    {title && <TitleFlag title={title} frame={frame} size="lg" className={cn("relative z-10", frame ? "-mt-2" : "-mt-2.5")} />}
   </span>;
 }

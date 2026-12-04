@@ -113,6 +113,13 @@
       "when": 1796318432470,
       "tag": "0016_titles_items",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796382120678,
+      "tag": "0017_new_frame_art",
+      "breakpoints": true
     }
   ]
 }
