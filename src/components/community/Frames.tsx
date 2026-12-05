@@ -18,16 +18,16 @@ import { effectNames, flagHeight, frameEffects, shownEffect, type AdminFrame, ty
 // Quick colour picks for the glitch effect's neon edge and for lightning.
 const glitchNeons = [["Pink", "#ff3fb4"], ["Blue", "#38c8ff"]] as const;
 const lightningColours = [["Electric blue", "#5cc8ff"], ["Violet", "#b07cff"], ["Gold", "#ffd84a"]] as const;
-const flameColours = [["Fire", "#ff6a1a"], ["Blue fire", "#3fa9ff"], ["Cursed green", "#4dff7a"]] as const;
+const auroraColours = [["Aurora green", "#3dffb0"], ["Ice blue", "#5ad1ff"], ["Violet", "#b07cff"]] as const;
 const smokeColours = [["Grey", "#9aa3ad"], ["Dark", "#4a4f57"], ["Violet", "#9b7cc9"]] as const;
 const effectHelp: Record<FrameEffect, string> = {
   sparkles: "Small stars twinkle around the frame in this colour.",
   glitch: "Every few seconds, green bands tear the avatar for a moment, edged with a thin neon line in this colour.",
   lightning: "Small bolts in this colour crawl around the frame, following its shape, at random moments and for random lengths.",
-  flames: "Tongues of fire in this colour crawl along the sides and top of the frame at random moments, never over the picture.",
+  aurora: "A neon glow in this colour shines from behind the whole frame and shimmers unevenly, like the northern lights.",
   smoke: "Wisps of smoke in this colour rise off the sides and top of the frame, drifting up and away from the picture.",
 };
-const colourLabel: Record<FrameEffect, string> = { sparkles: "Sparkle colour", glitch: "Neon edge colour", lightning: "Lightning colour", flames: "Flame colour", smoke: "Smoke colour" };
+const colourLabel: Record<FrameEffect, string> = { sparkles: "Sparkle colour", glitch: "Neon edge colour", lightning: "Lightning colour", aurora: "Glow colour", smoke: "Smoke colour" };
 import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
@@ -92,7 +92,7 @@ export function MyFrames() {
 
 /**
  * Choose the effect on the frame you wear: the frame's own, or sparkles,
- * glitch, lightning, flames or smoke. Only for frames that come with effects
+ * glitch, lightning, aurora or smoke. Only for frames that come with effects
  * (administrators: any frame); the database checks it too.
  */
 export function EffectPicker({ frame, unlocked }: { frame: MyFrame; unlocked: boolean }) {
@@ -245,7 +245,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
           Taking a frame back frees a place. If you lose followers, nobody loses their frame; you just can't give new ones until you're below the limit again.
         </p>
       </div>}
-      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan turns on your frame's effect (sparkles, glitch, lightning, flames or smoke) for your frame and the frames you give. They keep it for good, even if your plan ends." : <>Your frame's effect (sparkles, glitch, lightning, flames or smoke) on your frame and the frames you give comes with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
+      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan turns on your frame's effect (sparkles, glitch, lightning, aurora or smoke) for your frame and the frames you give. They keep it for good, even if your plan ends." : <>Your frame's effect (sparkles, glitch, lightning, aurora or smoke) on your frame and the frames you give comes with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
 
       <form onSubmit={(event) => void give(event)} className="mt-6 flex flex-wrap items-end gap-3">
         {data.frames.length > 1 && <label className="grid gap-1 text-xs text-muted-foreground">Frame
@@ -420,7 +420,7 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   const [name, setName] = useState(frame?.name ?? "");
   const [color, setColor] = useState(frame?.spark_color ?? "#f0c36a");
   const [effect, setEffect] = useState<FrameEffect>(frameEffects.find((name) => name === frame?.effect) ?? "sparkles");
-  const colourPicks = { sparkles: [], glitch: glitchNeons, lightning: lightningColours, flames: flameColours, smoke: smokeColours }[effect];
+  const colourPicks = { sparkles: [], glitch: glitchNeons, lightning: lightningColours, aurora: auroraColours, smoke: smokeColours }[effect];
   const [full, setFull] = useState<Picked>(null);
   const [simple, setSimple] = useState<Picked>(null);
   const [flag, setFlag] = useState<{ base64: string; preview: string } | null>(null);
@@ -474,7 +474,7 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
           <option value="sparkles">Sparkles</option>
           <option value="glitch">Glitch (film)</option>
           <option value="lightning">Lightning</option>
-          <option value="flames">Flames</option>
+          <option value="aurora">Aurora</option>
           <option value="smoke">Smoke</option>
         </select>
       </label>

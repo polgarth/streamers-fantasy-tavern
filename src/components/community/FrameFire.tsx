@@ -1,11 +1,10 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { frameRing, type FrameRing } from "@/lib/frame-ring";
 
-// Flames and smoke along the sides and top of a frame, never the bottom, and
-// always pointing up and away from the picture, so they don't cover the
-// avatar. Both burn (or smoke) all the time: short-lived particles (tongues of
-// fire or puffs of smoke) keep appearing all along the frame, and their size
-// and number follow a "heat" that changes slowly along the frame and over time,
+// Smoke along the sides and top of a frame, never the bottom, and always
+// rising up and away from the picture, so it doesn't cover the avatar. It
+// smokes all the time: short-lived puffs keep appearing all along the frame,
+// and their size and number follow a "heat" that changes slowly along the frame and over time,
 // with a quicker flicker on top, like logs burning in a fireplace. Particles
 // are plain elements animated by CSS and removed when done; nothing re-renders.
 
@@ -92,30 +91,6 @@ function particle(layer: HTMLElement, className: string, point: { x: number; y: 
   for (const [name, value] of Object.entries(style)) element.style.setProperty(name, value);
   element.addEventListener("animationend", () => element.remove(), { once: true });
   layer.appendChild(element);
-}
-
-// Flames ------------------------------------------------------------------------
-
-const flameSteady: Steady = { everyMs: 45, perTick: 3 };
-const spawnFlame: Spawn = (layer, point, heat) => {
-  const toward = upAndOut(point, 1.1);
-  particle(layer, "avatar-flame", point, {
-    "--rot": `${(Math.atan2(toward.x, -toward.y) * 180) / Math.PI + between(-10, 10)}deg`,
-    // Taller, longer-lived tongues where it burns hotter.
-    "--size": `${between(6, 9) + heat * between(5, 11)}%`,
-    "--life": `${between(450, 650) + heat * 350}ms`,
-  });
-};
-
-/** The frame burns all along its sides and top, the fire flaring and dying down, in the frame's colour. */
-export function FrameFlames({ url, color, width }: { url: string; color: string; width: string }) {
-  const layer = useRef<HTMLSpanElement>(null);
-  useSteadyParticles(layer, url, flameSteady, spawnFlame);
-  // Under the tongues, the frame itself glows like embers (sides and top only).
-  return <>
-    <span className="avatar-ember" aria-hidden="true" style={{ width, "--flame": color, maskImage: `url("${url}"), linear-gradient(#000 62%, transparent 82%)`, WebkitMaskImage: `url("${url}"), linear-gradient(#000 62%, transparent 82%)` } as CSSProperties} />
-    <span ref={layer} className="avatar-fire" aria-hidden="true" style={{ width, "--flame": color } as CSSProperties} />
-  </>;
 }
 
 // Smoke -------------------------------------------------------------------------

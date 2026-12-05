@@ -6,7 +6,7 @@ import { framePath, frameScale, frameUrl, type FramePicture } from "@/lib/frames
 import { frameMask } from "@/lib/frame-mask";
 import type { Author } from "@/lib/community-types";
 import { FrameLightning } from "@/components/community/FrameLightning";
-import { FrameFlames, FrameSmoke } from "@/components/community/FrameFire";
+import { FrameSmoke } from "@/components/community/FrameFire";
 import { shownEffect, type FrameEffect } from "@/lib/frames";
 
 // Where sparkles appear around a frame: angle in degrees, distance from the
@@ -41,7 +41,7 @@ function useFrameMask(url: string | null) {
  * A member's picture, or their initials, with the ring for their role. If they
  * wear an avatar frame, the ring is replaced by the frame and the picture fills
  * the whole inside of the frame. `sparkle` turns on the frame's effect
- * (sparkles, glitch, lightning, flames or smoke) where the avatar is large enough to show it (profiles,
+ * (sparkles, glitch, lightning, aurora or smoke) where the avatar is large enough to show it (profiles,
  * posts and replies), if the worn frame comes with effects.
  */
 export function Avatar({ author, name, className, sparkle = false }: { author?: Author | undefined; name?: string; className?: string; sparkle?: boolean }) {
@@ -80,11 +80,11 @@ export function Avatar({ author, name, className, sparkle = false }: { author?: 
   const chosen = shownEffect(worn.effect_choice, worn.frame.effect);
   const effect: FrameEffect | null = sparkle && worn.effects ? chosen : null;
   return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
+    {effect === "aurora" && <FrameAurora url={url} color={worn.frame.spark_color} width={width} />}
     {layers}
     {effect === "sparkles" && <FrameSparks picture={worn.frame} width={width} />}
     {effect === "glitch" && <FrameGlitch picture={worn.frame} scale={scale}>{layers}</FrameGlitch>}
     {effect === "lightning" && <FrameLightning url={url} color={worn.frame.spark_color} width={width} />}
-    {effect === "flames" && <FrameFlames url={url} color={worn.frame.spark_color} width={width} />}
     {effect === "smoke" && <FrameSmoke url={url} color={worn.frame.spark_color} width={width} />}
   </span>;
 }
@@ -108,6 +108,22 @@ function FrameGlitch({ picture, scale, children }: { picture: FramePicture; scal
         <span className="avatar-glitch-copy" style={{ left: `${(-left / width) * 100}%`, width: `${(100 / width) * 100}%`, top: `${(-top / height) * 100}%`, height: `${(100 / height) * 100}%` }}>{children}</span>
       </span>;
     })}
+  </span>;
+}
+
+/**
+ * Aurora: a neon glow behind the frame, all the way round, in the frame's own
+ * shape. Three blurred layers in shades of the colour fade in and out at
+ * different, uneven rhythms, so the glow shimmers like the northern lights.
+ * Drawn behind the picture, so it only shows around the outside. Plain CSS:
+ * only opacity changes, which the browser handles cheaply.
+ */
+function FrameAurora({ url, color, width }: { url: string; color: string; width: string }) {
+  const mask = `url("${url}")`;
+  return <span className="avatar-aurora" aria-hidden="true" style={{ width, "--aurora": color } as CSSProperties}>
+    {[1, 2, 3].map((layer) => <span key={layer} className={`avatar-aurora-layer avatar-aurora-${layer}`}>
+      <span className="avatar-aurora-light" style={{ maskImage: mask, WebkitMaskImage: mask }} />
+    </span>)}
   </span>;
 }
 

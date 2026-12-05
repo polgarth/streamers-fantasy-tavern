@@ -176,6 +176,13 @@
       "when": 1796468113066,
       "tag": "0025_member_frame_effect",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796468928949,
+      "tag": "0026_aurora_replaces_flames",
+      "breakpoints": true
     }
   ]
 }

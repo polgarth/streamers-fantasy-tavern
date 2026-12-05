@@ -294,8 +294,8 @@
   .avatar-lightning { display: none; }
 }
 
-/* Flames and smoke (FrameFire.tsx): short-lived particles placed on the
-   frame's line (sides and top only), in a layer the size of the frame. */
+/* Smoke (FrameFire.tsx): short-lived puffs placed on the frame's line (sides
+   and top only), in a layer the size of the frame. */
 .avatar-fire {
   position: absolute;
   left: 50%;
@@ -303,30 +303,6 @@
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
-}
-/* A tongue of fire: a teardrop standing on its point on the frame, hot white-
-   yellow at the base, the frame's colour further out, flickering as it dies. */
-.avatar-flame {
-  position: absolute;
-  width: calc(var(--size) * 0.5);
-  height: var(--size);
-  margin-left: calc(var(--size) * -0.25);
-  margin-top: calc(var(--size) * -1);
-  transform-origin: 50% 100%;
-  border-radius: 50% 50% 46% 46% / 72% 72% 28% 28%;
-  background: radial-gradient(ellipse 60% 55% at 50% 78%, #fffbe0 0 16%, color-mix(in oklch, var(--flame) 35%, #ffd35c) 34%, var(--flame) 62%, transparent 78%);
-  filter: blur(0.35px) drop-shadow(0 0 3px var(--flame));
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: avatar-flame var(--life, 700ms) ease-out forwards;
-  will-change: transform, opacity;
-}
-@keyframes avatar-flame {
-  0% { opacity: 0; transform: rotate(var(--rot)) scale(0.35, 0.2); }
-  18% { opacity: 1; transform: rotate(calc(var(--rot) + 5deg)) scale(1, 1); }
-  42% { opacity: 1; transform: rotate(calc(var(--rot) - 6deg)) scale(0.85, 1.2); }
-  68% { opacity: 0.8; transform: rotate(calc(var(--rot) + 4deg)) scale(0.65, 1); }
-  100% { opacity: 0; transform: rotate(var(--rot)) translateY(-30%) scale(0.3, 1.3); }
 }
 /* A puff of smoke: soft, blurred, growing and fading as it rises and drifts away. */
 .avatar-smoke {
@@ -347,38 +323,71 @@
   60% { opacity: calc(var(--peak, 0.6) * 0.55); }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2); }
 }
-/* Embers: the frame's own shape, blurred and glowing in the flame colour,
-   breathing unevenly under the flames. Masked to the frame picture and faded
-   out towards the bottom. */
-.avatar-ember {
+@media (prefers-reduced-motion: reduce) {
+  .avatar-fire { display: none; }
+}
+
+/* Aurora (FrameAurora in Avatar.tsx): behind the picture and the frame, three
+   copies of the frame's shape, enlarged a little, blurred and lit in shades of
+   the colour (one leaning violet, one leaning cyan). Each fades in and out on
+   its own uneven rhythm; together they shimmer like the northern lights. The
+   blur sits on the outer layer so it spreads past the masked shape. Only
+   opacity animates. */
+.avatar-aurora {
   position: absolute;
   left: 50%;
   top: 50%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  background: radial-gradient(circle, color-mix(in oklch, var(--flame) 45%, #ffd35c), var(--flame));
+}
+.avatar-aurora-layer {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.05);
+  filter: blur(7px);
+  opacity: 0.4;
+  will-change: opacity;
+}
+.avatar-aurora-light {
+  position: absolute;
+  inset: 0;
   mask-size: 100% 100%;
   -webkit-mask-size: 100% 100%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
-  filter: blur(2px);
-  mix-blend-mode: screen;
-  opacity: 0.35;
-  animation: avatar-ember 3.7s ease-in-out infinite;
 }
-@keyframes avatar-ember {
+.avatar-aurora-1 .avatar-aurora-light { background: linear-gradient(160deg, var(--aurora), color-mix(in oklch, var(--aurora) 55%, #39e6ff) 60%, var(--aurora)); }
+.avatar-aurora-2 .avatar-aurora-light { background: linear-gradient(20deg, color-mix(in oklch, var(--aurora) 45%, #a46bff), var(--aurora) 50%, color-mix(in oklch, var(--aurora) 50%, #ff5fd2)); }
+.avatar-aurora-3 .avatar-aurora-light { background: linear-gradient(95deg, color-mix(in oklch, var(--aurora) 50%, #39ffb4), color-mix(in oklch, var(--aurora) 40%, #5a8bff) 55%, var(--aurora)); }
+.avatar-aurora-1 { animation: avatar-aurora-a 7.3s ease-in-out infinite; }
+.avatar-aurora-2 { animation: avatar-aurora-b 11.7s ease-in-out infinite -3.1s; transform: scale(1.09); }
+.avatar-aurora-3 { animation: avatar-aurora-c 5.9s ease-in-out infinite -1.7s; transform: scale(1.02); filter: blur(4px); }
+@keyframes avatar-aurora-a {
+  0%, 100% { opacity: 0.55; }
+  14% { opacity: 0.85; }
+  27% { opacity: 0.4; }
+  52% { opacity: 0.95; }
+  71% { opacity: 0.5; }
+  86% { opacity: 0.75; }
+}
+@keyframes avatar-aurora-b {
+  0%, 100% { opacity: 0.15; }
+  22% { opacity: 0.6; }
+  38% { opacity: 0.25; }
+  61% { opacity: 0.75; }
+  79% { opacity: 0.2; }
+}
+@keyframes avatar-aurora-c {
   0%, 100% { opacity: 0.3; }
-  18% { opacity: 0.5; }
-  31% { opacity: 0.34; }
-  47% { opacity: 0.58; }
-  63% { opacity: 0.4; }
-  81% { opacity: 0.52; }
+  9% { opacity: 0.7; }
+  17% { opacity: 0.35; }
+  44% { opacity: 0.8; }
+  58% { opacity: 0.3; }
+  77% { opacity: 0.65; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .avatar-fire, .avatar-ember { display: none; }
+  .avatar-aurora-layer { animation: none; }
 }
 
 /* The picture inside a frame: centred, square, clipped to the frame's inside
