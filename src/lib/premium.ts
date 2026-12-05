@@ -11,6 +11,7 @@ export const premiumFeatures = {
   frame_effects: { label: "Rare frame effects", description: "Your avatar frame and the frames you give your viewers get an effect: sparkles, a film-style glitch, crawling lightning, a shimmering aurora glow or smoke, in the colour you like. Frames themselves are free; the effect stays for good, even after your plan ends.", minTermMonths: 3 },
   profile_customization: { label: "Extended profile customisation", description: "More ways to make your public profile your own.", minTermMonths: 3 },
   legendary_effects: { label: "Legendary frame effects", description: "A ring of runes turning round your frame, or crystals orbiting your avatar. For your frame and the frames you give, while your yearly plan lasts.", minTermMonths: 12 },
+  more_frame_gifts: { label: "Twice as many frames to give", description: "Give your frame to 20% of your tag's followers (at least 3) instead of 10% (at least 1).", minTermMonths: 12 },
   animated_avatar: { label: "Animated avatar", description: "An animated avatar everywhere your picture appears.", minTermMonths: 12 },
 } as const satisfies Record<string, { label: string; description: string; minTermMonths: PremiumTerm }>;
 

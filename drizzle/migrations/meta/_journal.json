@@ -197,6 +197,13 @@
       "when": 1796475238135,
       "tag": "0028_legendary_effects",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796475922936,
+      "tag": "0029_yearly_more_gifts",
+      "breakpoints": true
     }
   ]
 }

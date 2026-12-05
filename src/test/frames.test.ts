@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { frameGiftLimit, framePath, frameScale, frameUrl, measureFrameHole } from "@/lib/frames";
 
 describe("frame gift limit", () => {
+  it("is 20% of followers, at least 3, with the yearly plan", () => {
+    expect(frameGiftLimit(0, true)).toBe(3);
+    expect(frameGiftLimit(14, true)).toBe(3);
+    expect(frameGiftLimit(25, true)).toBe(5);
+    expect(frameGiftLimit(130, true)).toBe(26);
+  });
   it("is 10% of followers, rounded down, at least 1", () => {
     expect(frameGiftLimit(0)).toBe(1);
     expect(frameGiftLimit(9)).toBe(1);
