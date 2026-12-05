@@ -18,7 +18,7 @@ describe("Premium plans", () => {
 
   it("match the database's feature list", () => {
     // Features are seeded in 0006; later migrations add, change or remove them, in order.
-    const migration = ["0006_premium_entitlements", "0013_avatar_frames", "0014_frames_free", "0028_legendary_effects", "0029_yearly_more_gifts"].map((name) => readFileSync(resolve(__dirname, `../../drizzle/migrations/${name}.sql`), "utf8")).join("\n");
+    const migration = ["0006_premium_entitlements", "0013_avatar_frames", "0014_frames_free", "0028_legendary_effects", "0029_yearly_more_gifts", "0030_legend_badge"].map((name) => readFileSync(resolve(__dirname, `../../drizzle/migrations/${name}.sql`), "utf8")).join("\n");
     const seeded: Record<string, number> = {};
     for (const match of migration.matchAll(/\('([a-z_]+)', (1|3|12)\)|delete from public\.premium_features where feature = '([a-z_]+)'/g)) {
       if (match[3]) delete seeded[match[3]];

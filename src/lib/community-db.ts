@@ -58,7 +58,7 @@ export async function requireStreamer(db: ReturnType<typeof client>, userId: str
   if (!streamer.data && !admin.data) throw new Error(message);
 }
 
-const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo),frame:frame_grants!profiles_worn_frame_id_fkey(kind,effects,effect_choice,effect_color,legendary,frame:avatar_frames(full_path,simple_path,spark_color,hole,flag_path,effect)),shown_title:titles!profiles_shown_title_id_fkey(name)";
+const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo),frame:frame_grants!profiles_worn_frame_id_fkey(kind,effects,effect_choice,effect_color,legendary,frame:avatar_frames(full_path,simple_path,spark_color,hole,flag_path,effect)),shown_title:titles!profiles_shown_title_id_fkey(name),legend";
 
 export const postFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,likes:like_count,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug)`;
 

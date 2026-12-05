@@ -28,6 +28,8 @@ export type Profile = {
   frame?: WornFrame | null;
   /** The title this member shows on the flag under their avatar. */
   shown_title?: { name: string } | null;
+  /** Shows the gold Legend badge (yearly plan, not hidden). */
+  legend?: boolean;
   /** IANA time zone the streamer plans streams in (e.g. America/New_York). */
   timezone?: string | null;
   /** This streamer's own tag (public profile only). */
@@ -43,7 +45,7 @@ export type Category = {
   position: number;
 };
 
-export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live" | "shown_tag" | "frame" | "shown_title">>) | null;
+export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live" | "shown_tag" | "frame" | "shown_title" | "legend">>) | null;
 export type Post = {
   id: string;
   author_id: string | null;

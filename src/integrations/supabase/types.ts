@@ -184,6 +184,8 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string
+          legend: boolean
+          show_legend: boolean | null
           created_at: string
           display_name: string
           id: string
@@ -200,6 +202,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string
+          show_legend?: boolean | null
           created_at?: string
           display_name: string
           id: string
@@ -216,6 +219,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string
+          show_legend?: boolean | null
           created_at?: string
           display_name?: string
           id?: string
@@ -626,6 +630,7 @@ export type Database = {
       save_my_stream_links: { Args: { _links: Json }; Returns: undefined }
       my_restriction: { Args: never; Returns: { kind: string; expires_at: string | null; reason: string }[] }
       set_my_frame_effect: { Args: { _grant_id: string; _effect: string | null }; Returns: undefined }
+      set_show_legend: { Args: { _show: boolean }; Returns: undefined }
       set_my_frame_effect_color: { Args: { _grant_id: string; _color: string | null }; Returns: undefined }
       admin_wear_frame: { Args: { _frame_id: string }; Returns: string }
       set_member_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: undefined }

@@ -5,10 +5,11 @@ import { Award, Frame, Gift, Lock, Pencil, Plus, Sparkles, Trash2, Undo2, X } fr
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
+import { LegendBadge } from "@/components/community/LegendBadge";
 import { Button } from "@/components/ui/button";
 import { adminQuery } from "@/lib/moderation.functions";
 import { myTagFollowersQuery } from "@/lib/tags.functions";
-import { adminFramesQuery, adminGiveFrame, adminWearFrame, myTitlesQuery, setMyFrameEffect, setMyFrameEffectColour, showTitle, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
+import { adminFramesQuery, adminGiveFrame, adminWearFrame, myTitlesQuery, setMyFrameEffect, setMyFrameEffectColour, setShowLegend, showTitle, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
 import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
 import { useMarkSeen } from "@/components/community/Titles";
 import { TitleFlag } from "@/components/community/TitleFlag";
@@ -190,6 +191,23 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
   </section>;
 }
 
+/** Show or hide the gold Legend badge next to your name (yearly plan; administrators: any time, in the Wardrobe). */
+export function LegendSetting() {
+  const { profile, refresh } = useAuth();
+  const { busy, run } = useBusy();
+  const shown = Boolean(profile?.legend);
+  return <section className="flex flex-wrap items-center gap-4 rounded-lg border p-5">
+    <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex items-center gap-2 font-display text-lg font-semibold">Legend badge <LegendBadge on /></span>
+      <span className="text-xs text-muted-foreground">Gold badge next to your name on posts, comments, the forum and your profile, while the yearly plan lasts.</span>
+    </span>
+    <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+      <input type="checkbox" className="size-4 accent-primary" checked={shown} disabled={busy || !profile} onChange={(event) => { const show = event.target.checked; void run(() => setShowLegend({ data: { show } }), show ? "Legend badge shown" : "Legend badge hidden").then((done) => (done ? refresh() : undefined)); }} />
+      Show it
+    </label>
+  </section>;
+}
+
 /**
  * Owner's wardrobe (administrators): everything on the Tavern, to wear with no
  * limits. Every frame (full version, with its flag and effects), any effect and
@@ -232,6 +250,8 @@ export function Wardrobe() {
     </section>
 
     {mine?.frames.length ? <EffectPicker frames={mine.frames} wornId={mine.wornId} admin /> : null}
+
+    <LegendSetting />
 
     <section>
       <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Award className="size-4 text-primary" />Title</h3>
