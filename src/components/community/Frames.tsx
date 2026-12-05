@@ -74,43 +74,66 @@ export function MyFrames() {
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Loading your frames…</p>;
   const admin = role === "admin";
   if (!data.frames.length) return <p className="rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">{admin ? "You don't have any frames yet. Put one on in the Wardrobe tab." : "You don't have any frames yet. Streamers give their avatar frame to their most loyal viewers, so follow the tags of the streamers you watch."}</p>;
-  const worn = data.frames.find((frame) => frame.grantId === data.wornId) ?? null;
   return <div className="grid gap-8">
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Frame you wear">
       <FrameChoice checked={!data.wornId} disabled={busy} onSelect={() => void wear(null)} label="No frame" detail="Your picture on its own">
         <Avatar author={profile ? { ...profile, frame: null } : null} className="size-16 text-base" />
       </FrameChoice>
       {data.frames.map((frame) => <FrameChoice key={frame.grantId} fresh={!frame.seen} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
-        label={frame.kind === "own" ? (frame.from ? `Full version from ${frame.from.display_name}` : "Your streamer frame") : `From ${frame.from?.display_name ?? "a streamer"}`}
+        label={frameLabel(frame)}
         detail={`${frame.effects ? `${effectNames[shownEffect(frame.effectChoice, frame.picture.effect)]} · ` : ""}since ${formatDate(frame.receivedAt)}`}>
         <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} effect={frame.effectChoice} />
       </FrameChoice>)}
     </div>
-    {worn && <EffectPicker frame={worn} unlocked={worn.effects || admin} />}
+    <EffectPicker frames={data.frames} wornId={data.wornId} admin={admin} />
   </div>;
 }
 
+function frameLabel(frame: MyFrame) {
+  if (frame.kind === "own") return frame.from ? `Full version from ${frame.from.display_name}` : "Your streamer frame";
+  return `From ${frame.from?.display_name ?? "a streamer"}`;
+}
+
 /**
- * Choose the effect on the frame you wear: the frame's own, or sparkles,
- * glitch, lightning, aurora or smoke. Only for frames that come with effects
- * (administrators: any frame); the database checks it too.
+ * Choose the effect on any of your frames: the frame's own, or sparkles,
+ * glitch, lightning, aurora or smoke. Shown whenever you have frames, worn or
+ * not; it opens on the frame you wear. Only frames that come with effects can
+ * be changed (administrators: any frame); the database checks it too.
  */
-export function EffectPicker({ frame, unlocked }: { frame: MyFrame; unlocked: boolean }) {
+export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wornId: string | null; admin: boolean }) {
   const { profile, refresh } = useAuth();
   const queryClient = useQueryClient();
   const { busy, run } = useBusy();
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const frame = frames.find((item) => item.grantId === pickedId) ?? frames.find((item) => item.grantId === wornId) ?? frames[0];
+  if (!frame) return null;
+  const unlocked = frame.effects || admin;
+  const worn = frame.grantId === wornId;
   const own = shownEffect(null, frame.picture.effect);
   async function choose(effect: FrameEffect | null) {
+    if (!frame) return;
     const done = await run(() => setMyFrameEffect({ data: { grantId: frame.grantId, effect } }), "Effect changed");
     if (done) await Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), refresh()]);
   }
   const options: { value: FrameEffect | null; label: string }[] = [{ value: null, label: `Frame's own (${effectNames[own]})` }, ...frameEffects.map((value) => ({ value, label: effectNames[value] }))];
   return <section className="rounded-lg border p-5">
-    <div className="flex flex-wrap items-center gap-5">
+    <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Sparkles className="size-4 text-primary" />Frame effect</h3>
+    {frames.length > 1 && <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Frame to change">
+      {frames.map((item) => {
+        const checked = item.grantId === frame.grantId;
+        return <label key={item.grantId} title={frameLabel(item)} className={cn("flex cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-colors hover:border-primary/60", checked && "border-primary bg-primary/10 text-primary")}>
+          <input type="radio" name="effect-frame" className="sr-only" checked={checked} onChange={() => setPickedId(item.grantId)} />
+          <span className="grid size-9 shrink-0 place-items-center"><FramedPreview person={profile} picture={item.picture} kind={item.kind} effects={false} className="size-7 text-[0.6rem]" /></span>
+          {frameLabel(item)}{item.grantId === wornId && <span className="font-normal text-muted-foreground">· wearing</span>}
+        </label>;
+      })}
+    </div>}
+    <div className="mt-4 flex flex-wrap items-center gap-5">
       <span className="grid size-24 shrink-0 place-items-center"><FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={unlocked} effect={frame.effectChoice} className="size-20 text-lg" /></span>
       <div className="min-w-0 flex-1">
-        <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Sparkles className="size-4 text-primary" />Frame effect</h3>
-        <p className="mt-1 text-xs text-muted-foreground">{unlocked ? "Choose what happens around the frame you wear. Everyone sees it on your profile, posts and replies." : "This frame doesn't come with effects. Streamers get them for their own frame with the 3-month or yearly plan, and for the frames they give."}</p>
+        <p className="text-xs text-muted-foreground">{unlocked
+          ? (worn ? "Choose what happens around the frame you wear. Everyone sees it on your profile, posts and replies." : "This frame keeps the effect you choose; others see it once you put the frame on.")
+          : "This frame doesn't come with effects. Streamers get them for their own frame with the 3-month or yearly plan, and for the frames they give."}</p>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Frame effect">
           {options.map((option) => {
             const checked = frame.effectChoice === option.value;
@@ -139,7 +162,6 @@ export function Wardrobe() {
   const { busy, run } = useBusy();
   const refreshAll = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), queryClient.invalidateQueries({ queryKey: ["admin-frames"] }), queryClient.invalidateQueries({ queryKey: ["my-titles"] }), refresh()]);
   const wearingFrame = (frames ?? []).find((frame) => frame.holders.some((holder) => holder.username === profile?.username && holder.worn));
-  const worn = mine?.frames.find((frame) => frame.grantId === mine.wornId) ?? null;
 
   return <div className="grid gap-8">
     <p className="text-sm leading-6 text-muted-foreground">As the owner you can wear everything on the Tavern, with no plan, tag or title needed. New cosmetics will show up here too.</p>
@@ -167,7 +189,7 @@ export function Wardrobe() {
         </ul>}
     </section>
 
-    {worn && <EffectPicker frame={worn} unlocked />}
+    {mine?.frames.length ? <EffectPicker frames={mine.frames} wornId={mine.wornId} admin /> : null}
 
     <section>
       <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Award className="size-4 text-primary" />Title</h3>
