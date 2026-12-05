@@ -267,6 +267,33 @@
   .avatar-glitch { display: none; }
 }
 
+/* Lightning effect (FrameLightning.tsx): an SVG over the frame, the same size
+   as the frame picture. Three strokes of one path: a wide soft glow, the bolt
+   in the frame's colour and a thin white-hot core. */
+.avatar-lightning {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  height: auto;
+  max-width: none;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 0 1.5px var(--neon)) drop-shadow(0 0 4px var(--neon));
+}
+.avatar-lightning path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.avatar-lightning-glow { stroke: var(--neon); stroke-width: 3.2; opacity: 0.35; }
+.avatar-lightning-bolt { stroke: var(--neon); stroke-width: 1.3; }
+.avatar-lightning-core { stroke: #fff; stroke-width: 0.5; }
+@media (prefers-reduced-motion: reduce) {
+  .avatar-lightning { display: none; }
+}
+
 /* The picture inside a frame: centred, square, clipped to the frame's inside
    (a mask from src/lib/frame-mask.ts) or to a circle until that is known. */
 .avatar-frame-fill {

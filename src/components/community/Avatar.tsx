@@ -5,6 +5,7 @@ import { avatarRing } from "@/lib/avatar-ring";
 import { framePath, frameScale, frameUrl, type FramePicture } from "@/lib/frames";
 import { frameMask } from "@/lib/frame-mask";
 import type { Author } from "@/lib/community-types";
+import { FrameLightning } from "@/components/community/FrameLightning";
 
 // Where sparkles appear around a frame: angle in degrees, distance from the
 // centre (share of the frame's width), delay and length of one cycle in seconds.
@@ -38,7 +39,7 @@ function useFrameMask(url: string | null) {
  * A member's picture, or their initials, with the ring for their role. If they
  * wear an avatar frame, the ring is replaced by the frame and the picture fills
  * the whole inside of the frame. `sparkle` turns on the frame's effect
- * (sparkles or glitch) where the avatar is large enough to show it (profiles,
+ * (sparkles, glitch or lightning) where the avatar is large enough to show it (profiles,
  * posts and replies), if the worn frame comes with effects.
  */
 export function Avatar({ author, name, className, sparkle = false }: { author?: Author | undefined; name?: string; className?: string; sparkle?: boolean }) {
@@ -74,11 +75,13 @@ export function Avatar({ author, name, className, sparkle = false }: { author?: 
     </span>
     <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="avatar-frame" style={{ width }} />
   </>;
-  const effect = sparkle && worn.effects ? (worn.frame.effect === "glitch" ? "glitch" : "sparkles") : null;
+  const chosen = worn.frame.effect;
+  const effect = sparkle && worn.effects ? (chosen === "glitch" || chosen === "lightning" ? chosen : "sparkles") : null;
   return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
     {layers}
     {effect === "sparkles" && <FrameSparks picture={worn.frame} width={width} />}
     {effect === "glitch" && <FrameGlitch picture={worn.frame} scale={scale}>{layers}</FrameGlitch>}
+    {effect === "lightning" && <FrameLightning url={url} color={worn.frame.spark_color} width={width} />}
   </span>;
 }
 
