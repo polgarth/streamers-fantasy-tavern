@@ -259,7 +259,7 @@ function FrameChoice({ checked, disabled, onSelect, label, detail, children, fre
 
 // Streamer panel ---------------------------------------------------------------
 
-/** Give your frame to followers of your tag, within 10% of followers (at least 1). */
+/** Give your frame to followers of your tag, within 10% of followers (at least 1); yearly plan 20% (at least 3). */
 export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -305,8 +305,9 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
       {data.unlimited ? <p className="mt-4 text-sm leading-6 text-muted-foreground"><span className="text-foreground">No limit:</span> as an administrator you can give frames to anyone. In the admin panel you can also give any frame to members who don't follow your tag.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
         <p className="font-display text-4xl font-semibold tabular-nums">{data.given}<span className="text-muted-foreground"> / {data.limit}</span></p>
         <p className="text-sm leading-6 text-muted-foreground">
-          <span className="text-foreground">How many you can give:</span> 10% of your tag's followers, rounded down, but always at least 1. You have {data.followers} {data.followers === 1 ? "follower" : "followers"}, so up to {data.limit} {data.limit === 1 ? "viewer" : "viewers"} can wear your frame at a time.
+          <span className="text-foreground">How many you can give:</span> {data.moreGifts ? "with your yearly plan, 20% of your tag's followers, rounded down, but always at least 3" : "10% of your tag's followers, rounded down, but always at least 1"}. You have {data.followers} {data.followers === 1 ? "follower" : "followers"}, so up to {data.limit} {data.limit === 1 ? "viewer" : "viewers"} can wear your frame at a time.
           Taking a frame back frees a place. If you lose followers, nobody loses their frame; you just can't give new ones until you're below the limit again.
+          {!data.moreGifts && <> The yearly plan doubles it: 20% of followers, at least 3. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}
         </p>
       </div>}
       <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan turns on your frame's effect (sparkles, glitch, lightning, aurora or smoke) for your frame and the frames you give. They keep it for good, even if your plan ends." : <>Your frame's effect (sparkles, glitch, lightning, aurora or smoke) on your frame and the frames you give comes with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
@@ -379,7 +380,7 @@ export function AdminFrames() {
       <div>
         <div className="flex items-center gap-2"><Frame className="size-4 text-primary" /><p className="eyebrow">Cosmetics</p></div>
         <h2 className="display-title mt-3 text-2xl">Avatar frames</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Assign a frame to a streamer: they wear the full version and give the simple version for free to up to 10% of their tag's followers (at least 1). The 3-month or yearly plan adds sparkles. You can give any frame to anyone, without a limit. Names are only shown here.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Assign a frame to a streamer: they wear the full version and give the simple version for free to up to 10% of their tag's followers (at least 1; 20%, at least 3, with the yearly plan). The 3-month or yearly plan adds sparkles. You can give any frame to anyone, without a limit. Names are only shown here.</p>
       </div>
       {!editing && <Button onClick={() => setEditing("new")}><Plus />New frame</Button>}
     </div>

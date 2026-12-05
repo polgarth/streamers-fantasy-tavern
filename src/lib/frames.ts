@@ -80,6 +80,8 @@ export type MyFrame = {
 export type FrameGiving = {
   frames: { id: string; picture: FramePicture }[];
   sparkles: boolean;
+  /** The yearly plan: 20% of followers (at least 3) instead of 10% (at least 1). */
+  moreGifts: boolean;
   /** Administrators give frames without a limit. */
   unlimited: boolean;
   followers: number;
@@ -97,9 +99,12 @@ export type AdminFrame = FramePicture & {
   holders: { grantId: string; username: string; display_name: string; kind: "own" | "gift"; effects: boolean; from: string | null; worn: boolean }[];
 };
 
-/** How many frames a streamer may have given out: 10% of followers, rounded down, at least 1. Mirrors frame_gift_limit(). */
-export function frameGiftLimit(followers: number) {
-  return Math.max(1, Math.floor(followers / 10));
+/**
+ * How many frames a streamer may have given out: 10% of followers, rounded
+ * down, at least 1; with the yearly plan 20%, at least 3. Mirrors frame_gift_counts().
+ */
+export function frameGiftLimit(followers: number, yearly = false) {
+  return yearly ? Math.max(3, Math.floor(followers / 5)) : Math.max(1, Math.floor(followers / 10));
 }
 
 /** Public address of a frame picture: a site path ("/frames/…") or a file in the avatar-frames bucket. */

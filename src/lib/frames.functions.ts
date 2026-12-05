@@ -107,6 +107,7 @@ export const getMyFrameGiving = createServerFn({ method: "GET" })
     return {
       frames: (owned.data ?? []).flatMap((row) => (row.frame ? [{ id: row.frame_id, picture: row.frame as FramePicture }] : [])),
       sparkles: (features.data ?? []).includes("frame_effects"),
+      moreGifts: (features.data ?? []).includes("more_frame_gifts"),
       unlimited: Boolean(admin.data),
       followers: counts.followers,
       limit: counts.gift_limit,
