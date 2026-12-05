@@ -343,12 +343,42 @@
 }
 @keyframes avatar-smoke {
   0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
-  15% { opacity: 0.6; }
-  60% { opacity: 0.35; }
+  15% { opacity: var(--peak, 0.6); }
+  60% { opacity: calc(var(--peak, 0.6) * 0.55); }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2); }
 }
+/* Embers: the frame's own shape, blurred and glowing in the flame colour,
+   breathing unevenly under the flames. Masked to the frame picture and faded
+   out towards the bottom. */
+.avatar-ember {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in oklch, var(--flame) 45%, #ffd35c), var(--flame));
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  filter: blur(2px);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  animation: avatar-ember 3.7s ease-in-out infinite;
+}
+@keyframes avatar-ember {
+  0%, 100% { opacity: 0.3; }
+  18% { opacity: 0.5; }
+  31% { opacity: 0.34; }
+  47% { opacity: 0.58; }
+  63% { opacity: 0.4; }
+  81% { opacity: 0.52; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .avatar-fire { display: none; }
+  .avatar-fire, .avatar-ember { display: none; }
 }
 
 /* The picture inside a frame: centred, square, clipped to the frame's inside
