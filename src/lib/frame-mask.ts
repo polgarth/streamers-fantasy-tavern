@@ -114,7 +114,8 @@ function widen(inside: Uint8Array, width: number, allowed: (index: number) => bo
   return next;
 }
 
-async function build(url: string): Promise<string | null> {
+/** A frame picture drawn at `size` × `size`: the canvas, its pixels and their alpha values. */
+export async function loadFrameAlpha(url: string) {
   const image = new Image();
   image.crossOrigin = "anonymous";
   image.decoding = "async";
@@ -129,6 +130,13 @@ async function build(url: string): Promise<string | null> {
   const pixels = context.getImageData(0, 0, size, size);
   const alpha = new Uint8ClampedArray(size * size);
   for (let index = 0; index < alpha.length; index++) alpha[index] = pixels.data[index * 4 + 3] ?? 255;
+  return { canvas, context, pixels, alpha, size };
+}
+
+async function build(url: string): Promise<string | null> {
+  const loaded = await loadFrameAlpha(url);
+  if (!loaded) return null;
+  const { canvas, context, pixels, alpha } = loaded;
   const inside = insideOfFrameClosingGaps(alpha, size, size);
   if (!inside) return null;
   for (let index = 0; index < inside.length; index++) {

@@ -155,6 +155,13 @@
       "when": 1796414579449,
       "tag": "0022_frame_glitch_effect",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796466770133,
+      "tag": "0023_frame_lightning_effect",
+      "breakpoints": true
     }
   ]
 }
