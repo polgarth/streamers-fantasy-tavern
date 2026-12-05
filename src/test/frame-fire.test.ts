@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sidesAndTop } from "@/components/community/FrameFire";
 
-describe("flames and smoke stay off the bottom of the frame", () => {
+describe("smoke stays off the bottom of the frame", () => {
   it("keeps the sides and top and drops the bottom arc", () => {
     // 36 points clockwise from the right, y pointing down: index 9 is the bottom.
     const ring = Array.from({ length: 36 }, (_, index) => {

@@ -12,12 +12,13 @@ export type WornFrame = {
   frame: FramePicture | null;
 };
 
-export const frameEffects = ["sparkles", "glitch", "lightning", "flames", "smoke"] as const;
+export const frameEffects = ["sparkles", "glitch", "lightning", "aurora", "smoke"] as const;
 /**
  * sparkles: small stars around the frame. glitch: short film-style glitches,
  * green bands edged with neon in spark_color. lightning: bolts in spark_color
- * crawling around the frame at random moments. flames and smoke: tongues of
- * fire or wisps of smoke along the sides and top only (never over the avatar).
+ * crawling around the frame at random moments. aurora: a neon glow behind the
+ * whole frame, shimmering unevenly like the northern lights (plain CSS). smoke:
+ * wisps rising off the sides and top only (never over the avatar).
  */
 export type FrameEffect = (typeof frameEffects)[number];
 
@@ -26,7 +27,7 @@ export function shownEffect(choice: string | null | undefined, own: string | und
   return frameEffects.find((name) => name === choice) ?? frameEffects.find((name) => name === own) ?? "sparkles";
 }
 
-export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", flames: "Flames", smoke: "Smoke" };
+export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", aurora: "Aurora", smoke: "Smoke" };
 
 export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null; effect?: string };
 
