@@ -373,6 +373,16 @@ export const showTitle = createServerFn({ method: "POST" })
     return { shownId: data.titleId };
   });
 
+/** Show or hide the gold Legend badge (yearly plan; administrators turn it on in the Wardrobe). */
+export const setShowLegend = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ show: z.boolean() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("set_show_legend", { _show: data.show });
+    fail(error);
+    return { show: data.show };
+  });
+
 export type NewItems = { titles: number; frames: number; total: number };
 
 export const getMyNewItems = createServerFn({ method: "GET" })

@@ -3,11 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { Award, Crown, Frame, Gem, Tag } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
-import { MyFrames, Wardrobe } from "@/components/community/Frames";
+import { LegendSetting, MyFrames, Wardrobe } from "@/components/community/Frames";
 import { FollowedTags } from "@/components/community/Tags";
 import { MyTitles } from "@/components/community/Titles";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { myNewItemsQuery } from "@/lib/frames.functions";
+import { myPlanQuery } from "@/lib/account.functions";
 
 /**
  * My profile: how the member appears across the Tavern: frames (and their
@@ -18,6 +19,7 @@ export function Cosmetics() {
   const { role } = useAuth();
   const admin = role === "admin";
   const { data: fresh, isLoading } = useQuery(myNewItemsQuery());
+  const { data: plan } = useQuery(myPlanQuery());
   // Opens on the tab with something new, if there is anything; the menu's
   // "Wardrobe" link (#wardrobe) opens the Wardrobe.
   const hash = useRouterState({ select: (state) => state.location.hash });
@@ -29,6 +31,7 @@ export function Cosmetics() {
     <div className="flex items-center gap-2"><Gem className="size-4 text-primary" /><p className="eyebrow">Cosmetics</p></div>
     <h2 className="display-title mt-3 text-2xl">How you appear</h2>
     <p className="mt-2 text-sm text-muted-foreground">What others see around your avatar and next to your name everywhere on the Tavern.</p>
+    {!admin && plan?.features.includes("legend_badge") && <div className="mt-6"><LegendSetting /></div>}
     {isLoading ? <p className="mt-6 text-sm text-muted-foreground">Loading…</p> : <Tabs value={tab ?? initial} onValueChange={setTab} className="mt-6">
       <TabsList className="h-auto flex-wrap">
         {admin && <TabsTrigger value="wardrobe" className="gap-1.5 px-3 py-1.5"><Crown className="size-4" />Wardrobe</TabsTrigger>}

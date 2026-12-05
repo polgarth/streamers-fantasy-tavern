@@ -418,6 +418,14 @@
   .avatar-crystal-y { display: none; }
 }
 
+/* Legend badge (LegendBadge.tsx): gold, yearly plan. */
+.legend-badge {
+  color: #ffd977;
+  border-color: color-mix(in oklch, #f5c04a 55%, transparent);
+  background: linear-gradient(100deg, color-mix(in oklch, #f5c04a 26%, transparent), color-mix(in oklch, #fff1b8 10%, transparent));
+  box-shadow: 0 0 10px -3px #f5c04a;
+}
+
 .avatar-aurora {
   position: absolute;
   left: 50%;
