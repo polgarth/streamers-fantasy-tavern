@@ -185,6 +185,7 @@ export type Database = {
           avatar_url: string | null
           bio: string
           legend: boolean
+          featured: boolean
           show_legend: boolean | null
           created_at: string
           display_name: string

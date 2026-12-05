@@ -13,6 +13,7 @@ export const premiumFeatures = {
   legendary_effects: { label: "Legendary frame effects", description: "A ring of runes turning round your frame, or crystals orbiting your avatar. For your frame and the frames you give, while your yearly plan lasts.", minTermMonths: 12 },
   more_frame_gifts: { label: "Twice as many frames to give", description: "Give your frame to 20% of your tag's followers (at least 3) instead of 10% (at least 1).", minTermMonths: 12 },
   legend_badge: { label: "Legend badge", description: "A gold Legend badge next to your name everywhere on the Tavern, while your yearly plan lasts. You can hide it.", minTermMonths: 12 },
+  featured_streamer: { label: "Featured on the home page", description: "Your profile in Featured streamers on the home page, and first among live streams when you're live, while your yearly plan lasts.", minTermMonths: 12 },
   animated_avatar: { label: "Animated avatar", description: "An animated avatar everywhere your picture appears.", minTermMonths: 12 },
 } as const satisfies Record<string, { label: string; description: string; minTermMonths: PremiumTerm }>;
 
