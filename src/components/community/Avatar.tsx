@@ -7,7 +7,7 @@ import { frameMask } from "@/lib/frame-mask";
 import type { Author } from "@/lib/community-types";
 import { FrameLightning } from "@/components/community/FrameLightning";
 import { FrameSmoke } from "@/components/community/FrameFire";
-import { shownEffect, type FrameEffect } from "@/lib/frames";
+import { shownColour, shownEffect, type FrameEffect } from "@/lib/frames";
 
 // Where sparkles appear around a frame: angle in degrees, distance from the
 // centre (share of the frame's width), delay and length of one cycle in seconds.
@@ -78,14 +78,15 @@ export function Avatar({ author, name, className, sparkle = false }: { author?: 
     <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="avatar-frame" style={{ width }} />
   </>;
   const chosen = shownEffect(worn.effect_choice, worn.frame.effect);
+  const picture = { ...worn.frame, spark_color: shownColour(worn.effect_color, worn.frame.spark_color) };
   const effect: FrameEffect | null = sparkle && worn.effects ? chosen : null;
   return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
-    {effect === "aurora" && <FrameAurora url={url} color={worn.frame.spark_color} width={width} />}
+    {effect === "aurora" && <FrameAurora url={url} color={picture.spark_color} width={width} />}
     {layers}
-    {effect === "sparkles" && <FrameSparks picture={worn.frame} width={width} />}
-    {effect === "glitch" && <FrameGlitch picture={worn.frame} scale={scale}>{layers}</FrameGlitch>}
-    {effect === "lightning" && <FrameLightning url={url} color={worn.frame.spark_color} width={width} />}
-    {effect === "smoke" && <FrameSmoke url={url} color={worn.frame.spark_color} width={width} />}
+    {effect === "sparkles" && <FrameSparks picture={picture} width={width} />}
+    {effect === "glitch" && <FrameGlitch picture={picture} scale={scale}>{layers}</FrameGlitch>}
+    {effect === "lightning" && <FrameLightning url={url} color={picture.spark_color} width={width} />}
+    {effect === "smoke" && <FrameSmoke url={url} color={picture.spark_color} width={width} />}
   </span>;
 }
 

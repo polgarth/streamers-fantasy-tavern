@@ -183,6 +183,13 @@
       "when": 1796468928949,
       "tag": "0026_aurora_replaces_flames",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796469449059,
+      "tag": "0027_member_effect_colour",
+      "breakpoints": true
     }
   ]
 }

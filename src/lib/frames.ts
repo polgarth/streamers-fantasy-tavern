@@ -9,6 +9,8 @@ export type WornFrame = {
   effects: boolean;
   /** The effect the member chose for this frame; null or missing = the frame's own effect. */
   effect_choice?: string | null;
+  /** The effect colour the member chose; null or missing = the frame's own (spark_color). */
+  effect_color?: string | null;
   frame: FramePicture | null;
 };
 
@@ -27,6 +29,14 @@ export function shownEffect(choice: string | null | undefined, own: string | und
   return frameEffects.find((name) => name === choice) ?? frameEffects.find((name) => name === own) ?? "sparkles";
 }
 
+/** A colour as the database stores it: #rrggbb, lower case. */
+export const effectColourPattern = /^#[0-9a-f]{6}$/;
+
+/** The effect colour shown: the member's choice when it's a valid colour, else the frame's own. */
+export function shownColour(choice: string | null | undefined, own: string) {
+  return choice && effectColourPattern.test(choice) ? choice : own;
+}
+
 export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", aurora: "Aurora", smoke: "Smoke" };
 
 export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null; effect?: string };
@@ -38,6 +48,8 @@ export type MyFrame = {
   effects: boolean;
   /** The effect the member chose; null = the frame's own effect (picture.effect). */
   effectChoice: FrameEffect | null;
+  /** The effect colour the member chose (#rrggbb); null = the frame's own (picture.spark_color). */
+  effectColor: string | null;
   picture: FramePicture;
   from: { username: string; display_name: string } | null;
   receivedAt: string;
