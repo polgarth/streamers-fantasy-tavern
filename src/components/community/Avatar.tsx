@@ -7,7 +7,7 @@ import { frameMask } from "@/lib/frame-mask";
 import type { Author } from "@/lib/community-types";
 import { FrameLightning } from "@/components/community/FrameLightning";
 import { FrameFlames, FrameSmoke } from "@/components/community/FrameFire";
-import { frameEffects, type FrameEffect } from "@/lib/frames";
+import { shownEffect, type FrameEffect } from "@/lib/frames";
 
 // Where sparkles appear around a frame: angle in degrees, distance from the
 // centre (share of the frame's width), delay and length of one cycle in seconds.
@@ -77,7 +77,7 @@ export function Avatar({ author, name, className, sparkle = false }: { author?: 
     </span>
     <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} className="avatar-frame" style={{ width }} />
   </>;
-  const chosen = frameEffects.find((name) => name === worn.frame.effect) ?? "sparkles";
+  const chosen = shownEffect(worn.effect_choice, worn.frame.effect);
   const effect: FrameEffect | null = sparkle && worn.effects ? chosen : null;
   return <span title={title} className={cn("relative inline-flex size-10 shrink-0 text-xs", className)}>
     {layers}

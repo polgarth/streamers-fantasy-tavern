@@ -37,6 +37,7 @@ export const getMyFrames = createServerFn({ method: "GET" })
         grantId: row.grant_id,
         kind: row.kind === "own" ? "own" : "gift",
         effects: row.effects,
+        effectChoice: frameEffects.find((name) => name === row.effect_choice) ?? null,
         picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole, flag_path: row.flag_path, effect: row.effect },
         from: row.from_username ? { username: row.from_username, display_name: row.from_display_name ?? row.from_username } : null,
         receivedAt: row.received_at,
@@ -53,6 +54,16 @@ export const adminWearFrame = createServerFn({ method: "POST" })
     const { data: grantId, error } = await context.supabase.rpc("admin_wear_frame", { _frame_id: data.frameId });
     fail(error);
     return { wornId: grantId };
+  });
+
+/** The effect on one of your frames (null = the frame's own). The database checks it's yours and comes with effects. */
+export const setMyFrameEffect = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ grantId: z.string().uuid(), effect: z.enum(frameEffects).nullable() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("set_my_frame_effect", { _grant_id: data.grantId, _effect: data.effect });
+    fail(error);
+    return { effect: data.effect };
   });
 
 export const wearFrame = createServerFn({ method: "POST" })

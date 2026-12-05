@@ -75,7 +75,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       forumReplyVotes: replyVotes.data ?? [],
       blogPostLikes: postLikes.data ?? [],
       // Frames you have ("own": your streamer frame, "gift": given to you) and frames you gave.
-      avatarFrames: (frames.data ?? []).map((row) => ({ kind: row.kind, sparkles: row.effects, from: row.from_username, received_at: row.received_at, worn: row.grant_id === profile.data?.worn_frame_id })),
+      avatarFrames: (frames.data ?? []).map((row) => ({ kind: row.kind, effects: row.effects, effectChoice: row.effect_choice, from: row.from_username, received_at: row.received_at, worn: row.grant_id === profile.data?.worn_frame_id })),
       framesGiven: (frameGifts.data ?? []).map((row) => ({ to: row.username, given_at: row.given_at })),
       // Titles earned for forum and blog posts; shown_title_id in profile is the one you show.
       titles: titles.data ?? [],
