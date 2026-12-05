@@ -333,6 +333,91 @@
    its own uneven rhythm; together they shimmer like the northern lights. The
    blur sits on the outer layer so it spreads past the masked shape. Only
    opacity animates. */
+/* Legendary: rune circle (FrameRunes in Avatar.tsx). Behind the frame, a
+   little larger than it; the ring turns, single runes flare up. */
+.avatar-runes {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(1.34);
+  pointer-events: none;
+}
+.avatar-runes-ring {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 1.5px var(--rune));
+  animation: avatar-runes-turn 48s linear infinite;
+  will-change: transform;
+}
+.avatar-runes-line { fill: none; stroke: var(--rune); stroke-width: 0.6; opacity: 0.5; }
+.avatar-rune {
+  fill: none;
+  stroke: var(--rune);
+  stroke-width: 0.95;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  animation: avatar-rune-flare 7s ease-in-out infinite;
+}
+@keyframes avatar-runes-turn { to { transform: rotate(360deg); } }
+@keyframes avatar-rune-flare {
+  0%, 82%, 100% { opacity: 0.55; }
+  88% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-runes-ring, .avatar-rune { animation: none; }
+}
+
+/* Legendary: orbiting crystals (FrameCrystals in Avatar.tsx). The outer span
+   moves up and down and sets the depth (z-index: behind the avatar above it,
+   in front below it); the inner one moves left and right a quarter of a turn
+   later, which together traces an ellipse. Needs .isolate on the avatar. */
+.avatar-crystal-y {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: avatar-crystal-y 4.5s ease-in-out infinite alternate;
+}
+.avatar-crystal-x {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: avatar-crystal-x 4.5s ease-in-out infinite alternate;
+}
+.avatar-crystal {
+  width: 13%;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px var(--crystal));
+  animation: avatar-crystal-size 4.5s ease-in-out infinite alternate;
+}
+.avatar-crystal-dark { fill: color-mix(in oklch, var(--crystal) 70%, black); }
+.avatar-crystal-light { fill: var(--crystal); }
+.avatar-crystal-top { fill: color-mix(in oklch, var(--crystal) 40%, white); }
+/* Each motion runs one way in 4.5s and back (alternate): 9s a lap. The x
+   motion is started a quarter lap earlier (2.25s), so it is at its middle
+   when the y motion is at an end: top, right, bottom, left. */
+@keyframes avatar-crystal-y {
+  from { transform: translateY(-13%); z-index: -1; }
+  to { transform: translateY(15%); z-index: 1; }
+}
+@keyframes avatar-crystal-x {
+  from { transform: translateX(-58%); }
+  to { transform: translateX(58%); }
+}
+@keyframes avatar-crystal-size {
+  from { transform: scale(0.7); opacity: 0.75; }
+  to { transform: scale(1.15); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-crystal-y { display: none; }
+}
+
 .avatar-aurora {
   position: absolute;
   left: 50%;

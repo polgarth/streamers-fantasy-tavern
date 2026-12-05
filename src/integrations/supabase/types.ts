@@ -384,7 +384,7 @@ export type Database = {
         ]
       }
       frame_grants: {
-        Row: { created_at: string; effects: boolean; effect_choice: string | null; effect_color: string | null; frame_id: string; granted_by: string | null; id: string; kind: string; seen_at: string | null; user_id: string }
+        Row: { created_at: string; effects: boolean; effect_choice: string | null; effect_color: string | null; legendary: boolean; frame_id: string; granted_by: string | null; id: string; kind: string; seen_at: string | null; user_id: string }
         Insert: { created_at?: string; effects?: boolean; effect_choice?: string | null; effect_color?: string | null; frame_id: string; granted_by?: string | null; id?: string; kind: string; user_id: string }
         Update: { created_at?: string; effects?: boolean; effect_choice?: string | null; effect_color?: string | null; frame_id?: string; granted_by?: string | null; id?: string; kind?: string; user_id?: string }
         Relationships: [
@@ -619,7 +619,7 @@ export type Database = {
       frame_gift_limit: { Args: { _streamer: string }; Returns: { followers: number; gift_limit: number; given: number }[] }
       sync_my_frame_effects: { Args: never; Returns: number }
       my_frame_gifts: { Args: never; Returns: { grant_id: string; frame_id: string; username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; given_at: string }[] }
-      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string; seen: boolean; flag_path: string | null; effect: string; effect_choice: string | null; effect_color: string | null }[] }
+      my_frames: { Args: never; Returns: { grant_id: string; kind: string; effects: boolean; full_path: string; simple_path: string; spark_color: string; hole: number; from_username: string | null; from_display_name: string | null; received_at: string; seen: boolean; flag_path: string | null; effect: string; effect_choice: string | null; effect_color: string | null; legendary: boolean }[] }
       my_titles: { Args: never; Returns: { forum_posts: number; blog_posts: number }[] }
       my_new_items: { Args: never; Returns: { titles: number; frames: number }[] }
       mark_my_items_seen: { Args: { _kind: string }; Returns: undefined }

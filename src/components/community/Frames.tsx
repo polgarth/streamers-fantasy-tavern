@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, Frame, Gift, Pencil, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
+import { Award, Frame, Gift, Lock, Pencil, Plus, Sparkles, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
@@ -13,7 +13,7 @@ import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
 import { useMarkSeen } from "@/components/community/Titles";
 import { TitleFlag } from "@/components/community/TitleFlag";
 import { errorMessage, formatDate } from "@/lib/format";
-import { effectNames, flagHeight, frameEffects, shownEffect, type AdminFrame, type FrameEffect, type FramePicture, type MyFrame } from "@/lib/frames";
+import { effectNames, flagHeight, frameEffects, isLegendary, legendaryEffects, rareEffects, shownEffect, type AdminFrame, type FrameEffect, type FramePicture, type MyFrame } from "@/lib/frames";
 
 // Quick colour picks for the glitch effect's neon edge and for lightning.
 const glitchNeons = [["Pink", "#ff3fb4"], ["Blue", "#38c8ff"]] as const;
@@ -21,22 +21,26 @@ const lightningColours = [["Electric blue", "#5cc8ff"], ["Violet", "#b07cff"], [
 const auroraColours = [["Aurora green", "#3dffb0"], ["Ice blue", "#5ad1ff"], ["Violet", "#b07cff"]] as const;
 const smokeColours = [["Grey", "#9aa3ad"], ["Dark", "#4a4f57"], ["Violet", "#9b7cc9"]] as const;
 const sparkleColours = [["Gold", "#ffd84a"], ["White", "#ffffff"], ["Pink", "#ff3fb4"]] as const;
+const runeColours = [["Arcane blue", "#6fb8ff"], ["Gold", "#ffcf5a"], ["Blood red", "#ff4a5e"]] as const;
+const crystalColours = [["Crystal violet", "#b98cff"], ["Ice", "#8fe6ff"], ["Emerald", "#3ddc97"]] as const;
 // Quick colour picks members see for each effect in their Frame effect box.
-const memberColourPicks: Record<FrameEffect, readonly (readonly [string, string])[]> = { sparkles: sparkleColours, glitch: glitchNeons, lightning: lightningColours, aurora: auroraColours, smoke: smokeColours };
+const memberColourPicks: Record<FrameEffect, readonly (readonly [string, string])[]> = { sparkles: sparkleColours, glitch: glitchNeons, lightning: lightningColours, aurora: auroraColours, smoke: smokeColours, runes: runeColours, crystals: crystalColours };
 const effectHelp: Record<FrameEffect, string> = {
   sparkles: "Small stars twinkle around the frame in this colour.",
   glitch: "Every few seconds, green bands tear the avatar for a moment, edged with a thin neon line in this colour.",
   lightning: "Small bolts in this colour crawl around the frame, following its shape, at random moments and for random lengths.",
   aurora: "A neon glow in this colour shines from behind the whole frame and shimmers unevenly, like the northern lights.",
   smoke: "Wisps of smoke in this colour rise off the sides and top of the frame, drifting up and away from the picture.",
+  runes: "Legendary. A magic circle of runes in this colour turns slowly behind the frame; now and then single runes flare up.",
+  crystals: "Legendary. Four small crystals in this colour orbit the avatar, passing in front of it and behind it.",
 };
-const colourLabel: Record<FrameEffect, string> = { sparkles: "Sparkle colour", glitch: "Neon edge colour", lightning: "Lightning colour", aurora: "Glow colour", smoke: "Smoke colour" };
+const colourLabel: Record<FrameEffect, string> = { sparkles: "Sparkle colour", glitch: "Neon edge colour", lightning: "Lightning colour", aurora: "Glow colour", smoke: "Smoke colour", runes: "Rune colour", crystals: "Crystal colour" };
 import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
 /** An avatar shown wearing a frame, for previews. */
-function FramedPreview({ person, picture, kind, effects, effect = null, colour = null, className }: { person: Author; picture: FramePicture; kind: "own" | "gift"; effects: boolean; effect?: string | null; colour?: string | null; className?: string }) {
-  const frame = { kind, effects, effect_choice: effect, effect_color: colour, frame: picture };
+function FramedPreview({ person, picture, kind, effects, effect = null, colour = null, legendary = true, className }: { person: Author; picture: FramePicture; kind: "own" | "gift"; effects: boolean; effect?: string | null; colour?: string | null; legendary?: boolean; className?: string }) {
+  const frame = { kind, effects, effect_choice: effect, effect_color: colour, legendary, frame: picture };
   const author = person ? { ...person, frame } : { display_name: "Viewer", username: "viewer", avatar_url: null, frame };
   return <Avatar author={author} sparkle className={cn("size-16 text-base", className)} />;
 }
@@ -84,8 +88,8 @@ export function MyFrames() {
       </FrameChoice>
       {data.frames.map((frame) => <FrameChoice key={frame.grantId} fresh={!frame.seen} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
         label={frameLabel(frame)}
-        detail={`${frame.effects ? `${effectNames[shownEffect(frame.effectChoice, frame.picture.effect)]} · ` : ""}since ${formatDate(frame.receivedAt)}`}>
-        <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} effect={frame.effectChoice} colour={frame.effectColor} />
+        detail={`${frame.effects ? `${effectNames[shownEffect(frame.effectChoice, frame.picture.effect, frame.legendary)]} · ` : ""}since ${formatDate(frame.receivedAt)}`}>
+        <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} effect={frame.effectChoice} colour={frame.effectColor} legendary={frame.legendary} />
       </FrameChoice>)}
     </div>
     <EffectPicker frames={data.frames} wornId={data.wornId} admin={admin} />
@@ -114,7 +118,7 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
   if (!frame) return null;
   const unlocked = frame.effects || admin;
   const worn = frame.grantId === wornId;
-  const own = shownEffect(null, frame.picture.effect);
+  const own = shownEffect(null, frame.picture.effect, frame.legendary);
   async function choose(effect: FrameEffect | null) {
     if (!frame) return;
     const done = await run(() => setMyFrameEffect({ data: { grantId: frame.grantId, effect } }), "Effect changed");
@@ -125,11 +129,10 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
     const done = await run(() => setMyFrameEffectColour({ data: { grantId: frame.grantId, colour } }), "Colour changed");
     if (done) { setDraft(null); await Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), refresh()]); }
   }
-  const shown = shownEffect(frame.effectChoice, frame.picture.effect);
+  const shown = shownEffect(frame.effectChoice, frame.picture.effect, frame.legendary);
   const ownColour = frame.picture.spark_color;
   const savedColour = frame.effectColor;
   const previewColour = draft ?? savedColour;
-  const options: { value: FrameEffect | null; label: string }[] = [{ value: null, label: `Frame's own (${effectNames[own]})` }, ...frameEffects.map((value) => ({ value, label: effectNames[value] }))];
   return <section className="rounded-lg border p-5">
     <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Sparkles className="size-4 text-primary" />Frame effect</h3>
     {frames.length > 1 && <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Frame to change">
@@ -143,20 +146,29 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
       })}
     </div>}
     <div className="mt-4 flex flex-wrap items-center gap-5">
-      <span className="grid size-24 shrink-0 place-items-center"><FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={unlocked} effect={frame.effectChoice} colour={previewColour} className="size-20 text-lg" /></span>
+      <span className="grid size-24 shrink-0 place-items-center"><FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={unlocked} effect={frame.effectChoice} colour={previewColour} legendary={frame.legendary} className="size-20 text-lg" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{unlocked
           ? (worn ? "Choose what happens around the frame you wear. Everyone sees it on your profile, posts and replies." : "This frame keeps the effect you choose; others see it once you put the frame on.")
           : "This frame doesn't come with effects. Streamers get them for their own frame with the 3-month or yearly plan, and for the frames they give."}</p>
-        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Frame effect">
-          {options.map((option) => {
-            const checked = frame.effectChoice === option.value;
-            return <label key={option.value ?? "own"} className={cn("cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:border-primary/60", checked && "border-primary bg-primary/10 text-primary", !unlocked && "pointer-events-none opacity-50")}>
-              <input type="radio" name="frame-effect" className="sr-only" checked={checked} disabled={!unlocked || busy} onChange={() => void choose(option.value)} />
-              {option.label}
-            </label>;
-          })}
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-xs font-semibold">
+            <span className="flex items-center gap-1.5"><span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[0.65rem] uppercase tracking-wide text-sky-300">Rare</span>3-month plan, yours for good</span>
+            <select className="form-field mt-0 h-10" aria-label="Rare effect" disabled={!unlocked || busy} value={isLegendary(frame.effectChoice) ? "" : (frame.effectChoice ?? "own")} onChange={(event) => { const value = event.target.value; if (value) void choose(value === "own" ? null : (value as FrameEffect)); }}>
+              {isLegendary(frame.effectChoice) && <option value="">—</option>}
+              <option value="own">Frame's own ({effectNames[own]})</option>
+              {rareEffects.map((value) => <option key={value} value={value}>{effectNames[value]}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold">
+            <span className="flex items-center gap-1.5"><span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.65rem] uppercase tracking-wide text-amber-300">Legendary</span>{frame.legendary ? "Yearly plan" : <span className="inline-flex items-center gap-1 font-normal text-muted-foreground"><Lock className="size-3" />Yearly plan</span>}</span>
+            <select className="form-field mt-0 h-10" aria-label="Legendary effect" disabled={!unlocked || !frame.legendary || busy} value={isLegendary(frame.effectChoice) ? (frame.effectChoice ?? "") : ""} onChange={(event) => { const value = event.target.value; if (value) void choose(value as FrameEffect); }}>
+              <option value="">{frame.legendary ? "Choose a legendary effect…" : "Locked"}</option>
+              {legendaryEffects.map((value) => <option key={value} value={value}>{effectNames[value]}</option>)}
+            </select>
+          </label>
         </div>
+        {unlocked && !frame.legendary && <p className="mt-2 text-xs text-muted-foreground">Legendary effects show while you, or the streamer who gave you this frame, have the yearly plan.</p>}
         <p className="mt-4 text-xs font-semibold">Colour</p>
         <div className={cn("mt-2 flex flex-wrap items-center gap-2", !unlocked && "pointer-events-none opacity-50")} role="radiogroup" aria-label="Effect colour">
           {[{ value: null, label: "Frame's own", swatch: ownColour }, ...memberColourPicks[shown].map(([label, value]) => ({ value, label, swatch: value }))].map((option) => {
@@ -472,7 +484,7 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   const [name, setName] = useState(frame?.name ?? "");
   const [color, setColor] = useState(frame?.spark_color ?? "#f0c36a");
   const [effect, setEffect] = useState<FrameEffect>(frameEffects.find((name) => name === frame?.effect) ?? "sparkles");
-  const colourPicks = { sparkles: [], glitch: glitchNeons, lightning: lightningColours, aurora: auroraColours, smoke: smokeColours }[effect];
+  const colourPicks = effect === "sparkles" ? [] : memberColourPicks[effect];
   const [full, setFull] = useState<Picked>(null);
   const [simple, setSimple] = useState<Picked>(null);
   const [flag, setFlag] = useState<{ base64: string; preview: string } | null>(null);
@@ -523,11 +535,8 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
       <label className="grid gap-1 text-sm">Name (only for administrators)<input className="form-field mt-0" value={name} maxLength={40} required onChange={(event) => setName(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Effect
         <select className="form-field mt-0 h-10" value={effect} onChange={(event) => setEffect(event.target.value as FrameEffect)}>
-          <option value="sparkles">Sparkles</option>
-          <option value="glitch">Glitch (film)</option>
-          <option value="lightning">Lightning</option>
-          <option value="aurora">Aurora</option>
-          <option value="smoke">Smoke</option>
+          <optgroup label="Rare">{rareEffects.map((value) => <option key={value} value={value}>{effectNames[value]}</option>)}</optgroup>
+          <optgroup label="Legendary (yearly plan)">{legendaryEffects.map((value) => <option key={value} value={value}>{effectNames[value]}</option>)}</optgroup>
         </select>
       </label>
       <div className="grid gap-1 text-sm">

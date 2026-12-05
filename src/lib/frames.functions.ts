@@ -39,6 +39,7 @@ export const getMyFrames = createServerFn({ method: "GET" })
         effects: row.effects,
         effectChoice: frameEffects.find((name) => name === row.effect_choice) ?? null,
         effectColor: row.effect_color,
+        legendary: row.legendary,
         picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole, flag_path: row.flag_path, effect: row.effect },
         from: row.from_username ? { username: row.from_username, display_name: row.from_display_name ?? row.from_username } : null,
         receivedAt: row.received_at,
