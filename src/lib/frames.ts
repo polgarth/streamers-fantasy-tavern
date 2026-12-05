@@ -11,22 +11,39 @@ export type WornFrame = {
   effect_choice?: string | null;
   /** The effect colour the member chose; null or missing = the frame's own (spark_color). */
   effect_color?: string | null;
+  /** Whether legendary effects show on this frame now (the wearer or the giver has the yearly plan). */
+  legendary?: boolean;
   frame: FramePicture | null;
 };
 
-export const frameEffects = ["sparkles", "glitch", "lightning", "aurora", "smoke"] as const;
+/** Rare effects: with the 3-month plan, kept for good. */
+export const rareEffects = ["sparkles", "glitch", "lightning", "aurora", "smoke"] as const;
+/** Legendary effects: with the yearly plan, shown only while it lasts. */
+export const legendaryEffects = ["runes", "crystals"] as const;
+export const frameEffects = [...rareEffects, ...legendaryEffects] as const;
 /**
  * sparkles: small stars around the frame. glitch: short film-style glitches,
  * green bands edged with neon in spark_color. lightning: bolts in spark_color
  * crawling around the frame at random moments. aurora: a neon glow behind the
  * whole frame, shimmering unevenly like the northern lights (plain CSS). smoke:
  * wisps rising off the sides and top only (never over the avatar).
+ * Legendary — runes: a ring of runes turning slowly behind the frame, single
+ * runes flaring up. crystals: small crystals orbiting the avatar, passing in
+ * front of it and behind it.
  */
 export type FrameEffect = (typeof frameEffects)[number];
 
-/** The effect shown for a frame: the member's choice, else the frame's own, else sparkles. */
-export function shownEffect(choice: string | null | undefined, own: string | undefined): FrameEffect {
-  return frameEffects.find((name) => name === choice) ?? frameEffects.find((name) => name === own) ?? "sparkles";
+export function isLegendary(effect: string | null | undefined) {
+  return legendaryEffects.some((name) => name === effect);
+}
+
+/**
+ * The effect shown for a frame: the member's choice, else the frame's own,
+ * else sparkles. Legendary effects count only when `legendary` is open.
+ */
+export function shownEffect(choice: string | null | undefined, own: string | undefined, legendary = true): FrameEffect {
+  const usable = (name: string | null | undefined) => frameEffects.find((effect) => effect === name && (legendary || !isLegendary(effect)));
+  return usable(choice) ?? usable(own) ?? "sparkles";
 }
 
 /** A colour as the database stores it: #rrggbb, lower case. */
@@ -37,7 +54,7 @@ export function shownColour(choice: string | null | undefined, own: string) {
   return choice && effectColourPattern.test(choice) ? choice : own;
 }
 
-export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", aurora: "Aurora", smoke: "Smoke" };
+export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", aurora: "Aurora", smoke: "Smoke", runes: "Rune circle", crystals: "Orbiting crystals" };
 
 export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null; effect?: string };
 
@@ -50,6 +67,8 @@ export type MyFrame = {
   effectChoice: FrameEffect | null;
   /** The effect colour the member chose (#rrggbb); null = the frame's own (picture.spark_color). */
   effectColor: string | null;
+  /** Legendary effects are open on this frame (the yearly plan: yours or the giver's; administrators always). */
+  legendary: boolean;
   picture: FramePicture;
   from: { username: string; display_name: string } | null;
   receivedAt: string;
