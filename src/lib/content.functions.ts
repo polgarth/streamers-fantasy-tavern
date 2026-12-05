@@ -7,35 +7,38 @@ import { messageInput, postInput, threadInput } from "@/lib/validation";
 import { findGameHub } from "@/lib/games";
 import type { Category, Comment, Post, Profile, Reply, Thread } from "@/lib/community-types";
 import { cleanMessage, cleanPost, cleanProfile, cleanThread, client, fail, insertWithSlug, loadCensor, messageFields, postDetailFields, postFields, profileFields, profileWithLinksFields, requireStreamer, required, sortLinks, threadFields } from "@/lib/community-db";
+import { featuredFirst, featuredOrder } from "@/lib/featured";
 import { loadSchedule } from "@/lib/schedule.functions";
 
 export const getCommunityHome = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
   const now = new Date().toISOString();
-  const [posts, threads, categories, live, censor] = await Promise.all([
+  const [posts, threads, categories, live, featured, censor] = await Promise.all([
     db.from("posts").select(postFields).eq("status", "published").lte("published_at", now).order("published_at", { ascending: false }).limit(3),
     db.from("threads").select(threadFields).eq("status", "visible").order("is_pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(4),
     db.from("categories").select("*").order("position"),
-    db.from("profiles").select(profileFields).eq("is_live", true).limit(4),
+    db.from("profiles").select(`${profileFields},featured`).eq("is_live", true).limit(24),
+    db.from("profiles").select(`${profileFields},featured`).eq("featured", true).limit(60),
     loadCensor(db),
   ]);
-  fail(posts.error); fail(threads.error); fail(categories.error); fail(live.error);
+  fail(posts.error); fail(threads.error); fail(categories.error); fail(live.error); fail(featured.error);
   return {
     posts: ((posts.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
     threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)),
     categories: (categories.data ?? []) as Category[],
-    live: ((live.data ?? []) as Profile[]).map(cleanProfile(censor)),
+    live: featuredFirst((live.data ?? []) as unknown as Profile[]).slice(0, 4).map(cleanProfile(censor)),
+    featured: featuredOrder((featured.data ?? []) as unknown as Profile[]).slice(0, 8).map(cleanProfile(censor)),
   };
 });
 
 export const getLiveStreams = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
   const [{ data, error }, censor] = await Promise.all([
-    db.from("profiles").select(profileWithLinksFields).eq("is_live", true).order("updated_at", { ascending: false }),
+    db.from("profiles").select(`${profileWithLinksFields},featured`).eq("is_live", true).order("updated_at", { ascending: false }),
     loadCensor(db),
   ]);
   fail(error);
-  return { live: ((data ?? []) as unknown as Profile[]).map(sortLinks).map(cleanProfile(censor)) };
+  return { live: featuredFirst((data ?? []) as unknown as Profile[]).map(sortLinks).map(cleanProfile(censor)) };
 });
 
 export const getBlogPosts = createServerFn({ method: "GET" }).handler(async () => {
@@ -89,14 +92,14 @@ export const getGameHub = createServerFn({ method: "GET" })
         ? db.from("posts").select(postFields).eq("status", "published").lte("published_at", now).eq("category_id", category.id).order("published_at", { ascending: false }).limit(12)
         : Promise.resolve({ data: [], error: null }),
       db.from("threads").select(threadFields).eq("status", "visible").or(keywordFilter).order("updated_at", { ascending: false }).limit(6),
-      db.from("profiles").select(profileFields).eq("is_live", true).limit(4),
+      db.from("profiles").select(`${profileFields},featured`).eq("is_live", true).limit(24),
       loadCensor(db),
     ]);
     fail(posts.error); fail(threads.error); fail(live.error);
     return {
       posts: ((posts.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
       threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)),
-      live: ((live.data ?? []) as Profile[]).map(cleanProfile(censor)),
+      live: featuredFirst((live.data ?? []) as unknown as Profile[]).slice(0, 4).map(cleanProfile(censor)),
     };
   });
 

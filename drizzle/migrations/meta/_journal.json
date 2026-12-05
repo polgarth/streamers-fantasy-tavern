@@ -211,6 +211,20 @@
       "when": 1796477326775,
       "tag": "0030_legend_badge",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796477978859,
+      "tag": "0031_featured_streamers",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796478617518,
+      "tag": "0032_legendary_privacy",
+      "breakpoints": true
     }
   ]
 }

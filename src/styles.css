@@ -426,6 +426,12 @@
   box-shadow: 0 0 10px -3px #f5c04a;
 }
 
+/* Featured streamers on the home page: a faint gold edge. */
+.featured-card {
+  border-color: color-mix(in oklch, #f5c04a 30%, var(--border));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, #f5c04a 20%, transparent);
+}
+
 .avatar-aurora {
   position: absolute;
   left: 50%;

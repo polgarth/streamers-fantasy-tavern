@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Flame, Gem, MessageSquare, PlayCircle, Radio } from "lucide-react";
+import { ArrowRight, Crown, Flame, Gem, MessageSquare, PlayCircle, Radio } from "lucide-react";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
 import { homeQuery } from "@/lib/content.functions";
 import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { Avatar } from "@/components/community/Avatar";
+import { LegendBadge } from "@/components/community/LegendBadge";
+import { TagBadge } from "@/components/community/TagBadge";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -43,6 +45,23 @@ function Index() {
         {data.live.length > 0 ? <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{data.live.map((profile) => <article key={profile.id} className="overflow-hidden rounded-md border bg-card/40"><a href={profile.stream_url ?? undefined} target="_blank" rel="noreferrer" className="group relative block aspect-video overflow-hidden"><img src={heroImage} alt="Fantasy kingdom" width={1920} height={768} loading="lazy" className="size-full object-cover transition group-hover:scale-105" /><span className="absolute left-2 top-2 rounded-sm bg-destructive px-2 py-1 text-[0.65rem] font-bold text-destructive-foreground">LIVE</span><PlayCircle className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 text-foreground" /></a><div className="flex items-center gap-3 p-3"><Avatar author={profile} className="size-8" /><div className="min-w-0"><Link to="/members/$username" params={{ username: profile.username }} className="block truncate text-sm font-semibold hover:text-primary">{profile.display_name}</Link><a href={profile.stream_url ?? undefined} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-primary">Watch stream →</a></div></div></article>)}</div> : <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-4"><div className="flex items-center gap-3"><Radio className="size-5 text-crystal" /><p className="text-sm text-muted-foreground">No guild members are live right now.</p></div><Button asChild variant="outline" size="sm" className="border-primary/40 bg-transparent text-primary"><Link to="/auth" search={{ mode: "signup" }}>Join the fellowship <ArrowRight /></Link></Button></div>}
       </div>
     </section>
+
+    {data.featured.length > 0 && <section aria-labelledby="featured-title" className="border-b">
+      <div className="section-shell py-7">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><h2 id="featured-title" className="flex items-center gap-2 font-editorial text-2xl font-bold"><Crown className="size-5 text-amber-300" />Featured streamers</h2><span className="text-xs text-muted-foreground">Legends of the Tavern. Say hello, follow their tag, catch them live.</span></div>
+        <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {data.featured.map((profile) => <li key={profile.id} className="featured-card relative flex flex-col items-center rounded-md border bg-card/40 px-4 pb-4 pt-6 text-center">
+            {profile.is_live && <span className="absolute left-2 top-2 rounded-sm bg-destructive px-2 py-0.5 text-[0.65rem] font-bold text-destructive-foreground">LIVE</span>}
+            <Avatar author={profile} sparkle className="size-16 text-lg" />
+            <Link to="/members/$username" params={{ username: profile.username }} className="mt-4 block max-w-full truncate text-sm font-semibold hover:text-primary">{profile.display_name}</Link>
+            <div className="mt-1.5 flex flex-wrap justify-center gap-1.5"><TagBadge tag={profile.shown_tag} /><LegendBadge on={profile.legend} /></div>
+            {profile.bio && <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{profile.bio}</p>}
+            {profile.is_live && profile.stream_url ? <a href={profile.stream_url} target="_blank" rel="noreferrer" className="mt-auto pt-3 text-xs font-semibold text-primary hover:underline">Watch stream →</a>
+              : <Link to="/members/$username" params={{ username: profile.username }} className="mt-auto pt-3 text-xs text-muted-foreground hover:text-primary">View profile →</Link>}
+          </li>)}
+        </ul>
+      </div>
+    </section>}
 
     <section className="section-shell grid gap-8 py-7 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:gap-7">
       <div className="min-w-0"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-editorial text-2xl font-bold">Latest from the Blog</h2><Link to="/blog" className="inline-flex items-center gap-2 text-xs text-muted-foreground underline underline-offset-4 hover:text-primary">View all blog posts <ArrowRight className="size-3.5" /></Link></div><div className="mt-4 grid gap-4 sm:grid-cols-3">{data.posts.map((post) => <PostCard key={post.id} post={post} compact />)}</div></div>

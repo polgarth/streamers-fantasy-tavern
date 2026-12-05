@@ -11,7 +11,7 @@ export type WornFrame = {
   effect_choice?: string | null;
   /** The effect colour the member chose; null or missing = the frame's own (spark_color). */
   effect_color?: string | null;
-  /** Whether legendary effects show on this frame now (the wearer or the giver has the yearly plan). */
+  /** A legendary effect shows on this frame now (chosen, and the wearer or the giver has the yearly plan). */
   legendary?: boolean;
   frame: FramePicture | null;
 };

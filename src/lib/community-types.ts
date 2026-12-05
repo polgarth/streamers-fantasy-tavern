@@ -30,6 +30,8 @@ export type Profile = {
   shown_title?: { name: string } | null;
   /** Shows the gold Legend badge (yearly plan, not hidden). */
   legend?: boolean;
+  /** Featured on the home page and first among live streams (yearly plan). */
+  featured?: boolean;
   /** IANA time zone the streamer plans streams in (e.g. America/New_York). */
   timezone?: string | null;
   /** This streamer's own tag (public profile only). */
