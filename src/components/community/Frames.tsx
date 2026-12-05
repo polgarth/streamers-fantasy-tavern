@@ -13,11 +13,21 @@ import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
 import { useMarkSeen } from "@/components/community/Titles";
 import { TitleFlag } from "@/components/community/TitleFlag";
 import { errorMessage, formatDate } from "@/lib/format";
-import { flagHeight, type AdminFrame, type FrameEffect, type FramePicture } from "@/lib/frames";
+import { flagHeight, frameEffects, type AdminFrame, type FrameEffect, type FramePicture } from "@/lib/frames";
 
 // Quick colour picks for the glitch effect's neon edge and for lightning.
 const glitchNeons = [["Pink", "#ff3fb4"], ["Blue", "#38c8ff"]] as const;
 const lightningColours = [["Electric blue", "#5cc8ff"], ["Violet", "#b07cff"], ["Gold", "#ffd84a"]] as const;
+const flameColours = [["Fire", "#ff6a1a"], ["Blue fire", "#3fa9ff"], ["Cursed green", "#4dff7a"]] as const;
+const smokeColours = [["Grey", "#9aa3ad"], ["Dark", "#4a4f57"], ["Violet", "#9b7cc9"]] as const;
+const effectHelp: Record<FrameEffect, string> = {
+  sparkles: "Small stars twinkle around the frame in this colour.",
+  glitch: "Every few seconds, green bands tear the avatar for a moment, edged with a thin neon line in this colour.",
+  lightning: "Small bolts in this colour crawl around the frame, following its shape, at random moments and for random lengths.",
+  flames: "Tongues of fire in this colour crawl along the sides and top of the frame at random moments, never over the picture.",
+  smoke: "Wisps of smoke in this colour rise off the sides and top of the frame, drifting up and away from the picture.",
+};
+const colourLabel: Record<FrameEffect, string> = { sparkles: "Sparkle colour", glitch: "Neon edge colour", lightning: "Lightning colour", flames: "Flame colour", smoke: "Smoke colour" };
 import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +97,7 @@ function AllFramesShelf({ onWorn }: { onWorn: () => Promise<void> }) {
   const others = (data ?? []).filter((frame) => !frame.holders.some((holder) => holder.username === profile?.username));
   return <section>
     <h3 className="font-display text-lg font-semibold">All frames <span className="ml-1 text-xs font-normal uppercase tracking-wider text-muted-foreground">administrator</span></h3>
-    <p className="mt-1 text-xs text-muted-foreground">Put on any frame, with its flag and effect (sparkles, glitch or lightning). It's added to your frames above.</p>
+    <p className="mt-1 text-xs text-muted-foreground">Put on any frame, with its flag and effect (sparkles, glitch, lightning, flames or smoke). It's added to your frames above.</p>
     {isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading frames…</p> : !others.length ? <p className="mt-4 text-sm text-muted-foreground">You already have every frame.</p> :
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {others.map((frame) => <li key={frame.id} className="flex items-center gap-5 rounded-lg border px-5 py-5">
@@ -166,7 +176,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
           Taking a frame back frees a place. If you lose followers, nobody loses their frame; you just can't give new ones until you're below the limit again.
         </p>
       </div>}
-      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan turns on your frame's effect (sparkles, glitch or lightning) for your frame and the frames you give. They keep it for good, even if your plan ends." : <>Your frame's effect (sparkles, glitch or lightning) on your frame and the frames you give comes with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
+      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" /><span>{data.sparkles ? "Your plan turns on your frame's effect (sparkles, glitch, lightning, flames or smoke) for your frame and the frames you give. They keep it for good, even if your plan ends." : <>Your frame's effect (sparkles, glitch, lightning, flames or smoke) on your frame and the frames you give comes with the 3-month and yearly plans, including frames you've already given. <button type="button" className="font-semibold text-primary hover:underline" onClick={onSeePlans}>See plans</button></>}</span></p>
 
       <form onSubmit={(event) => void give(event)} className="mt-6 flex flex-wrap items-end gap-3">
         {data.frames.length > 1 && <label className="grid gap-1 text-xs text-muted-foreground">Frame
@@ -340,8 +350,8 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
   const { busy, run } = useBusy();
   const [name, setName] = useState(frame?.name ?? "");
   const [color, setColor] = useState(frame?.spark_color ?? "#f0c36a");
-  const [effect, setEffect] = useState<FrameEffect>(frame?.effect === "glitch" || frame?.effect === "lightning" ? frame.effect : "sparkles");
-  const colourPicks = effect === "glitch" ? glitchNeons : effect === "lightning" ? lightningColours : [];
+  const [effect, setEffect] = useState<FrameEffect>(frameEffects.find((name) => name === frame?.effect) ?? "sparkles");
+  const colourPicks = { sparkles: [], glitch: glitchNeons, lightning: lightningColours, flames: flameColours, smoke: smokeColours }[effect];
   const [full, setFull] = useState<Picked>(null);
   const [simple, setSimple] = useState<Picked>(null);
   const [flag, setFlag] = useState<{ base64: string; preview: string } | null>(null);
@@ -395,17 +405,19 @@ function FrameForm({ frame, onDone }: { frame: AdminFrame | null; onDone: (saved
           <option value="sparkles">Sparkles</option>
           <option value="glitch">Glitch (film)</option>
           <option value="lightning">Lightning</option>
+          <option value="flames">Flames</option>
+          <option value="smoke">Smoke</option>
         </select>
       </label>
       <div className="grid gap-1 text-sm">
-        <label htmlFor="frame-color">{effect === "glitch" ? "Neon edge colour" : effect === "lightning" ? "Lightning colour" : "Sparkle colour"}</label>
+        <label htmlFor="frame-color">{colourLabel[effect]}</label>
         <div className="flex items-center gap-2">
           <input id="frame-color" type="color" className="h-10 w-20 cursor-pointer rounded-md border bg-transparent p-1" value={color} onChange={(event) => setColor(event.target.value)} />
           {colourPicks.map(([label, value]) => <button key={value} type="button" title={label} aria-label={`${label} colour`} className={cn("size-7 rounded-full border-2", color === value ? "border-foreground" : "border-transparent")} style={{ background: value, boxShadow: `0 0 8px ${value}` }} onClick={() => setColor(value)} />)}
         </div>
       </div>
     </div>
-    <p className="-mt-2 text-xs text-muted-foreground">{effect === "glitch" ? "Every few seconds, green bands tear the avatar for a moment, edged with a thin neon line in this colour. The colour is also used for the plain title ribbon." : effect === "lightning" ? "Small bolts in this colour crawl around the frame, following its shape, at random moments and for random lengths. The colour is also used for the plain title ribbon." : "Small stars twinkle around the frame in this colour. The colour is also used for the plain title ribbon."} Members see the effect when the frame comes with effects (full version with a 3-month or yearly plan, or given by you with the effect).</p>
+    <p className="-mt-2 text-xs text-muted-foreground">{effectHelp[effect]} The colour is also used for the plain title ribbon. Members see the effect when the frame comes with effects (full version with a 3-month or yearly plan, or given by you with the effect).</p>
     <div className="grid gap-4 sm:grid-cols-2">
       {([["full", "Full version (streamer)", full, setFull, fullPreview], ["simple", "Simple version (viewers)", simple, setSimple, simplePreview]] as const).map(([field, label, picked, set, preview]) => <div key={field} className="flex items-center gap-4 rounded-md border p-4">
         <span className="grid size-20 shrink-0 place-items-center">{preview ? <FramedPreview person={null} picture={preview} kind="own" effects className="size-14" /> : <Frame className="size-8 text-muted-foreground" />}</span>
