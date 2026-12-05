@@ -7,6 +7,8 @@ export const frameBucket = "avatar-frames";
 export type WornFrame = {
   kind: "own" | "gift";
   effects: boolean;
+  /** The effect the member chose for this frame; null or missing = the frame's own effect. */
+  effect_choice?: string | null;
   frame: FramePicture | null;
 };
 
@@ -19,6 +21,13 @@ export const frameEffects = ["sparkles", "glitch", "lightning", "flames", "smoke
  */
 export type FrameEffect = (typeof frameEffects)[number];
 
+/** The effect shown for a frame: the member's choice, else the frame's own, else sparkles. */
+export function shownEffect(choice: string | null | undefined, own: string | undefined): FrameEffect {
+  return frameEffects.find((name) => name === choice) ?? frameEffects.find((name) => name === own) ?? "sparkles";
+}
+
+export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", flames: "Flames", smoke: "Smoke" };
+
 export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null; effect?: string };
 
 /** A frame the signed-in member has (profile, Cosmetics). */
@@ -26,6 +35,8 @@ export type MyFrame = {
   grantId: string;
   kind: "own" | "gift";
   effects: boolean;
+  /** The effect the member chose; null = the frame's own effect (picture.effect). */
+  effectChoice: FrameEffect | null;
   picture: FramePicture;
   from: { username: string; display_name: string } | null;
   receivedAt: string;

@@ -169,6 +169,13 @@
       "when": 1796467561837,
       "tag": "0024_frame_flames_smoke",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796468113066,
+      "tag": "0025_member_frame_effect",
+      "breakpoints": true
     }
   ]
 }
