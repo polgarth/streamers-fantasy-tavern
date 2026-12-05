@@ -8,7 +8,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
 import { adminQuery } from "@/lib/moderation.functions";
 import { myTagFollowersQuery } from "@/lib/tags.functions";
-import { adminFramesQuery, adminGiveFrame, adminWearFrame, myTitlesQuery, setMyFrameEffect, showTitle, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
+import { adminFramesQuery, adminGiveFrame, adminWearFrame, myTitlesQuery, setMyFrameEffect, setMyFrameEffectColour, showTitle, adminTakeBackFrame, assignFrame, deleteFrame, giveFrame, myFrameGivingQuery, myFramesQuery, saveFrame, takeBackFrame, unassignFrame, wearFrame } from "@/lib/frames.functions";
 import { prepareFlagPicture, prepareFramePicture } from "@/lib/frame-prepare";
 import { useMarkSeen } from "@/components/community/Titles";
 import { TitleFlag } from "@/components/community/TitleFlag";
@@ -20,6 +20,9 @@ const glitchNeons = [["Pink", "#ff3fb4"], ["Blue", "#38c8ff"]] as const;
 const lightningColours = [["Electric blue", "#5cc8ff"], ["Violet", "#b07cff"], ["Gold", "#ffd84a"]] as const;
 const auroraColours = [["Aurora green", "#3dffb0"], ["Ice blue", "#5ad1ff"], ["Violet", "#b07cff"]] as const;
 const smokeColours = [["Grey", "#9aa3ad"], ["Dark", "#4a4f57"], ["Violet", "#9b7cc9"]] as const;
+const sparkleColours = [["Gold", "#ffd84a"], ["White", "#ffffff"], ["Pink", "#ff3fb4"]] as const;
+// Quick colour picks members see for each effect in their Frame effect box.
+const memberColourPicks: Record<FrameEffect, readonly (readonly [string, string])[]> = { sparkles: sparkleColours, glitch: glitchNeons, lightning: lightningColours, aurora: auroraColours, smoke: smokeColours };
 const effectHelp: Record<FrameEffect, string> = {
   sparkles: "Small stars twinkle around the frame in this colour.",
   glitch: "Every few seconds, green bands tear the avatar for a moment, edged with a thin neon line in this colour.",
@@ -32,8 +35,8 @@ import type { Author } from "@/lib/community-types";
 import { cn } from "@/lib/utils";
 
 /** An avatar shown wearing a frame, for previews. */
-function FramedPreview({ person, picture, kind, effects, effect = null, className }: { person: Author; picture: FramePicture; kind: "own" | "gift"; effects: boolean; effect?: string | null; className?: string }) {
-  const frame = { kind, effects, effect_choice: effect, frame: picture };
+function FramedPreview({ person, picture, kind, effects, effect = null, colour = null, className }: { person: Author; picture: FramePicture; kind: "own" | "gift"; effects: boolean; effect?: string | null; colour?: string | null; className?: string }) {
+  const frame = { kind, effects, effect_choice: effect, effect_color: colour, frame: picture };
   const author = person ? { ...person, frame } : { display_name: "Viewer", username: "viewer", avatar_url: null, frame };
   return <Avatar author={author} sparkle className={cn("size-16 text-base", className)} />;
 }
@@ -82,7 +85,7 @@ export function MyFrames() {
       {data.frames.map((frame) => <FrameChoice key={frame.grantId} fresh={!frame.seen} checked={data.wornId === frame.grantId} disabled={busy} onSelect={() => void wear(frame.grantId)}
         label={frameLabel(frame)}
         detail={`${frame.effects ? `${effectNames[shownEffect(frame.effectChoice, frame.picture.effect)]} · ` : ""}since ${formatDate(frame.receivedAt)}`}>
-        <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} effect={frame.effectChoice} />
+        <FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={frame.effects} effect={frame.effectChoice} colour={frame.effectColor} />
       </FrameChoice>)}
     </div>
     <EffectPicker frames={data.frames} wornId={data.wornId} admin={admin} />
@@ -105,6 +108,8 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
   const queryClient = useQueryClient();
   const { busy, run } = useBusy();
   const [pickedId, setPickedId] = useState<string | null>(null);
+  // A colour from the colour picker, shown in the preview until it's saved.
+  const [draft, setDraft] = useState<string | null>(null);
   const frame = frames.find((item) => item.grantId === pickedId) ?? frames.find((item) => item.grantId === wornId) ?? frames[0];
   if (!frame) return null;
   const unlocked = frame.effects || admin;
@@ -115,6 +120,15 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
     const done = await run(() => setMyFrameEffect({ data: { grantId: frame.grantId, effect } }), "Effect changed");
     if (done) await Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), refresh()]);
   }
+  async function chooseColour(colour: string | null) {
+    if (!frame) return;
+    const done = await run(() => setMyFrameEffectColour({ data: { grantId: frame.grantId, colour } }), "Colour changed");
+    if (done) { setDraft(null); await Promise.all([queryClient.invalidateQueries({ queryKey: ["my-frames"] }), refresh()]); }
+  }
+  const shown = shownEffect(frame.effectChoice, frame.picture.effect);
+  const ownColour = frame.picture.spark_color;
+  const savedColour = frame.effectColor;
+  const previewColour = draft ?? savedColour;
   const options: { value: FrameEffect | null; label: string }[] = [{ value: null, label: `Frame's own (${effectNames[own]})` }, ...frameEffects.map((value) => ({ value, label: effectNames[value] }))];
   return <section className="rounded-lg border p-5">
     <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Sparkles className="size-4 text-primary" />Frame effect</h3>
@@ -122,14 +136,14 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
       {frames.map((item) => {
         const checked = item.grantId === frame.grantId;
         return <label key={item.grantId} title={frameLabel(item)} className={cn("flex cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-colors hover:border-primary/60", checked && "border-primary bg-primary/10 text-primary")}>
-          <input type="radio" name="effect-frame" className="sr-only" checked={checked} onChange={() => setPickedId(item.grantId)} />
+          <input type="radio" name="effect-frame" className="sr-only" checked={checked} onChange={() => { setPickedId(item.grantId); setDraft(null); }} />
           <span className="grid size-9 shrink-0 place-items-center"><FramedPreview person={profile} picture={item.picture} kind={item.kind} effects={false} className="size-7 text-[0.6rem]" /></span>
           {frameLabel(item)}{item.grantId === wornId && <span className="font-normal text-muted-foreground">· wearing</span>}
         </label>;
       })}
     </div>}
     <div className="mt-4 flex flex-wrap items-center gap-5">
-      <span className="grid size-24 shrink-0 place-items-center"><FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={unlocked} effect={frame.effectChoice} className="size-20 text-lg" /></span>
+      <span className="grid size-24 shrink-0 place-items-center"><FramedPreview person={profile} picture={frame.picture} kind={frame.kind} effects={unlocked} effect={frame.effectChoice} colour={previewColour} className="size-20 text-lg" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{unlocked
           ? (worn ? "Choose what happens around the frame you wear. Everyone sees it on your profile, posts and replies." : "This frame keeps the effect you choose; others see it once you put the frame on.")
@@ -142,6 +156,22 @@ export function EffectPicker({ frames, wornId, admin }: { frames: MyFrame[]; wor
               {option.label}
             </label>;
           })}
+        </div>
+        <p className="mt-4 text-xs font-semibold">Colour</p>
+        <div className={cn("mt-2 flex flex-wrap items-center gap-2", !unlocked && "pointer-events-none opacity-50")} role="radiogroup" aria-label="Effect colour">
+          {[{ value: null, label: "Frame's own", swatch: ownColour }, ...memberColourPicks[shown].map(([label, value]) => ({ value, label, swatch: value }))].map((option) => {
+            const checked = !draft && savedColour === option.value;
+            return <label key={option.value ?? "own"} className={cn("flex cursor-pointer items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold transition-colors hover:border-primary/60", checked && "border-primary bg-primary/10 text-primary")}>
+              <input type="radio" name="effect-colour" className="sr-only" checked={checked} disabled={!unlocked || busy} onChange={() => void chooseColour(option.value)} />
+              <span className="size-4 rounded-full border border-white/20" style={{ background: option.swatch }} aria-hidden="true" />{option.label}
+            </label>;
+          })}
+          <label className={cn("flex cursor-pointer items-center gap-1.5 rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold transition-colors hover:border-primary/60", (draft || (savedColour && !memberColourPicks[shown].some(([, value]) => value === savedColour))) && "border-primary bg-primary/10 text-primary")}>
+            <input type="color" className="size-4 cursor-pointer rounded-full border-0 bg-transparent p-0" value={previewColour ?? ownColour} disabled={!unlocked || busy} onChange={(event) => setDraft(event.target.value.toLowerCase())} />
+            Your own…
+          </label>
+          {draft && draft !== savedColour && <Button type="button" size="sm" disabled={busy} onClick={() => void chooseColour(draft)}>Use this colour</Button>}
+          {draft && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setDraft(null)}>Cancel</Button>}
         </div>
       </div>
     </div>

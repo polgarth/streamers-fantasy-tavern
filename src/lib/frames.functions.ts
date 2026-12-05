@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { flagHeight, frameBucket, frameEffects, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
+import { effectColourPattern, flagHeight, frameBucket, frameEffects, type AdminFrame, type FrameGiving, type FramePicture, type MyFrame } from "@/lib/frames";
 import { requireAdmin } from "@/lib/community-db";
 import { imageMimeTypes, readImageInfo } from "@/lib/image-check";
 
@@ -38,6 +38,7 @@ export const getMyFrames = createServerFn({ method: "GET" })
         kind: row.kind === "own" ? "own" : "gift",
         effects: row.effects,
         effectChoice: frameEffects.find((name) => name === row.effect_choice) ?? null,
+        effectColor: row.effect_color,
         picture: { full_path: row.full_path, simple_path: row.simple_path, spark_color: row.spark_color, hole: row.hole, flag_path: row.flag_path, effect: row.effect },
         from: row.from_username ? { username: row.from_username, display_name: row.from_display_name ?? row.from_username } : null,
         receivedAt: row.received_at,
@@ -64,6 +65,15 @@ export const setMyFrameEffect = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("set_my_frame_effect", { _grant_id: data.grantId, _effect: data.effect });
     fail(error);
     return { effect: data.effect };
+  });
+
+export const setMyFrameEffectColour = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ grantId: z.string().uuid(), colour: z.string().toLowerCase().regex(effectColourPattern).nullable() }))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("set_my_frame_effect_color", { _grant_id: data.grantId, _color: data.colour });
+    fail(error);
+    return { colour: data.colour };
   });
 
 export const wearFrame = createServerFn({ method: "POST" })
