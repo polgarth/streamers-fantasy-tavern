@@ -162,6 +162,13 @@
       "when": 1796466770133,
       "tag": "0023_frame_lightning_effect",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796467561837,
+      "tag": "0024_frame_flames_smoke",
+      "breakpoints": true
     }
   ]
 }

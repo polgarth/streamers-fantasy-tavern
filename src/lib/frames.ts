@@ -10,11 +10,12 @@ export type WornFrame = {
   frame: FramePicture | null;
 };
 
-export const frameEffects = ["sparkles", "glitch", "lightning"] as const;
+export const frameEffects = ["sparkles", "glitch", "lightning", "flames", "smoke"] as const;
 /**
  * sparkles: small stars around the frame. glitch: short film-style glitches,
  * green bands edged with neon in spark_color. lightning: bolts in spark_color
- * crawling around the frame at random moments.
+ * crawling around the frame at random moments. flames and smoke: tongues of
+ * fire or wisps of smoke along the sides and top only (never over the avatar).
  */
 export type FrameEffect = (typeof frameEffects)[number];
 
