@@ -99,7 +99,7 @@ function ModerationPage() {
                   <Button type="button" size="sm" variant="secondary" disabled={busy || !report.target} onClick={() => void action(() => moderateContent({ data: { targetType: report.target_type, targetId: report.target_id, action: hidden ? "restore" : "hide" } }), hidden ? "Content restored" : "Content hidden")}>
                     {hidden ? <Eye /> : <EyeOff />}{hidden ? "Restore" : "Hide content"}
                   </Button>
-                  <Button type="button" size="sm" variant="destructive" disabled={busy || !report.target} onClick={() => { if (window.confirm("Permanently delete this content?")) void action(() => moderateContent({ data: { targetType: report.target_type, targetId: report.target_id, action: "delete" } }), "Content deleted"); }}><Trash2 />Delete</Button>
+                  {(role === "admin" || report.target_type !== "thread") && <Button type="button" size="sm" variant="destructive" disabled={busy || !report.target} onClick={() => { if (window.confirm("Permanently delete this content?")) void action(() => moderateContent({ data: { targetType: report.target_type, targetId: report.target_id, action: "delete" } }), "Content deleted"); }}><Trash2 />Delete</Button>}
                 </div>}
               </article>;
             }) : <p className="py-10 text-center text-sm text-muted-foreground">The report queue is clear. Enjoy the quiet.</p>}

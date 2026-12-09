@@ -102,6 +102,8 @@ export const moderateContent = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     await requireModerator(context.supabase, context.userId);
+    // Moderators archive or hide forum threads; only administrators delete them.
+    if (data.action === "delete" && data.targetType === "thread") await requireAdmin(context.supabase, context.userId);
     const table = contentTables[data.targetType];
     if (data.action === "delete") {
       fail((await context.supabase.from(table).delete().eq("id", data.targetId)).error);
@@ -120,6 +122,29 @@ export const moderateThread = createServerFn({ method: "POST" })
     await requireModerator(context.supabase, context.userId);
     const { error } = await context.supabase.from("threads").update({ is_pinned: data.isPinned, is_locked: data.isLocked }).eq("id", data.id);
     fail(error);
+    return { success: true };
+  });
+
+/** Archive a forum thread (out of the lists, read-only) or bring it back. Moderators and administrators. */
+export const archiveThread = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid(), archived: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await requireModerator(context.supabase, context.userId);
+    const { error } = await context.supabase.from("threads").update({ status: data.archived ? "archived" : "visible" }).eq("id", data.id);
+    fail(error);
+    return { success: true };
+  });
+
+/** Delete a forum thread with its replies and votes. Administrators only (the database checks it too). */
+export const deleteThread = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context.supabase, context.userId);
+    const { data: deleted, error } = await context.supabase.from("threads").delete().eq("id", data.id).select("id");
+    fail(error);
+    if (!deleted?.length) throw new Error("This discussion couldn't be deleted");
     return { success: true };
   });
 
