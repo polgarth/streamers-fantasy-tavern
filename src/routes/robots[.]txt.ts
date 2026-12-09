@@ -7,8 +7,8 @@ const privatePaths = ["/auth", "/reset-password", "/profile", "/studio", "/moder
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
-      GET: ({ request }) => {
-        const origin = siteUrl() || new URL(request.url).origin;
+      GET: () => {
+        const origin = siteUrl();
         const body = ["User-agent: *", "Allow: /", ...privatePaths.map((path) => `Disallow: ${path}`), "", `Sitemap: ${origin}/sitemap.xml`, ""].join("\n");
         return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
       },

@@ -22,6 +22,16 @@ describe("Blog SEO checklist", () => {
   });
 });
 
+describe("Public address", () => {
+  it("uses the public domain for canonical links and leaves test pages out", () => {
+    const head = seo("Welcome", "Hello", { path: "/forum/welcome" });
+    expect(head.links).toContainEqual({ rel: "canonical", href: "https://thecrystaltavern.com/forum/welcome" });
+    expect(head.meta).not.toContainEqual({ name: "robots", content: "noindex, nofollow" });
+    const test = seo("Testtest", "Test", { path: "/forum/testtest" });
+    expect(test.meta).toContainEqual({ name: "robots", content: "noindex, nofollow" });
+  });
+});
+
 describe("Page metadata", () => {
   it("marks private pages noindex and trims long descriptions", () => {
     const head = seo("Creator Studio", "x".repeat(200), { noindex: true });

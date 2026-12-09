@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ArrowRight, Gem, KeyRound, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { privateSeo } from "@/lib/seo";
+import { authOrigin, privateSeo } from "@/lib/seo";
 import { signUpSchema } from "@/lib/validation";
 import { errorMessage } from "@/lib/format";
 import { isBannedError, saveUnknownBan } from "@/lib/ban-notice";
@@ -40,13 +40,13 @@ function AuthPage() {
       if (mode === "forgot") {
         const parsed = z.string().email().safeParse(email);
         if (!parsed.success) throw new Error("Enter a valid email address");
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${authOrigin()}/reset-password` });
         if (error) throw error;
         setConfirmed(true);
       } else if (mode === "signup") {
         const parsed = signUpSchema.safeParse({ displayName, email, password });
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check your details and try again");
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: displayName }, emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: displayName }, emailRedirectTo: authOrigin() } });
         if (error) throw error;
         if (!data.session) setConfirmed(true); else await navigate({ to: destination });
       } else {
@@ -62,7 +62,7 @@ function AuthPage() {
     setBusy(true);
     try {
       sessionStorage.setItem("crystal-tavern:post-auth", destination);
-      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
+      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${authOrigin()}/auth/callback` } });
       if (error) throw error;
     } catch (error) {
       sessionStorage.removeItem("crystal-tavern:post-auth");
