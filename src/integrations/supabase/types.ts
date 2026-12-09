@@ -595,7 +595,6 @@ export type Database = {
         Update: { follower_id?: string; tag_id?: string; notify?: boolean; created_at?: string }
         Relationships: [
           { foreignKeyName: "tag_follows_follower_id_fkey"; columns: ["follower_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
-          { foreignKeyName: "tag_follows_tag_id_fkey"; columns: ["tag_id"]; isOneToOne: false; referencedRelation: "streamer_tags"; referencedColumns: ["profile_id"] },
         ]
       }
       premium_features: {

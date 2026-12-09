@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSitemapData } from "@/lib/content.functions";
 import { gameHubs } from "@/lib/games";
-import { isIndexed, siteUrl } from "@/lib/seo";
+import { siteUrl } from "@/lib/seo";
 
 type Entry = { path: string; lastmod?: string | null; changefreq?: string; priority?: string };
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           ...data.posts.map((post) => ({ path: `/blog/${post.slug}`, lastmod: post.lastmod, changefreq: "weekly", priority: "0.8" })),
           ...data.threads.map((thread) => ({ path: `/forum/${thread.slug}`, lastmod: thread.lastmod, changefreq: "weekly", priority: "0.6" })),
           ...data.members.map((member) => ({ path: `/members/${member.username}`, lastmod: member.lastmod, changefreq: "weekly", priority: "0.5" })),
-        ].filter((entry) => isIndexed(entry.path));
+        ];
         const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map((entry) => [
           "  <url>",
           `    <loc>${escape(origin + entry.path)}</loc>`,

@@ -27,6 +27,8 @@ function useLiveRefresh() {
     await refresh();
     await queryClient.invalidateQueries({ queryKey: ["live"] });
     await queryClient.invalidateQueries({ queryKey: ["community-home"] });
+    await queryClient.invalidateQueries({ queryKey: ["streamers"] });
+    await queryClient.invalidateQueries({ queryKey: ["public-profile"] });
     await router.invalidate();
   };
 }
