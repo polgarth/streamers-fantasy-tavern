@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCheck, Radio } from "lucide-react";
+import { Bell, CheckCheck, Flag, Radio } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -45,10 +45,10 @@ export function AdminNotificationBell() {
         <p className="font-display text-sm font-semibold">Notifications</p>
         {unread > 0 && <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:underline" onClick={() => void markRead()}><CheckCheck className="size-3.5" />Mark all read</button>}
       </div>
-      {!data?.items.length ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing new. You'll see streamer applications here.</p>
+      {!data?.items.length ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">Nothing new. You'll see streamer applications and reported messages here.</p>
         : <ul className="max-h-96 overflow-y-auto">{data.items.map((item) => <li key={item.id} className="border-b last:border-0">
           <button type="button" onClick={() => openItem(item)} className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-muted ${item.readAt ? "opacity-70" : ""}`}>
-            <Radio className="mt-0.5 size-4 shrink-0 text-primary" />
+            {item.kind === "message_report" ? <Flag className="mt-0.5 size-4 shrink-0 text-destructive" /> : <Radio className="mt-0.5 size-4 shrink-0 text-primary" />}
             <span className="min-w-0 flex-1">
               <span className="flex items-start gap-2"><span className="min-w-0 flex-1 text-sm font-semibold leading-5">{item.title}</span>{!item.readAt && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}</span>
               {item.body && <span className="mt-1 line-clamp-2 block break-words text-xs text-muted-foreground">{item.body}</span>}

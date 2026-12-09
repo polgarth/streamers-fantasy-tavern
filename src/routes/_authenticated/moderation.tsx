@@ -9,6 +9,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { authorName, type SanctionKind } from "@/lib/community-types";
 import { DurationSelect, sanctionHelp, sanctionLabel } from "@/components/community/Sanctions";
+import { MessageReports } from "@/components/community/MessageReports";
 import { errorMessage, formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/moderation")({
@@ -107,7 +108,7 @@ function ModerationPage() {
         </div>
       </section>
 
-      <aside className="panel h-fit p-6">
+      <aside id="sanction-form" className="panel h-fit scroll-mt-24 p-6">
         <Gavel className="size-5 text-primary" />
         <h2 className="mt-3 font-display text-xl font-semibold">Warn, mute or ban</h2>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">Moderators can mute or ban members for 1–30 days; staff accounts, bans for good and lifting a sanction early are for administrators.</p>
@@ -144,6 +145,8 @@ function ModerationPage() {
         </div>
       </aside>
     </div>
+
+    <MessageReports onSanction={(memberId) => { setUserId(memberId); document.getElementById("sanction-form")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
 
     <BannedWords />
   </div>;

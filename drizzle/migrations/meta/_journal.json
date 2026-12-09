@@ -253,6 +253,13 @@
       "when": 1796841960808,
       "tag": "0036_streamer_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796842590660,
+      "tag": "0037_private_messages",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StreamersRouteImport } from './routes/streamers'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedNewThreadRouteImport } from './routes/_authenticated/new-thread'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -104,6 +105,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   id: '/moderation',
   path: '/moderation',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/streamers': typeof StreamersRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/new-thread': typeof AuthenticatedNewThreadRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/streamers': typeof StreamersRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/new-thread': typeof AuthenticatedNewThreadRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/streamers': typeof StreamersRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/new-thread': typeof AuthenticatedNewThreadRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/streamers'
     | '/terms'
     | '/admin'
+    | '/messages'
     | '/moderation'
     | '/new-thread'
     | '/profile'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/streamers'
     | '/terms'
     | '/admin'
+    | '/messages'
     | '/moderation'
     | '/new-thread'
     | '/profile'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/streamers'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/messages'
     | '/_authenticated/moderation'
     | '/_authenticated/new-thread'
     | '/_authenticated/profile'
@@ -444,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/messages': {
+      id: '/_authenticated/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AuthenticatedMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/moderation': {
       id: '/_authenticated/moderation'
       path: '/moderation'
@@ -526,6 +545,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedNewThreadRoute: typeof AuthenticatedNewThreadRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -535,6 +555,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedNewThreadRoute: AuthenticatedNewThreadRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
