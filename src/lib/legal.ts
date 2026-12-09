@@ -11,3 +11,6 @@ export const privacyLastUpdated = "2 December 2026";
 
 /** Minimum age to create an account. */
 export const minimumAge = 16;
+
+/** Date the current Terms of Service took effect, in each language. */
+export const termsLastUpdated = { en: "9 December 2026", pl: "9 grudnia 2026" } as const;

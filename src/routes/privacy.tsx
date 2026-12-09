@@ -47,6 +47,7 @@ function PrivacyPage() {
       <Section id="who" title="Who looks after your data">
         <p>The Crystal Tavern is a community site for Final Fantasy, Zelda and fantasy RPG players and streamers. The controller of your personal data under the EU General Data Protection Regulation (GDPR) is <strong>{dataController}</strong>.</p>
         <p>For anything about your data, write to <Mail />. We'll answer within one month.</p>
+        <p>The rules for using the site are in our <Link to="/terms" className="font-semibold text-primary underline-offset-4 hover:underline">Terms of Service</Link>.</p>
       </Section>
 
       <Section id="what" title="What we collect and why">
