@@ -21,6 +21,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/privacy", changefreq: "yearly", priority: "0.2" },
           { path: "/terms", changefreq: "yearly", priority: "0.2" },
           { path: "/about", changefreq: "monthly", priority: "0.4" },
+          { path: "/streamers", changefreq: "daily", priority: "0.8" },
           ...gameHubs.map((hub) => ({ path: `/games/${hub.slug}`, changefreq: "daily", priority: "0.9" })),
           ...data.posts.map((post) => ({ path: `/blog/${post.slug}`, lastmod: post.lastmod, changefreq: "weekly", priority: "0.8" })),
           ...data.threads.map((thread) => ({ path: `/forum/${thread.slug}`, lastmod: thread.lastmod, changefreq: "weekly", priority: "0.6" })),

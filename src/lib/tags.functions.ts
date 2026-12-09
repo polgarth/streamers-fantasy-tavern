@@ -17,28 +17,34 @@ function tagError(error: { code?: string; message: string } | null) {
   if (!error) return;
   if (error.code === "42501" || error.code === "PGRST116") throw new Error("Your own tag is a Premium feature");
   if (error.code === "23505") throw new Error("Another streamer already uses this tag name");
-  if (error.code === "23514") throw new Error(error.message.includes("Follow") ? "Follow this tag before showing it" : "This tag name isn't allowed");
+  if (error.code === "23514") throw new Error(error.message.includes("tag_name_shape") ? "This tag name isn't allowed" : error.message);
   throw new Error(error.message);
 }
 
-type FollowRow = { tag_id: string; notify: boolean; tag: { name: string; active_logo: string | null; streamer: { username: string; display_name: string } | null } | null };
-
-/** Tags the signed-in member follows, the one they show, and their own tag if they're a streamer. */
+/** Streamers the signed-in member follows (with their tag, if any), the tag they show, and their own tag if they're a streamer. */
 export const getMyTags = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<MyTags> => {
     const db = context.supabase;
     const [follows, profile, own, stats] = await Promise.all([
-      db.from("tag_follows").select("tag_id,notify,tag:streamer_tags(name,active_logo,streamer:profiles!streamer_tags_profile_id_fkey(username,display_name))").eq("follower_id", context.userId).order("created_at"),
+      db.from("tag_follows").select("tag_id,notify").eq("follower_id", context.userId).order("created_at"),
       db.from("profiles").select("shown_tag_id").eq("id", context.userId).single(),
       db.from("streamer_tags").select("name,logo_path,active_logo").eq("profile_id", context.userId).maybeSingle(),
       db.rpc("my_tag_stats"),
     ]);
     fail(follows.error); fail(profile.error); fail(own.error); fail(stats.error);
+    const ids = (follows.data ?? []).map((row) => row.tag_id);
+    const [streamers, tags] = ids.length ? await Promise.all([
+      db.from("profiles").select("id,username,display_name").in("id", ids),
+      db.from("streamer_tags").select("profile_id,name,active_logo").in("profile_id", ids),
+    ]) : [{ data: [], error: null }, { data: [], error: null }];
+    fail(streamers.error); fail(tags.error);
+    const streamerById = new Map((streamers.data ?? []).map((row) => [row.id, { username: row.username, display_name: row.display_name }]));
+    const tagById = new Map(((tags.data ?? []) as unknown as { profile_id: string; name: string; active_logo: string | null }[]).map((row) => [row.profile_id, { name: row.name, logo: row.active_logo }]));
     const counts = stats.data?.[0];
     const ownTag = own.data as { name: string; logo_path: string | null; active_logo: string | null } | null;
     return {
-      follows: ((follows.data ?? []) as unknown as FollowRow[]).flatMap((row): FollowedTag[] => row.tag ? [{ tagId: row.tag_id, name: row.tag.name, logo: row.tag.active_logo, streamer: row.tag.streamer, notify: row.notify }] : []),
+      follows: (follows.data ?? []).map((row): FollowedTag => ({ tagId: row.tag_id, tag: tagById.get(row.tag_id) ?? null, streamer: streamerById.get(row.tag_id) ?? null, notify: row.notify })),
       shownTagId: profile.data?.shown_tag_id ?? null,
       own: ownTag ? { name: ownTag.name, logoPath: ownTag.logo_path, activeLogo: ownTag.active_logo, followers: counts?.followers ?? 0, notifyOn: counts?.notify_on ?? 0 } : null,
     };
@@ -46,7 +52,7 @@ export const getMyTags = createServerFn({ method: "GET" })
 
 export type TagFollower = { username: string; display_name: string; avatar_url: string | null; role: AppRole; is_live: boolean; followed_at: string; shows_tag: boolean };
 
-/** Streamer panel: who follows your tag (public profile fields only). Empty if you have no tag. */
+/** Streamer panel: who follows you (public profile fields only). */
 export const getMyTagFollowers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<TagFollower[]> => {

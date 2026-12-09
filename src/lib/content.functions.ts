@@ -41,6 +41,20 @@ export const getLiveStreams = createServerFn({ method: "GET" }).handler(async ()
   return { live: featuredFirst((data ?? []) as unknown as Profile[]).map(sortLinks).map(cleanProfile(censor)) };
 });
 
+/** Everyone who streams in the Tavern: streamers, plus administrators who added a channel. Live first, then by name. */
+export const getStreamers = createServerFn({ method: "GET" }).handler(async () => {
+  const db = client();
+  const [{ data, error }, censor] = await Promise.all([
+    db.from("profiles").select(`${profileWithLinksFields},tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`).in("role", ["streamer", "admin"]).limit(500),
+    loadCensor(db),
+  ]);
+  fail(error);
+  const streamers = ((data ?? []) as unknown as Profile[])
+    .filter((profile) => profile.role === "streamer" || (profile.stream_links?.length ?? 0) > 0)
+    .sort((a, b) => Number(b.is_live) - Number(a.is_live) || a.display_name.localeCompare(b.display_name, "en", { sensitivity: "base" }));
+  return { streamers: streamers.map(sortLinks).map(cleanProfile(censor)) };
+});
+
 export const getBlogPosts = createServerFn({ method: "GET" }).handler(async () => {
   const db = client();
   const [{ data, error }, categories, censor] = await Promise.all([
@@ -237,6 +251,8 @@ export const createThreadReply = createServerFn({ method: "POST" })
   });
 
 export const gameHubQuery = (slug: string) => queryOptions({ queryKey: ["game-hub", slug], queryFn: () => getGameHub({ data: { slug } }) });
+
+export const streamersQuery = () => queryOptions({ queryKey: ["streamers"], queryFn: () => getStreamers() });
 
 export const liveQuery = () => queryOptions({ queryKey: ["live"], queryFn: () => getLiveStreams() });
 

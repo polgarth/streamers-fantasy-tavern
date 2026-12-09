@@ -31,53 +31,57 @@ function useTagActions() {
   return { busy, run };
 }
 
-/** On a streamer's public profile: follow their tag and switch live notifications on or off. */
-export function FollowTagButton({ tag }: { tag: TagBadgeData & { profile_id: string } }) {
+/** Follow a streamer and switch live notifications on or off. Used on profiles and the Streamers page. */
+export function FollowStreamerButton({ streamer, compact = false }: { streamer: { id: string; display_name: string }; compact?: boolean }) {
   const { user, loading } = useAuth();
   const { data } = useQuery({ ...myTagsQuery(), enabled: Boolean(user) });
   const { busy, run } = useTagActions();
+  const name = streamer.display_name;
   if (loading) return null;
-  if (!user) return <Button asChild variant="outline" size="sm"><Link to="/auth" search={{ mode: "signin", redirect: typeof window === "undefined" ? undefined : window.location.pathname }}><Plus />Follow {tag.name}</Link></Button>;
-  if (user.id === tag.profile_id || !data) return null;
-  const follow = data.follows.find((item) => item.tagId === tag.profile_id);
-  if (!follow) return <Button variant="outline" size="sm" disabled={busy} title={`The streamer will see your name in their list of followers`} onClick={() => void run(() => followTag({ data: { tagId: tag.profile_id } }), `You follow ${tag.name}. The streamer can see you in their followers. Choose the tag in My profile to show it next to your name.`)}><Plus />Follow {tag.name}</Button>;
+  if (!user) return <Button asChild size="sm"><Link to="/auth" search={{ mode: "signin", redirect: typeof window === "undefined" ? undefined : window.location.pathname }}><Plus />Follow</Link></Button>;
+  if (user.id === streamer.id || !data) return null;
+  const follow = data.follows.find((item) => item.tagId === streamer.id);
+  if (!follow) return <Button size="sm" disabled={busy} title={`${name} will see your name in their list of followers`} onClick={() => void run(() => followTag({ data: { tagId: streamer.id } }), `You follow ${name}. They can see you in their followers.`)}><Plus />Follow</Button>;
   return <div className="flex flex-wrap gap-2">
-    <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => unfollowTag({ data: { tagId: tag.profile_id } }), `You no longer follow ${tag.name}`, data.shownTagId === tag.profile_id)} className="border-crystal/50 text-crystal"><Check />Following</Button>
-    <Button variant="outline" size="sm" disabled={busy} aria-pressed={follow.notify} onClick={() => void run(() => setTagNotify({ data: { tagId: tag.profile_id, notify: !follow.notify } }), follow.notify ? "Live notifications off" : "Live notifications on. They start arriving once notifications launch.")}>
-      {follow.notify ? <><Bell />Notifying</> : <><BellOff />Notify me</>}
+    <Button variant="outline" size="sm" disabled={busy} aria-label={`Unfollow ${name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: streamer.id } }), `You no longer follow ${name}`, data.shownTagId === streamer.id)} className="border-crystal/50 text-crystal"><Check />Following</Button>
+    <Button variant="outline" size="sm" disabled={busy} aria-pressed={follow.notify} aria-label={follow.notify ? `Live notifications for ${name} are on` : `Notify me when ${name} goes live`} onClick={() => void run(() => setTagNotify({ data: { tagId: streamer.id, notify: !follow.notify } }), follow.notify ? "Live notifications off" : "Live notifications on. They start arriving once notifications launch.")}>
+      {follow.notify ? <><Bell />{compact ? null : "Notifying"}</> : <><BellOff />{compact ? null : "Notify me"}</>}
     </Button>
   </div>;
 }
 
-/** On My profile: the tags this member follows, which one they show, and per-streamer notifications. */
+/** On My profile: the streamers this member follows, which tag they show, and per-streamer notifications. */
 export function FollowedTags() {
   const { data, isLoading } = useQuery(myTagsQuery());
   const { busy, run } = useTagActions();
   return <div>
-    <p className="text-sm leading-6 text-muted-foreground">Follow streamers' tags on their profiles. Pick one to show next to your name, and choose whose live streams you want to hear about. Notifications will start once they launch on the site. A streamer can see your name and profile in their list of followers.</p>
-    {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading your tags…</p> : !data.follows.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">You don't follow any tags yet. Look for "Follow" on a streamer's profile.</p> :
+    <p className="text-sm leading-6 text-muted-foreground">Streamers you follow. If a streamer has a tag, you can show it next to your name. Choose whose live streams you want to hear about; notifications will start once they launch on the site. A streamer can see your name and profile in their list of followers.</p>
+    {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading…</p> : !data.follows.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">You don't follow anyone yet. Find streamers on the <Link to="/streamers" className="font-semibold text-primary hover:underline">Streamers</Link> page.</p> :
       <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
         <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
           <input type="radio" name="shown-tag" className="accent-primary" checked={!data.shownTagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: null } }), "No tag shown", true)} />
           <span className="text-muted-foreground">Don't show a tag</span>
         </label>
-        {data.follows.map((follow) => <div key={follow.tagId} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-4 py-3">
-          {/* Phones: tag and streamer on the first line, notifications and unfollow below. */}
-          <label className="flex min-w-0 basis-full items-center gap-3 text-sm sm:basis-0 sm:flex-1">
-            <input type="radio" name="shown-tag" className="accent-primary" checked={data.shownTagId === follow.tagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: follow.tagId } }), `${follow.name} is shown next to your name`, true)} />
-            <TagBadge tag={{ name: follow.name, active_logo: follow.logo }} className="shrink-0" />
-            {follow.streamer && <Link to="/members/$username" params={{ username: follow.streamer.username }} className="min-w-0 truncate text-xs text-muted-foreground hover:text-primary">{follow.streamer.display_name}</Link>}
-          </label>
-          <label className="ml-7 flex flex-1 items-center gap-2 text-xs text-muted-foreground sm:ml-0 sm:flex-none"><Bell className="size-3.5 shrink-0" />Live notifications
-            <Switch checked={follow.notify} disabled={busy} onCheckedChange={(notify) => void run(() => setTagNotify({ data: { tagId: follow.tagId, notify } }))} aria-label={`Live notifications for ${follow.name}`} />
-          </label>
-          <Button variant="ghost" size="icon" className="shrink-0" disabled={busy} aria-label={`Unfollow ${follow.name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${follow.name}`, data.shownTagId === follow.tagId)}><X /></Button>
-        </div>)}
+        {data.follows.map((follow) => {
+          const name = follow.streamer?.display_name ?? follow.tag?.name ?? "Streamer";
+          return <div key={follow.tagId} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-4 py-3">
+            {/* Phones: tag and streamer on the first line, notifications and unfollow below. */}
+            <label className="flex min-w-0 basis-full items-center gap-3 text-sm sm:basis-0 sm:flex-1">
+              {follow.tag ? <input type="radio" name="shown-tag" className="accent-primary" checked={data.shownTagId === follow.tagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: follow.tagId } }), `${follow.tag?.name} is shown next to your name`, true)} /> : <span className="w-[13px] shrink-0" title="This streamer has no tag to show" />}
+              {follow.tag && <TagBadge tag={{ name: follow.tag.name, active_logo: follow.tag.logo }} className="shrink-0" />}
+              {follow.streamer ? <Link to="/members/$username" params={{ username: follow.streamer.username }} className={cn("min-w-0 truncate hover:text-primary", follow.tag ? "text-xs text-muted-foreground" : "font-semibold")}>{follow.streamer.display_name}</Link> : <span>{name}</span>}
+            </label>
+            <label className="ml-7 flex flex-1 items-center gap-2 text-xs text-muted-foreground sm:ml-0 sm:flex-none"><Bell className="size-3.5 shrink-0" />Live notifications
+              <Switch checked={follow.notify} disabled={busy} onCheckedChange={(notify) => void run(() => setTagNotify({ data: { tagId: follow.tagId, notify } }))} aria-label={`Live notifications for ${name}`} />
+            </label>
+            <Button variant="ghost" size="icon" className="shrink-0" disabled={busy} aria-label={`Unfollow ${name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${name}`, data.shownTagId === follow.tagId)}><X /></Button>
+          </div>;
+        })}
       </div>}
   </div>;
 }
 
-/** Streamer panel: everyone who follows your tag, newest first, each linking to their profile. */
+/** Streamer panel: everyone who follows you, newest first, each linking to their profile. */
 export function TagFollowers() {
   const { data, isLoading, isError, error } = useQuery(myTagFollowersQuery());
   const [search, setSearch] = useState("");
@@ -91,10 +95,10 @@ export function TagFollowers() {
   return <section className="panel p-6 sm:p-8">
     <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><p className="eyebrow">Your community</p></div>
     <h2 className="display-title mt-3 text-2xl">Followers{data ? <span className="ml-2 tabular-nums text-muted-foreground">{data.length}</span> : null}</h2>
-    <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Everyone who follows your tag, newest first. Select a name to open their profile.{data?.length ? ` ${wearing} of them ${wearing === 1 ? "wears" : "wear"} your tag next to their name.` : ""}</p>
+    <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Everyone who follows you, newest first. Select a name to open their profile.{data?.length ? ` ${wearing} of them ${wearing === 1 ? "wears" : "wear"} your tag next to their name.` : ""}</p>
     {isLoading ? <p className="mt-6 text-sm text-muted-foreground">Loading followers…</p>
       : isError ? <p className="mt-6 text-sm text-destructive">{errorMessage(error)}</p>
-      : !data?.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">No one follows your tag yet. Viewers find the Follow button on your profile.</p>
+      : !data?.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">No one follows you yet. Viewers find the Follow button on your profile and on the Streamers page.</p>
       : <>
         {data.length > 8 && <label className="relative mt-6 block max-w-sm">
           <span className="sr-only">Search followers</span>

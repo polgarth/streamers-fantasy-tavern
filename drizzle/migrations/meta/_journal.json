@@ -232,6 +232,13 @@
       "when": 1796812493589,
       "tag": "0033_thread_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796825670112,
+      "tag": "0034_follow_streamers",
+      "breakpoints": true
     }
   ]
 }

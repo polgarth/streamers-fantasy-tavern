@@ -5,7 +5,7 @@ import { liveStatusInput, profileSchema, streamLinksInput } from "@/lib/validati
 import { detectPlatform } from "@/lib/streaming";
 import type { Account, Category, Post, Profile, Restriction } from "@/lib/community-types";
 import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
-import { fail, postFields, profileFields, profileWithLinksFields, requireStreamer, required, sortLinks } from "@/lib/community-db";
+import { fail, postFields, profileFields, profileWithLinksFields, requireStreamer, required, sortLinks, type AuthedClient } from "@/lib/community-db";
 import { removeTagLogoFiles } from "@/lib/tags.functions";
 
 export const getMyAccount = createServerFn({ method: "GET" })
@@ -26,6 +26,20 @@ export const getMyAccount = createServerFn({ method: "GET" })
     };
   });
 
+/** Streamers you follow, by username, with their tag name if they have one. */
+async function followedStreamers(db: AuthedClient, rows: { tag_id: string; notify: boolean; created_at: string }[]) {
+  if (!rows.length) return [];
+  const ids = rows.map((row) => row.tag_id);
+  const [people, tags] = await Promise.all([
+    db.from("profiles").select("id,username").in("id", ids),
+    db.from("streamer_tags").select("profile_id,name").in("profile_id", ids),
+  ]);
+  fail(people.error); fail(tags.error);
+  const username = new Map((people.data ?? []).map((row) => [row.id, row.username]));
+  const tag = new Map((tags.data ?? []).map((row) => [row.profile_id, row.name]));
+  return rows.map((row) => ({ streamer: username.get(row.tag_id) ?? null, tag: tag.get(row.tag_id) ?? null, notify: row.notify, followedAt: row.created_at }));
+}
+
 /** Everything the database holds about the signed-in member (GDPR access and portability). */
 export const exportMyData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -44,7 +58,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.from("premium_periods").select("term_months,starts_at,ends_at,source,created_at").eq("user_id", id).order("starts_at"),
       db.rpc("my_profile_stats"),
       db.from("streamer_tags").select("name,logo_path,created_at,updated_at").eq("profile_id", id).maybeSingle(),
-      db.from("tag_follows").select("notify,created_at,tag:streamer_tags(name)").eq("follower_id", id).order("created_at"),
+      db.from("tag_follows").select("tag_id,notify,created_at").eq("follower_id", id).order("created_at"),
       db.from("stream_slots").select("weekday,starts,ends,title,created_at").eq("profile_id", id).order("weekday"),
       db.from("stream_events").select("kind,starts_at,ends_at,title,created_at").eq("profile_id", id).order("starts_at"),
       db.from("thread_votes").select("value,created_at,thread:threads(title,slug)").eq("user_id", id).order("created_at"),
@@ -68,7 +82,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       // Daily totals only; visitors are anonymous.
       profileVisits: profileVisits.data ?? [],
       streamerTag: ownTag.data,
-      followedTags: follows.data ?? [],
+      followedStreamers: await followedStreamers(db, follows.data ?? []),
       // Weekly times are in the time zone saved on your profile.
       streamSchedule: { weekly: streamSlots.data ?? [], oneOffAndSkipped: streamEvents.data ?? [] },
       forumThreadVotes: threadVotes.data ?? [],
