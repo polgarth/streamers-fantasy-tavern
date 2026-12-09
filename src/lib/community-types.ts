@@ -84,7 +84,8 @@ export type Thread = {
   title: string;
   slug: string;
   body: string;
-  status: "visible" | "hidden";
+  /** archived: out of the lists and the sitemap, still readable, no new replies or votes. */
+  status: "visible" | "hidden" | "archived";
   is_pinned: boolean;
   is_locked: boolean;
   /** The author deleted their account; the thread stays for the replies. */

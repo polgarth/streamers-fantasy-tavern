@@ -138,7 +138,7 @@ export const getThread = createServerFn({ method: "GET" })
   .handler(async ({ data: input }) => {
     const db = client();
     const [{ data, error }, censor] = await Promise.all([
-      db.from("threads").select(threadFields).eq("slug", input.slug).eq("status", "visible").maybeSingle(),
+      db.from("threads").select(threadFields).eq("slug", input.slug).in("status", ["visible", "archived"]).maybeSingle(),
       loadCensor(db),
     ]);
     fail(error);

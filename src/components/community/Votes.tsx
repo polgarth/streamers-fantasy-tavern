@@ -57,20 +57,20 @@ function useVote(serverScore: number, serverVote: Vote, send: (value: Vote) => P
   return { ...current, busy, cast };
 }
 
-export function ThreadVotes({ threadId, authorId, score }: { threadId: string; authorId: string | null; score: number }) {
+export function ThreadVotes({ threadId, authorId, score, closed = false }: { threadId: string; authorId: string | null; score: number; closed?: boolean }) {
   const { user } = useAuth();
   const { data } = useQuery({ ...myThreadVotesQuery(threadId), enabled: Boolean(user) });
   const own = Boolean(user && user.id === authorId);
   const state = useVote(score, data?.thread ?? 0, (value) => voteOnThread({ data: { threadId, value } }), threadId);
-  return <ScoreControl score={state.score} vote={state.vote} onVote={(value) => void state.cast(value)} disabled={state.busy || own || (Boolean(user) && !data)} disabledReason={own ? "You can't vote on your own discussion" : undefined} label="discussion" />;
+  return <ScoreControl score={state.score} vote={state.vote} onVote={(value) => void state.cast(value)} disabled={state.busy || own || closed || (Boolean(user) && !data)} disabledReason={closed ? "This discussion is archived" : own ? "You can't vote on your own discussion" : undefined} label="discussion" />;
 }
 
-export function ReplyVotes({ threadId, replyId, authorId, score }: { threadId: string; replyId: string; authorId: string; score: number }) {
+export function ReplyVotes({ threadId, replyId, authorId, score, closed = false }: { threadId: string; replyId: string; authorId: string; score: number; closed?: boolean }) {
   const { user } = useAuth();
   const { data } = useQuery({ ...myThreadVotesQuery(threadId), enabled: Boolean(user) });
   const own = Boolean(user && user.id === authorId);
   const state = useVote(score, data?.replies[replyId] ?? 0, (value) => voteOnReply({ data: { replyId, value } }), threadId);
-  return <ScoreControl score={state.score} vote={state.vote} onVote={(value) => void state.cast(value)} disabled={state.busy || own || (Boolean(user) && !data)} disabledReason={own ? "You can't vote on your own reply" : undefined} label="reply" />;
+  return <ScoreControl score={state.score} vote={state.vote} onVote={(value) => void state.cast(value)} disabled={state.busy || own || closed || (Boolean(user) && !data)} disabledReason={closed ? "This discussion is archived" : own ? "You can't vote on your own reply" : undefined} label="reply" />;
 }
 
 /** Blog post heart with the number of likes. */
