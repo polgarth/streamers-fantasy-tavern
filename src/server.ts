@@ -64,8 +64,23 @@ function trackVisit(request: Request, response: Response, env: unknown, ctx: unk
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
+// The Worker also answers on its workers.dev address. Send visitors and search
+// engines there to the public domain, so pages aren't indexed twice. Only the
+// production address: version previews keep working. GET/HEAD only.
+const oldHosts = new Set(["crystal-tavern.thecrystaltavern.workers.dev"]);
+const publicOrigin = "https://thecrystaltavern.com";
+
+function redirectOldHost(request: Request) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const url = new URL(request.url);
+  if (!oldHosts.has(url.hostname)) return null;
+  return Response.redirect(`${publicOrigin}${url.pathname}${url.search}`, 301);
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const moved = redirectOldHost(request);
+    if (moved) return moved;
     try {
       const handler = await getServerEntry();
       const response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));

@@ -2,10 +2,33 @@ import defaultShareImage from "@/assets/crystal-tavern-kingdom.jpg";
 
 export const siteName = "The Crystal Tavern";
 
-/** Public origin of the site, e.g. https://thecrystaltavern.com. Set VITE_SITE_URL in the environment. */
+/** The site's public address, used when VITE_SITE_URL isn't set. */
+export const defaultSiteUrl = "https://thecrystaltavern.com";
+
+/**
+ * Public origin of the site (no trailing slash): VITE_SITE_URL (.env.production),
+ * else https://thecrystaltavern.com. Used for canonical and og:url, JSON-LD,
+ * sitemap.xml, robots.txt and auth e-mail links, so they never point at the
+ * workers.dev address the site also answers on.
+ */
 export function siteUrl() {
-  const value = (import.meta.env["VITE_SITE_URL"] as string | undefined) ?? "";
+  const value = ((import.meta.env["VITE_SITE_URL"] as string | undefined) ?? "").trim() || defaultSiteUrl;
   return value.replace(/\/+$/, "");
+}
+
+/**
+ * Where auth e-mails (sign-up confirmation, password reset) and Google sign-in
+ * return to: the public site, or the local dev server while developing.
+ */
+export function authOrigin() {
+  return import.meta.env.DEV && typeof window !== "undefined" ? window.location.origin : siteUrl();
+}
+
+/** Pages left out of the sitemap and marked noindex: test content that is still visible. */
+export const notIndexedPaths: ReadonlySet<string> = new Set(["/forum/testtest"]);
+
+export function isIndexed(path: string) {
+  return !notIndexedPaths.has(path);
 }
 
 export function absoluteUrl(path: string) {
@@ -46,12 +69,12 @@ export function seo(title: string, description: string, options: SeoOptions = {}
     { name: "twitter:description", content: text },
     { name: "twitter:image", content: image },
   ];
-  if (options.noindex) meta.push({ name: "robots", content: "noindex, nofollow" });
+  if (options.noindex || (options.path !== undefined && !isIndexed(options.path))) meta.push({ name: "robots", content: "noindex, nofollow" });
   if (options.publishedTime) meta.push({ property: "article:published_time", content: options.publishedTime });
   if (options.modifiedTime) meta.push({ property: "article:modified_time", content: options.modifiedTime });
 
   const links: Record<string, string>[] = [];
-  if (options.path !== undefined && siteUrl()) {
+  if (options.path !== undefined) {
     const canonical = absoluteUrl(options.path);
     links.push({ rel: "canonical", href: canonical });
     meta.push({ property: "og:url", content: canonical });
