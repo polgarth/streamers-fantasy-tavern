@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { BarChart3, BellRing, CalendarClock, Check, Crown, ExternalLink, Frame, Lock, PenLine, Radio, Sparkles, UserRound } from "lucide-react";
+import { BarChart3, BellRing, CalendarClock, Check, Crown, ExternalLink, Frame, Lock, PenLine, Radio, Sparkles, UserRound, Users } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { FlaggedAvatar } from "@/components/community/TitleFlag";
@@ -20,7 +20,7 @@ import { can } from "@/lib/permissions";
 import { premiumFeatureKeys, premiumFeatures, termLabels, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 import { privateSeo } from "@/lib/seo";
 
-const tabs = ["profile", "schedule", "stats", "notifications", "frames", "subscription"] as const;
+const tabs = ["profile", "schedule", "followers", "stats", "notifications", "frames", "subscription"] as const;
 type Tab = (typeof tabs)[number];
 
 export const Route = createFileRoute("/_authenticated/streamer")({
@@ -62,6 +62,7 @@ function StreamerPanel() {
         <TabsList className="h-auto w-max">
           <TabsTrigger value="profile" className="gap-1.5 px-3 py-1.5"><UserRound className="size-4" />Profile</TabsTrigger>
           <TabsTrigger value="schedule" className="gap-1.5 px-3 py-1.5"><CalendarClock className="size-4" />Schedule</TabsTrigger>
+          <TabsTrigger value="followers" className="gap-1.5 px-3 py-1.5"><Users className="size-4" />Followers</TabsTrigger>
           <TabsTrigger value="stats" className="gap-1.5 px-3 py-1.5"><BarChart3 className="size-4" />Statistics<PremiumMark /></TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5 px-3 py-1.5"><BellRing className="size-4" />Notifications<PremiumMark /></TabsTrigger>
           <TabsTrigger value="frames" className="gap-1.5 px-3 py-1.5"><Frame className="size-4" />Frames</TabsTrigger>
@@ -71,6 +72,7 @@ function StreamerPanel() {
 
       <TabsContent value="profile" className="mt-6 grid gap-8"><ProfileSettings /><StreamChannels /></TabsContent>
       <TabsContent value="schedule" className="mt-6"><ScheduleEditor /></TabsContent>
+      <TabsContent value="followers" className="mt-6"><TagFollowers /></TabsContent>
       <TabsContent value="frames" className="mt-6"><FrameGiving onSeePlans={() => setTab("subscription")} /></TabsContent>
       <TabsContent value="stats" className="mt-6">
         {plan?.features.includes("profile_stats") ? <section className="panel p-6 sm:p-8">
@@ -87,17 +89,16 @@ function StreamerPanel() {
           <section className="panel p-6 sm:p-8">
             <div className="flex items-center gap-2"><Sparkles className="size-4 text-primary" /><p className="eyebrow">Included in your plan</p></div>
             <h2 className="display-title mt-3 text-2xl">Your tag</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Viewers follow your tag from your profile and can wear it next to their name across the Tavern. They can also ask to be notified when you go live.</p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Your followers can wear your tag next to their name across the Tavern. They can also ask to be notified when you go live.</p>
             <div className="mt-6"><TagEditor /></div>
           </section>
-          <TagFollowers />
           <section className="panel p-6 sm:p-8">
             <div className="flex items-center gap-2"><BellRing className="size-4 text-primary" /><p className="eyebrow">Coming next</p></div>
             <h2 className="display-title mt-3 text-2xl">Live notifications</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Followers can already switch notifications on for you. When sending launches, they'll get a "{profile.display_name} is streaming" notification that opens the channel you choose.</p>
           </section>
         </div> : <PremiumTab plan={plan} features={["custom_tag", "viewer_push"]} title="Your tag and live notifications" onSeePlans={() => setTab("subscription")}>
-          Viewers follow your tag and wear it next to their name, and can switch on notifications for you. When you go live they get a "{profile.display_name} is streaming" notification that opens the channel you choose.
+          Your followers wear your tag next to their name, and can switch on notifications for you. When you go live they get a "{profile.display_name} is streaming" notification that opens the channel you choose.
         </PremiumTab>}
       </TabsContent>
       <TabsContent value="subscription" className="mt-6"><Subscription plan={plan} /></TabsContent>

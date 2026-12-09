@@ -1,0 +1,82 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ExternalLink, Radio, Search, Users } from "lucide-react";
+import { Avatar } from "@/components/community/Avatar";
+import { LegendBadge } from "@/components/community/LegendBadge";
+import { PageIntro } from "@/components/community/PageIntro";
+import { TagBadge } from "@/components/community/TagBadge";
+import { FollowStreamerButton } from "@/components/community/Tags";
+import { streamersQuery } from "@/lib/content.functions";
+import type { Profile } from "@/lib/community-types";
+import { breadcrumbs, seo } from "@/lib/seo";
+import { platformLabels } from "@/lib/streaming";
+
+export const Route = createFileRoute("/streamers")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(streamersQuery()),
+  head: () => seo("Final Fantasy & Zelda Streamers", "Meet the Final Fantasy, Zelda and fantasy RPG streamers of The Crystal Tavern. Read about them, find their channels and follow the ones you like.", {
+    path: "/streamers",
+    jsonLd: breadcrumbs([{ name: "Home", path: "/" }, { name: "Streamers", path: "/streamers" }]),
+  }),
+  component: StreamersPage,
+});
+
+function StreamersPage() {
+  const { data } = useSuspenseQuery(streamersQuery());
+  const [search, setSearch] = useState("");
+  const shown = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return data.streamers;
+    return data.streamers.filter((person) => [person.display_name, person.username, person.tag?.name ?? "", person.bio ?? ""].some((text) => text.toLowerCase().includes(needle)));
+  }, [data.streamers, search]);
+  const live = data.streamers.filter((person) => person.is_live).length;
+
+  return <>
+    <PageIntro
+      eyebrow="Streamers"
+      title="Meet our streamers"
+      description="Every streamer in the Tavern in one place. Follow the ones you like to see them in your profile, wear their tag and hear when they go live."
+      action={<div className="flex gap-6 text-sm text-muted-foreground">
+        <span className="flex items-center gap-2"><Users className="size-4 text-primary" /><strong className="tabular-nums text-foreground">{data.streamers.length}</strong> streamers</span>
+        {live > 0 && <Link to="/live" className="flex items-center gap-2 hover:text-primary"><Radio className="size-4 animate-pulse text-destructive" /><strong className="tabular-nums text-foreground">{live}</strong> live now</Link>}
+      </div>}
+    />
+    <div className="section-shell py-10 sm:py-12">
+      {data.streamers.length > 6 && <label className="relative mb-8 block max-w-sm">
+        <span className="sr-only">Search streamers</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <input type="search" className="form-field mt-0 pl-9" placeholder="Search by name, tag or description" value={search} onChange={(event) => setSearch(event.target.value)} />
+      </label>}
+      {!data.streamers.length ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">No streamers yet. Check back soon.</p>
+        : !shown.length ? <p className="text-sm text-muted-foreground">No streamers match "{search}".</p>
+        : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((person) => <li key={person.id}><StreamerCard person={person} /></li>)}</ul>}
+    </div>
+  </>;
+}
+
+function StreamerCard({ person }: { person: Profile }) {
+  const links = person.stream_links ?? [];
+  return <article className="flex h-full flex-col rounded-lg border bg-card/40 p-5 transition-colors hover:border-primary/40">
+    <div className="flex items-center gap-4">
+      {/* Room for an avatar frame, which reaches past the avatar's edge. */}
+      <span className="grid size-24 shrink-0 place-items-center"><Avatar author={person} sparkle className="size-14 text-lg" /></span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="min-w-0 truncate font-editorial text-xl font-bold"><Link to="/members/$username" params={{ username: person.username }} className="hover:text-primary">{person.display_name}</Link></h2>
+          <LegendBadge on={person.legend} />
+        </div>
+        <p className="truncate text-xs text-muted-foreground">@{person.username}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {person.is_live && <a href={person.stream_url ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider text-destructive hover:bg-destructive/25"><Radio className="size-3" />Live · watch</a>}
+          {person.tag && <TagBadge tag={person.tag} className="text-xs" />}
+        </div>
+      </div>
+    </div>
+    <p className="mt-4 line-clamp-4 flex-1 text-sm leading-6 text-foreground/80">{person.bio || <span className="text-muted-foreground">This streamer hasn't written a description yet.</span>}</p>
+    {links.length > 0 && <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">{links.map((link) => <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-primary hover:underline">{platformLabels[link.platform]}<ExternalLink className="size-3" /></a>)}</div>}
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <Link to="/members/$username" params={{ username: person.username }} className="text-sm font-semibold text-muted-foreground hover:text-primary">View profile</Link>
+      <FollowStreamerButton streamer={person} compact />
+    </div>
+  </article>;
+}

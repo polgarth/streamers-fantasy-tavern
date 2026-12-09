@@ -3,10 +3,10 @@ import { z } from "zod";
 /** How a tag appears next to a member's name. active_logo is null when the streamer's premium has ended. */
 export type TagBadge = { name: string; active_logo: string | null };
 
+/** A streamer the member follows. tagId is the streamer's id; tag is null if they have no tag. */
 export type FollowedTag = {
   tagId: string;
-  name: string;
-  logo: string | null;
+  tag: { name: string; logo: string | null } | null;
   streamer: { username: string; display_name: string } | null;
   notify: boolean;
 };

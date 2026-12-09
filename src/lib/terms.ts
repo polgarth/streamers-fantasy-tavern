@@ -31,7 +31,7 @@ const en: TermsDocument = {
       `**Streamer Plan**: a paid subscription for streamers (section 9).`,
     ] }] },
     { id: "using", title: "3. Using the Tavern", blocks: [
-      `Anyone can read public pages without an account. To post, vote, follow tags or wear cosmetics, you need an account.`,
+      `Anyone can read public pages without an account. To post, vote, follow streamers or wear cosmetics, you need an account.`,
       `You must be **at least ${minimumAge} years old** to create an account.`,
       `You need a current web browser with JavaScript and cookies enabled, and an email address or a Google account. Some features, such as stream previews, rely on third-party services (section 11).`,
       `By creating an account you agree to these Terms. If you don't agree, please don't create an account.`,
@@ -155,7 +155,7 @@ const pl: TermsDocument = {
       `**Plan Streamera**: płatna subskrypcja dla streamerów (punkt 9).`,
     ] }] },
     { id: "using", title: "3. Korzystanie z Tawerny", blocks: [
-      `Publiczne strony można czytać bez konta. Aby pisać, głosować, obserwować tagi lub nosić kosmetyki, potrzebne jest konto.`,
+      `Publiczne strony można czytać bez konta. Aby pisać, głosować, obserwować streamerów lub nosić kosmetyki, potrzebne jest konto.`,
       `Konto może założyć osoba, która ukończyła **${minimumAge} lat**.`,
       `Potrzebujesz aktualnej przeglądarki z włączonym JavaScriptem i plikami cookie oraz adresu e-mail lub konta Google. Niektóre funkcje, np. podglądy transmisji, korzystają z usług zewnętrznych (punkt 11).`,
       `Zakładając konto, akceptujesz Regulamin. Jeśli się z nim nie zgadzasz, nie zakładaj konta.`,
