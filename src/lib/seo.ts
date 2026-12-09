@@ -24,13 +24,6 @@ export function authOrigin() {
   return import.meta.env.DEV && typeof window !== "undefined" ? window.location.origin : siteUrl();
 }
 
-/** Pages left out of the sitemap and marked noindex: test content that is still visible. */
-export const notIndexedPaths: ReadonlySet<string> = new Set(["/forum/testtest"]);
-
-export function isIndexed(path: string) {
-  return !notIndexedPaths.has(path);
-}
-
 export function absoluteUrl(path: string) {
   if (/^https?:\/\//i.test(path)) return path;
   return `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
@@ -69,7 +62,7 @@ export function seo(title: string, description: string, options: SeoOptions = {}
     { name: "twitter:description", content: text },
     { name: "twitter:image", content: image },
   ];
-  if (options.noindex || (options.path !== undefined && !isIndexed(options.path))) meta.push({ name: "robots", content: "noindex, nofollow" });
+  if (options.noindex) meta.push({ name: "robots", content: "noindex, nofollow" });
   if (options.publishedTime) meta.push({ property: "article:published_time", content: options.publishedTime });
   if (options.modifiedTime) meta.push({ property: "article:modified_time", content: options.modifiedTime });
 
