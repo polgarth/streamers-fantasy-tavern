@@ -49,20 +49,20 @@ function StreamersPage() {
       </label>}
       {!data.streamers.length ? <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">No streamers yet. Check back soon.</p>
         : !shown.length ? <p className="text-sm text-muted-foreground">No streamers match "{search}".</p>
-        : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((person) => <li key={person.id}><StreamerCard person={person} /></li>)}</ul>}
+        : <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((person) => <li key={person.id} className="min-w-0"><StreamerCard person={person} /></li>)}</ul>}
     </div>
   </>;
 }
 
 function StreamerCard({ person }: { person: Profile }) {
   const links = person.stream_links ?? [];
-  return <article className="flex h-full flex-col rounded-lg border bg-card/40 p-5 transition-colors hover:border-primary/40">
-    <div className="flex items-center gap-4">
+  return <article className="flex h-full min-w-0 flex-col rounded-lg border bg-card/40 p-4 transition-colors hover:border-primary/40 sm:p-5">
+    <div className="flex items-center gap-3 sm:gap-4">
       {/* Room for an avatar frame, which reaches past the avatar's edge. */}
-      <span className="grid size-24 shrink-0 place-items-center"><Avatar author={person} sparkle className="size-14 text-lg" /></span>
+      <span className="grid size-20 shrink-0 place-items-center sm:size-24"><Avatar author={person} sparkle className="size-12 text-base sm:size-14 sm:text-lg" /></span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 truncate font-editorial text-xl font-bold"><Link to="/members/$username" params={{ username: person.username }} className="hover:text-primary">{person.display_name}</Link></h2>
+          <h2 className="min-w-0 max-w-full font-editorial text-lg font-bold leading-tight [overflow-wrap:anywhere] sm:text-xl"><Link to="/members/$username" params={{ username: person.username }} className="hover:text-primary">{person.display_name}</Link></h2>
           <LegendBadge on={person.legend} />
         </div>
         <p className="truncate text-xs text-muted-foreground">@{person.username}</p>
@@ -72,7 +72,7 @@ function StreamerCard({ person }: { person: Profile }) {
         </div>
       </div>
     </div>
-    <p className="mt-4 line-clamp-4 flex-1 text-sm leading-6 text-foreground/80">{person.bio || <span className="text-muted-foreground">This streamer hasn't written a description yet.</span>}</p>
+    <p className="mt-4 line-clamp-4 flex-1 break-words text-sm leading-6 text-foreground/80">{person.bio || <span className="text-muted-foreground">This streamer hasn't written a description yet.</span>}</p>
     {links.length > 0 && <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">{links.map((link) => <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-primary hover:underline">{platformLabels[link.platform]}<ExternalLink className="size-3" /></a>)}</div>}
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
       <Link to="/members/$username" params={{ username: person.username }} className="text-sm font-semibold text-muted-foreground hover:text-primary">View profile</Link>
