@@ -17,11 +17,6 @@ const nav = [
   { to: "/forum", label: "Forums" },
 ] as const;
 
-const headerHubs = [
-  { slug: "final-fantasy", label: "Final Fantasy" },
-  { slug: "zelda", label: "Zelda" },
-] as const;
-
 export function SiteHeader() {
   const [accountOpen, setAccountOpen] = useState(false);
   const { user, profile, role, loading, signOut } = useAuth();
@@ -31,7 +26,7 @@ export function SiteHeader() {
   return <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-xl">
     <div className="section-shell flex h-16 items-center justify-between gap-2 sm:gap-5">
       <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label="The Crystal Tavern home"><span className="crystal-mark grid h-10 w-7 shrink-0 place-items-center"><Gem className="size-7 text-crystal" /></span><span className="min-w-0"><span className="block truncate font-editorial text-lg sm:text-[1.75rem] font-bold leading-7 text-foreground"><span className="hidden sm:inline">The </span>Crystal Tavern</span><span className="mt-0.5 block whitespace-nowrap text-[0.5rem] uppercase tracking-[0.15em] text-muted-foreground">Stream play belong</span></span></Link>
-      <nav className="hidden h-full items-center gap-5 lg:flex" aria-label="Main navigation">{nav.map((item) => <Link key={item.to} to={item.to} activeOptions={{ exact: item.to === "/" }} activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">{item.label}</Link>)}{headerHubs.map((hub) => <Link key={hub.slug} to="/games/$slug" params={{ slug: hub.slug }} activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">{hub.label}</Link>)}<Link to="/live" activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">Live</Link><Link to="/streamers" activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">Streamers</Link></nav>
+      <nav className="hidden h-full items-center gap-5 lg:flex" aria-label="Main navigation">{nav.map((item) => <Link key={item.to} to={item.to} activeOptions={{ exact: item.to === "/" }} activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">{item.label}</Link>)}<Link to="/live" activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">Live</Link><Link to="/streamers" activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">Streamers</Link></nav>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3"><Button asChild variant="outline" className="hidden h-9 w-56 justify-start border-input bg-transparent text-xs text-muted-foreground 2xl:flex"><Link to="/forum" aria-label="Search discussions"><Search />Search games, topics…</Link></Button>
         {!loading && user && profile && can(role, "see_presence") && <OnlineIndicator />}
         {!loading && user && profile && can(role, "stream_live") && <GoLiveButton compact className="hidden h-9 px-4 sm:inline-flex" />}
@@ -42,6 +37,6 @@ export function SiteHeader() {
       </div>
     </div>
     {hasNew && <div className="new-item-bar border-t border-primary/30"><Link to="/profile" hash="cosmetics" className="section-shell flex items-center justify-center gap-2 py-1.5 font-editorial text-sm text-primary hover:underline"><Gift className="size-4" />You have obtained a new item!<span className="new-dot" aria-hidden="true" /></Link></div>}
-    <div className="border-t border-border/50 lg:hidden"><nav aria-label="Quick navigation" className="section-shell flex justify-end gap-3 py-2"><Button asChild variant="ghost" size="sm"><Link to="/games/$slug" params={{ slug: "final-fantasy" }}>FF</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/games/$slug" params={{ slug: "zelda" }}>Zelda</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/blog">Blog</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/forum">Forum</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/live">Live</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/streamers">Streamers</Link></Button></nav></div>
+    <div className="border-t border-border/50 lg:hidden"><nav aria-label="Quick navigation" className="section-shell flex justify-end gap-3 py-2"><Button asChild variant="ghost" size="sm"><Link to="/blog">Blog</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/forum">Forum</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/live">Live</Link></Button><Button asChild variant="ghost" size="sm"><Link to="/streamers">Streamers</Link></Button></nav></div>
   </header>;
 }
