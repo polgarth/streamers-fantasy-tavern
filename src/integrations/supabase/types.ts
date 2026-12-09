@@ -341,6 +341,20 @@ export type Database = {
           },
         ]
       }
+      streamer_applications: {
+        Row: { about: string; created_at: string; id: string; links: string[]; reviewed_at: string | null; reviewed_by: string | null; status: string; user_id: string }
+        Insert: { about: string; created_at?: string; id?: string; links: string[]; reviewed_at?: string | null; reviewed_by?: string | null; status?: string; user_id: string }
+        Update: { about?: string; created_at?: string; id?: string; links?: string[]; reviewed_at?: string | null; reviewed_by?: string | null; status?: string; user_id?: string }
+        Relationships: []
+      }
+      admin_notifications: {
+        Row: { application_id: string | null; body: string; created_at: string; id: string; kind: string; link: string; read_at: string | null; title: string }
+        Insert: { application_id?: string | null; body?: string; created_at?: string; id?: string; kind: string; link?: string; read_at?: string | null; title: string }
+        Update: { application_id?: string | null; body?: string; created_at?: string; id?: string; kind?: string; link?: string; read_at?: string | null; title?: string }
+        Relationships: [
+          { foreignKeyName: "admin_notifications_application_id_fkey"; columns: ["application_id"]; isOneToOne: false; referencedRelation: "streamer_applications"; referencedColumns: ["id"] },
+        ]
+      }
       stream_slots: {
         Row: { created_at: string; ends: string; id: string; profile_id: string; starts: string; title: string; weekday: number }
         Insert: { created_at?: string; ends: string; id?: string; profile_id: string; starts: string; title?: string; weekday: number }
@@ -633,6 +647,7 @@ export type Database = {
       set_show_legend: { Args: { _show: boolean }; Returns: undefined }
       set_my_frame_effect_color: { Args: { _grant_id: string; _color: string | null }; Returns: undefined }
       admin_wear_frame: { Args: { _frame_id: string }; Returns: string }
+      review_streamer_application: { Args: { _application_id: string; _approve: boolean }; Returns: undefined }
       set_member_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: undefined }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
       my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }

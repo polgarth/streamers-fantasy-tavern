@@ -246,6 +246,13 @@
       "when": 1796833577018,
       "tag": "0035_frame_gift_wording",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796841960808,
+      "tag": "0036_streamer_applications",
+      "breakpoints": true
     }
   ]
 }

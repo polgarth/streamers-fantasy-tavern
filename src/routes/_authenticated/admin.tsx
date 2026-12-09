@@ -9,6 +9,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/community/RoleBadge";
 import { SiteStats } from "@/components/admin/SiteStats";
+import { StreamerApplications } from "@/components/admin/StreamerApplications";
 import { ProfileStatsRanking } from "@/components/admin/ProfileStatsRanking";
 import { AdminFrames } from "@/components/community/Frames";
 import { MemberSanctions, sanctionLabel } from "@/components/community/Sanctions";
@@ -92,6 +93,7 @@ function AdminPage() {
       <div className="panel p-5"><Gem className="text-primary" /><p className="mt-4 font-display text-3xl font-bold">{data.categories.length}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">Categories</p></div>
     </div>
 
+    <StreamerApplications />
     <SiteStats />
     <ProfileStatsRanking />
     <AdminFrames />

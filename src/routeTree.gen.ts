@@ -33,6 +33,7 @@ import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as ForumSlugRouteImport } from './routes/forum_.$slug'
 import { Route as GamesSlugRouteImport } from './routes/games.$slug'
 import { Route as MembersUsernameRouteImport } from './routes/members.$username'
+import { Route as StreamersApplyRouteImport } from './routes/streamers_.apply'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -153,6 +154,11 @@ const MembersUsernameRoute = MembersUsernameRouteImport.update({
   path: '/members/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StreamersApplyRoute = StreamersApplyRouteImport.update({
+  id: '/streamers_/apply',
+  path: '/streamers/apply',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/forum/$slug': typeof ForumSlugRoute
   '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
+  '/streamers/apply': typeof StreamersApplyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/forum/$slug': typeof ForumSlugRoute
   '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
+  '/streamers/apply': typeof StreamersApplyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/forum_/$slug': typeof ForumSlugRoute
   '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
+  '/streamers_/apply': typeof StreamersApplyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/forum/$slug'
     | '/games/$slug'
     | '/members/$username'
+    | '/streamers/apply'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/forum/$slug'
     | '/games/$slug'
     | '/members/$username'
+    | '/streamers/apply'
   id:
     | '__root__'
     | '/'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/forum_/$slug'
     | '/games/$slug'
     | '/members/$username'
+    | '/streamers_/apply'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   ForumSlugRoute: typeof ForumSlugRoute
   GamesSlugRoute: typeof GamesSlugRoute
   MembersUsernameRoute: typeof MembersUsernameRoute
+  StreamersApplyRoute: typeof StreamersApplyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -501,6 +514,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MembersUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/streamers_/apply': {
+      id: '/streamers_/apply'
+      path: '/streamers/apply'
+      fullPath: '/streamers/apply'
+      preLoaderRoute: typeof StreamersApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -544,6 +564,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForumSlugRoute: ForumSlugRoute,
   GamesSlugRoute: GamesSlugRoute,
   MembersUsernameRoute: MembersUsernameRoute,
+  StreamersApplyRoute: StreamersApplyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
