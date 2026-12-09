@@ -18,22 +18,59 @@ import { cn } from "@/lib/utils";
 // channel opens in a new tab.
 const prefersSameTab = () => window.matchMedia("(pointer: coarse)").matches;
 
-export function GoLiveButton({ className, compact = false }: { className?: string; compact?: boolean }) {
-  const { profile, role, refresh } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+/** Refreshes everything that shows who is live after the status changes. */
+function useLiveRefresh() {
+  const { refresh } = useAuth();
   const queryClient = useQueryClient();
   const router = useRouter();
-  if (!profile) return null;
-  const links = profile.stream_links ?? [];
-  const canStream = can(role, "stream_live");
-
-  async function afterChange() {
+  return async () => {
     await refresh();
     await queryClient.invalidateQueries({ queryKey: ["live"] });
     await queryClient.invalidateQueries({ queryKey: ["community-home"] });
     await router.invalidate();
+  };
+}
+
+/** Ends the stream; resolves true when it worked. */
+function useEndLive() {
+  const afterChange = useLiveRefresh();
+  const [busy, setBusy] = useState(false);
+  async function endLive() {
+    setBusy(true);
+    try {
+      await setMyLiveStatus({ data: { linkId: null } });
+      await afterChange();
+      toast.success("Your stream is marked as ended");
+      return true;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
+  return { endLive, ending: busy };
+}
+
+/** One-click "End stream", shown in the header while you're live. */
+export function EndStreamButton({ className }: { className?: string }) {
+  const { profile } = useAuth();
+  const { endLive, ending } = useEndLive();
+  if (!profile?.is_live) return null;
+  return <Button size="sm" variant="destructive" disabled={ending} onClick={() => void endLive()} className={cn("font-editorial", className)} aria-label="End stream">
+    <Square className="fill-current" /><span className="hidden min-[400px]:inline">{ending ? "Ending…" : "End stream"}</span>
+  </Button>;
+}
+
+export function GoLiveButton({ className, compact = false }: { className?: string; compact?: boolean }) {
+  const { profile, role } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const afterChange = useLiveRefresh();
+  const { endLive: end, ending } = useEndLive();
+  if (!profile) return null;
+  const links = profile.stream_links ?? [];
+  const canStream = can(role, "stream_live");
 
   async function goLive(link: StreamLink) {
     const sameTab = prefersSameTab();
@@ -53,17 +90,7 @@ export function GoLiveButton({ className, compact = false }: { className?: strin
   }
 
   async function endLive() {
-    setBusy(true);
-    try {
-      await setMyLiveStatus({ data: { linkId: null } });
-      await afterChange();
-      setOpen(false);
-      toast.success("Your stream is marked as ended");
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setBusy(false);
-    }
+    if (await end()) setOpen(false);
   }
 
   return <Dialog open={open} onOpenChange={setOpen}>
@@ -76,15 +103,17 @@ export function GoLiveButton({ className, compact = false }: { className?: strin
       <DialogHeader>
         <DialogTitle className="font-editorial text-2xl">{profile.is_live ? "You're live" : "Go live"}</DialogTitle>
         <DialogDescription>
-          {!canStream ? "Going live is for streamers. Ask an administrator to upgrade your account."
+          {profile.is_live ? "You're listed on the Live page. End the stream when you finish, or switch to another channel."
+            : !canStream ? "Going live is for streamers. Ask an administrator to upgrade your account."
             : !links.length ? "Add your streaming channels to your profile first."
             : "Pick where you're streaming. We'll list you on the Live page and open the channel for you."}
         </DialogDescription>
       </DialogHeader>
+      {profile.is_live && <Button type="button" variant="destructive" size="lg" disabled={busy || ending} onClick={() => void endLive()} className="w-full font-editorial"><Square className="fill-current" />{ending ? "Ending…" : "End stream"}</Button>}
       {canStream && links.length > 0 && <div className="grid gap-2">
         {links.map((link) => {
           const current = profile.is_live && profile.stream_url === link.url;
-          return <Button key={link.id} type="button" variant={current ? "secondary" : "outline"} disabled={busy} onClick={() => void goLive(link)} className="h-auto justify-between gap-3 py-3 text-left">
+          return <Button key={link.id} type="button" variant={current ? "secondary" : "outline"} disabled={busy || ending} onClick={() => void goLive(link)} className="h-auto justify-between gap-3 py-3 text-left">
             <span className="min-w-0"><span className="block font-semibold">{platformLabels[link.platform]}{current && " · live now"}</span><span className="block truncate text-xs font-normal text-muted-foreground">{link.url}</span></span>
             <ExternalLink className="shrink-0" />
           </Button>;
@@ -92,7 +121,6 @@ export function GoLiveButton({ className, compact = false }: { className?: strin
       </div>}
       <div className="flex flex-wrap justify-end gap-2">
         {(!canStream || !links.length) && <Button asChild variant="outline" onClick={() => setOpen(false)}><Link to="/profile">Open my profile</Link></Button>}
-        {profile.is_live && <Button type="button" variant="ghost" disabled={busy} onClick={() => void endLive()}><Square />End stream</Button>}
       </div>
     </DialogContent>
   </Dialog>;
