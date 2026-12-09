@@ -46,7 +46,7 @@ export const exportMyData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.supabase;
     const id = context.userId;
-    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles, sanctions] = await Promise.all([
+    const [profile, roles, streamLinks, posts, comments, threads, replies, reports, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles, sanctions, applications] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
       db.from("stream_links").select("platform,url,position,created_at").eq("profile_id", id).order("position"),
@@ -68,8 +68,9 @@ export const exportMyData = createServerFn({ method: "GET" })
       db.rpc("my_frame_gifts"),
       db.from("member_titles").select("obtained_at,title:titles(name)").eq("user_id", id).order("obtained_at"),
       db.from("user_sanctions").select("kind,reason,expires_at,created_at").eq("user_id", id).order("created_at"),
+      db.from("streamer_applications").select("links,about,status,created_at,reviewed_at").eq("user_id", id).order("created_at"),
     ]);
-    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles, sanctions]) fail(result.error);
+    for (const result of [profile, roles, streamLinks, posts, comments, threads, replies, premium, profileVisits, ownTag, follows, streamSlots, streamEvents, threadVotes, replyVotes, postLikes, frames, frameGifts, titles, sanctions, applications]) fail(result.error);
     return {
       profile: profile.data,
       roles: roles.data ?? [],
@@ -94,6 +95,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       // Titles earned for forum and blog posts; shown_title_id in profile is the one you show.
       titles: titles.data ?? [],
       moderationActions: sanctions.data ?? [],
+      streamerApplications: applications.data ?? [],
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };

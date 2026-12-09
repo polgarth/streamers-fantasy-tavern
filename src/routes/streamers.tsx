@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, Radio, Search, Users } from "lucide-react";
+import { ExternalLink, Radio, Search, Sparkles, Users } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
+import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/community/Avatar";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { PageIntro } from "@/components/community/PageIntro";
@@ -10,6 +12,7 @@ import { FollowStreamerButton } from "@/components/community/Tags";
 import { streamersQuery } from "@/lib/content.functions";
 import type { Profile } from "@/lib/community-types";
 import { breadcrumbs, seo } from "@/lib/seo";
+import { can } from "@/lib/permissions";
 import { platformLabels } from "@/lib/streaming";
 
 export const Route = createFileRoute("/streamers")({
@@ -30,16 +33,18 @@ function StreamersPage() {
     return data.streamers.filter((person) => [person.display_name, person.username, person.tag?.name ?? "", person.bio ?? ""].some((text) => text.toLowerCase().includes(needle)));
   }, [data.streamers, search]);
   const live = data.streamers.filter((person) => person.is_live).length;
+  const { role } = useAuth();
 
   return <>
     <PageIntro
       eyebrow="Streamers"
       title="Meet our streamers"
       description="Every streamer in the Tavern in one place. Follow the ones you like to see them in your profile, wear their tag and hear when they go live."
-      action={<div className="flex gap-6 text-sm text-muted-foreground">
+      action={<div className="flex flex-col items-start gap-4 md:items-end"><div className="flex gap-6 text-sm text-muted-foreground">
         <span className="flex items-center gap-2"><Users className="size-4 text-primary" /><strong className="tabular-nums text-foreground">{data.streamers.length}</strong> streamers</span>
         {live > 0 && <Link to="/live" className="flex items-center gap-2 hover:text-primary"><Radio className="size-4 animate-pulse text-destructive" /><strong className="tabular-nums text-foreground">{live}</strong> live now</Link>}
-      </div>}
+      </div>
+      {!can(role, "stream_live") && <Button asChild><Link to="/streamers/apply"><Sparkles />Become a streamer</Link></Button>}</div>}
     />
     <div className="section-shell py-10 sm:py-12">
       {data.streamers.length > 6 && <label className="relative mb-8 block max-w-sm">

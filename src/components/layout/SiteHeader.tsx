@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { EndStreamButton, GoLiveButton } from "@/components/community/GoLiveButton";
 import { OnlineIndicator } from "@/components/layout/OnlineIndicator";
+import { AdminNotificationBell } from "@/components/admin/AdminNotificationBell";
 import { can } from "@/lib/permissions";
 import { RoleBadge } from "@/components/community/RoleBadge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export function SiteHeader() {
       <nav className="hidden h-full items-center gap-5 lg:flex" aria-label="Main navigation">{nav.map((item) => <Link key={item.to} to={item.to} activeOptions={{ exact: item.to === "/" }} activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">{item.label}</Link>)}<Link to="/live" activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">Live</Link><Link to="/streamers" activeProps={{ className: "border-primary text-primary" }} inactiveProps={{ className: "border-transparent" }} className="flex h-full items-center border-b font-editorial text-sm text-foreground/85 transition hover:text-primary">Streamers</Link></nav>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3"><Button asChild variant="outline" className="hidden h-9 w-56 justify-start border-input bg-transparent text-xs text-muted-foreground 2xl:flex"><Link to="/forum" aria-label="Search discussions"><Search />Search games, topics…</Link></Button>
         {!loading && user && profile && can(role, "see_presence") && <OnlineIndicator />}
+        {!loading && user && profile && role === "admin" && <AdminNotificationBell />}
         {!loading && user && profile && can(role, "stream_live") && <GoLiveButton compact className="hidden h-9 px-4 sm:inline-flex" />}
         {!loading && user && profile?.is_live && <EndStreamButton className="h-9 px-2.5 sm:px-3" />}
         {!loading && user && profile ? <div className="relative"><Button variant="outline" onClick={() => setAccountOpen((value) => !value)} className="h-10 border-primary/40 bg-transparent pl-1.5 pr-3" aria-label={hasNew ? "Account menu, you have new items" : "Account menu"} aria-expanded={accountOpen}><span className="relative inline-flex"><Avatar author={profile} className="size-7" />{hasNew && <span className="new-dot absolute -right-0.5 -top-0.5" aria-hidden="true" />}</span><span className="hidden max-w-28 truncate text-sm sm:inline">{profile.display_name}</span><ChevronDown className="size-3.5 text-muted-foreground" /></Button>
