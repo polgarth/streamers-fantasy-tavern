@@ -68,6 +68,7 @@ const en: TermsDocument = {
       `We don't check Content before it is published, but we may review, edit (for example remove personal data or offensive words), hide, archive or remove Content that breaks these Terms or the law.`,
     ] },
     { id: "moderation", title: "7. Moderation, reports and appeals", blocks: [
+      `**Private messages.** These Terms apply to private messages too. We don't read conversations. If you report a message, moderators see that message and up to four before it. You can block any member so they can't message you.`,
       `**Reporting.** Anyone can report Content with the Report button, or by email, especially for illegal content. Tell us where it is, why you think it is illegal or breaks these Terms, and how to contact you. We handle reports promptly and fairly.`,
       `**What we may do.** We may hide, archive or remove Content, lock discussions, issue a **warning**, **mute** an account (it can read but not post, comment, reply or vote) or **ban** it (it is signed out and can't sign in). Mutes and bans last from 1 to 30 days, or are permanent for serious or repeated breaches. We choose the measure according to how serious the breach is, and may act at once when others are at risk.`,
       `**Reasons.** When we restrict your Content or account, we tell you what we did and why, unless the law forbids it or the Content is spam.`,
@@ -192,6 +193,7 @@ const pl: TermsDocument = {
       `Nie sprawdzamy Treści przed publikacją, ale możemy je przeglądać, edytować (np. usuwać dane osobowe lub obraźliwe słowa), ukrywać, archiwizować lub usuwać, jeśli naruszają Regulamin lub prawo.`,
     ] },
     { id: "moderation", title: "7. Moderacja, zgłoszenia i odwołania", blocks: [
+      `**Wiadomości prywatne.** Regulamin obowiązuje także w wiadomościach prywatnych. Nie czytamy rozmów. Jeśli zgłosisz wiadomość, moderatorzy zobaczą ją oraz maksymalnie cztery wcześniejsze. Każdego użytkownika możesz zablokować, żeby nie mógł do Ciebie pisać.`,
       `**Zgłoszenia.** Każdy może zgłosić Treść przyciskiem Report lub e-mailem, zwłaszcza treści nielegalne. Wskaż, gdzie się znajduje, dlaczego uważasz ją za nielegalną lub sprzeczną z Regulaminem, i jak się z Tobą skontaktować. Zgłoszenia rozpatrujemy niezwłocznie i rzetelnie.`,
       `**Co możemy zrobić.** Możemy ukryć, zarchiwizować lub usunąć Treść, zamknąć dyskusję, udzielić **ostrzeżenia**, **wyciszyć** konto (może czytać, ale nie może pisać, komentować, odpowiadać ani głosować) lub je **zablokować** (zostaje wylogowane i nie może się zalogować). Wyciszenie i blokada trwają od 1 do 30 dni, a przy poważnych lub powtarzających się naruszeniach mogą być bezterminowe. Środek dobieramy do wagi naruszenia i możemy działać natychmiast, gdy zagrożeni są inni.`,
       `**Uzasadnienie.** Gdy ograniczamy Twoje Treści lub konto, informujemy, co zrobiliśmy i dlaczego, chyba że zabrania tego prawo lub chodzi o spam.`,

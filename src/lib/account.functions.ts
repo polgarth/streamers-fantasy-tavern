@@ -27,6 +27,32 @@ export const getMyAccount = createServerFn({ method: "GET" })
   });
 
 /** Streamers you follow, by username, with their tag name if they have one. */
+/** Your conversations with every message in them, plus the members you blocked. */
+async function privateMessages(db: AuthedClient, me: string) {
+  const [conversations, blocks, reports] = await Promise.all([
+    db.from("conversations").select("id,user_a,user_b,created_at").order("created_at"),
+    db.from("user_blocks").select("blocked_id,created_at").eq("blocker_id", me).order("created_at"),
+    db.from("message_reports").select("reason,details,status,context,created_at").eq("reporter_id", me).order("created_at"),
+  ]);
+  fail(conversations.error); fail(blocks.error); fail(reports.error);
+  const rows = conversations.data ?? [];
+  const messages = rows.length ? await db.from("messages").select("conversation_id,sender_id,body,created_at").in("conversation_id", rows.map((row) => row.id)).order("created_at") : { data: [], error: null };
+  fail(messages.error);
+  const ids = [...new Set([...rows.flatMap((row) => [row.user_a, row.user_b]), ...(blocks.data ?? []).map((row) => row.blocked_id)])];
+  const people = ids.length ? await db.from("profiles").select("id,username").in("id", ids) : { data: [], error: null };
+  fail(people.error);
+  const name = new Map((people.data ?? []).map((row) => [row.id, row.username]));
+  return {
+    conversations: rows.map((row) => ({
+      with: name.get(row.user_a === me ? row.user_b : row.user_a) ?? null,
+      started_at: row.created_at,
+      messages: (messages.data ?? []).filter((message) => message.conversation_id === row.id).map((message) => ({ from: message.sender_id === me ? "you" : name.get(message.sender_id) ?? null, body: message.body, sent_at: message.created_at })),
+    })),
+    blockedMembers: (blocks.data ?? []).map((row) => ({ username: name.get(row.blocked_id) ?? null, blocked_at: row.created_at })),
+    messagesReported: reports.data ?? [],
+  };
+}
+
 async function followedStreamers(db: AuthedClient, rows: { tag_id: string; notify: boolean; created_at: string }[]) {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.tag_id);
@@ -96,6 +122,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       titles: titles.data ?? [],
       moderationActions: sanctions.data ?? [],
       streamerApplications: applications.data ?? [],
+      privateMessages: await privateMessages(db, id),
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
     };

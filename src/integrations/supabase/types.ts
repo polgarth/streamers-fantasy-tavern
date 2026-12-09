@@ -355,6 +355,32 @@ export type Database = {
           { foreignKeyName: "admin_notifications_application_id_fkey"; columns: ["application_id"]; isOneToOne: false; referencedRelation: "streamer_applications"; referencedColumns: ["id"] },
         ]
       }
+      conversations: {
+        Row: { a_read_at: string | null; b_read_at: string | null; created_at: string; id: string; last_message_at: string; user_a: string; user_b: string }
+        Insert: { a_read_at?: string | null; b_read_at?: string | null; created_at?: string; id?: string; last_message_at?: string; user_a: string; user_b: string }
+        Update: { a_read_at?: string | null; b_read_at?: string | null; created_at?: string; id?: string; last_message_at?: string; user_a?: string; user_b?: string }
+        Relationships: []
+      }
+      messages: {
+        Row: { body: string; conversation_id: string; created_at: string; id: string; sender_id: string }
+        Insert: { body: string; conversation_id: string; created_at?: string; id?: string; sender_id: string }
+        Update: { body?: string; conversation_id?: string; created_at?: string; id?: string; sender_id?: string }
+        Relationships: [
+          { foreignKeyName: "messages_conversation_id_fkey"; columns: ["conversation_id"]; isOneToOne: false; referencedRelation: "conversations"; referencedColumns: ["id"] },
+        ]
+      }
+      user_blocks: {
+        Row: { blocked_id: string; blocker_id: string; created_at: string }
+        Insert: { blocked_id: string; blocker_id: string; created_at?: string }
+        Update: { blocked_id?: string; blocker_id?: string; created_at?: string }
+        Relationships: []
+      }
+      message_reports: {
+        Row: { context: Json; created_at: string; details: string; id: string; message_id: string; reason: string; reported_user_id: string; reporter_id: string; resolved_at: string | null; resolved_by: string | null; status: string }
+        Insert: { context: Json; created_at?: string; details?: string; id?: string; message_id: string; reason: string; reported_user_id: string; reporter_id: string; resolved_at?: string | null; resolved_by?: string | null; status?: string }
+        Update: { context?: Json; created_at?: string; details?: string; id?: string; message_id?: string; reason?: string; reported_user_id?: string; reporter_id?: string; resolved_at?: string | null; resolved_by?: string | null; status?: string }
+        Relationships: []
+      }
       stream_slots: {
         Row: { created_at: string; ends: string; id: string; profile_id: string; starts: string; title: string; weekday: number }
         Insert: { created_at?: string; ends: string; id?: string; profile_id: string; starts: string; title?: string; weekday: number }
@@ -648,6 +674,10 @@ export type Database = {
       set_my_frame_effect_color: { Args: { _grant_id: string; _color: string | null }; Returns: undefined }
       admin_wear_frame: { Args: { _frame_id: string }; Returns: string }
       review_streamer_application: { Args: { _application_id: string; _approve: boolean }; Returns: undefined }
+      send_message: { Args: { _recipient: string; _body: string }; Returns: string }
+      mark_conversation_read: { Args: { _conversation_id: string }; Returns: undefined }
+      my_unread_conversations: { Args: never; Returns: number }
+      report_message: { Args: { _message_id: string; _reason: string; _details: string }; Returns: string }
       set_member_role: { Args: { _user_id: string; _role: Database["public"]["Enums"]["app_role"] }; Returns: undefined }
       my_tag_stats: { Args: never; Returns: { followers: number; notify_on: number }[] }
       my_tag_followers: { Args: never; Returns: { username: string; display_name: string; avatar_url: string | null; role: Database["public"]["Enums"]["app_role"]; is_live: boolean; followed_at: string; shows_tag: boolean }[] }
