@@ -9,6 +9,8 @@ import { Avatar } from "@/components/community/Avatar";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button } from "@/components/ui/button";
+import { DiscordIcon } from "@/components/community/DiscordIcon";
+import { origin } from "@/lib/story";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
@@ -34,6 +36,7 @@ function Index() {
           <h1 className="font-editorial text-4xl font-bold leading-[1.08] text-foreground md:text-5xl">Where Fantasy<br />Streamers Gather</h1>
           <p className="mt-5 max-w-sm font-editorial text-lg leading-6 text-foreground/90">Blogs, forums and live streams for Final Fantasy, Zelda &amp; beyond.</p>
           <Button asChild size="lg" className="guild-button mt-7 h-14 w-full max-w-sm font-editorial text-xl font-bold"><Link to="/live"><Radio className="size-5" />LIVE<ArrowRight className="size-5" /></Link></Button>
+          <p className="mt-5 flex max-w-sm flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/85"><DiscordIcon className="size-4 text-crystal" /><span>Born in <a href={origin.discordUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline">{origin.creator}'s Discord</a></span><span aria-hidden="true">·</span><Link to="/about" className="font-semibold text-primary underline-offset-4 hover:underline">Our story</Link></p>
         </div>
       </div>
       <p className="absolute bottom-5 right-8 hidden text-right text-[0.6rem] font-semibold uppercase leading-4 tracking-[0.12em] text-foreground lg:block">Different worlds<br />Same community</p>
