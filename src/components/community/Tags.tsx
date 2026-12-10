@@ -31,6 +31,18 @@ import {
   unfollowTag,
   uploadMyTagLogo,
 } from "@/lib/tags.functions";
+import {
+  myPushStatusQuery,
+  removePushSubscription,
+  savePushSubscription,
+} from "@/lib/push.functions";
+import {
+  currentPushSubscription,
+  pushSupport,
+  subscribeThisDevice,
+  unsubscribeThisDevice,
+  type PushSupport,
+} from "@/lib/push-client";
 import { errorMessage, formatDate } from "@/lib/format";
 import { tagLogoRules } from "@/lib/image-check";
 import { tagLogoUrl, type TagBadge as TagBadgeData } from "@/lib/tags";
@@ -141,7 +153,7 @@ export function FollowStreamerButton({
             () => setTagNotify({ data: { tagId: streamer.id, notify: !follow.notify } }),
             follow.notify
               ? "Live notifications off"
-              : "Live notifications on. They start arriving once notifications launch.",
+              : "Live notifications on. Make sure notifications are also turned on for this device in My profile.",
           )
         }
       >
@@ -169,9 +181,12 @@ export function FollowedTags() {
     <div>
       <p className="text-sm leading-6 text-muted-foreground">
         Streamers you follow. If a streamer has a tag, you can show it next to your name. Choose
-        whose live streams you want to hear about; notifications will start once they launch on the
-        site. A streamer can see your name and profile in their list of followers.
+        whose live streams you want to hear about. A streamer can see your name and profile in their
+        list of followers.
       </p>
+      <div className="mt-5">
+        <DeviceNotifications />
+      </div>
       {isLoading || !data ? (
         <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
       ) : !data.follows.length ? (
@@ -287,6 +302,135 @@ export function FollowedTags() {
 }
 
 /** Streamer panel: everyone who follows you, newest first, each linking to their profile. */
+/** Turns live notifications on or off for the device the member is using now. */
+export function DeviceNotifications() {
+  const queryClient = useQueryClient();
+  const { data: status } = useQuery(myPushStatusQuery());
+  const [support, setSupport] = useState<PushSupport | null>(null);
+  const [endpoint, setEndpoint] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setSupport(pushSupport());
+    void currentPushSubscription()
+      .then((subscription) => setEndpoint(subscription?.endpoint ?? null))
+      .catch(() => setEndpoint(null));
+  }, []);
+  const enabled = Boolean(endpoint && status?.endpoints.includes(endpoint));
+  const otherDevices = (status?.endpoints.length ?? 0) - (enabled ? 1 : 0);
+
+  async function toggle() {
+    setBusy(true);
+    try {
+      if (enabled) {
+        const removed = await unsubscribeThisDevice();
+        await removePushSubscription({ data: { endpoint: removed ?? endpoint } });
+        setEndpoint(null);
+        toast.success("Notifications are off on this device");
+      } else {
+        const subscription = await subscribeThisDevice();
+        await savePushSubscription({ data: subscription });
+        setEndpoint(subscription.endpoint);
+        toast.success("Notifications are on for this device");
+      }
+      await queryClient.invalidateQueries({ queryKey: ["my-push"] });
+    } catch (error) {
+      toast.error(errorMessage(error));
+      setSupport(pushSupport());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border bg-background/40 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          {enabled ? (
+            <Bell className="size-4 text-crystal" />
+          ) : (
+            <BellOff className="size-4 text-muted-foreground" />
+          )}
+          Notifications on this device
+        </div>
+        {support === "available" && (
+          <Button
+            size="sm"
+            variant={enabled ? "outline" : "default"}
+            disabled={busy || !status}
+            onClick={() => void toggle()}
+          >
+            {enabled ? "Turn off" : "Turn on"}
+          </Button>
+        )}
+      </div>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">
+        {support === null ? (
+          "Checking this browser…"
+        ) : support === "unsupported" ? (
+          "This browser can't receive notifications. Try Chrome, Edge, Firefox or Safari."
+        ) : support === "denied" ? (
+          "Notifications are blocked for this site. Allow them in your browser's site settings, then reload this page."
+        ) : support === "ios-home-screen" ? (
+          <>
+            On iPhone and iPad, notifications work from the home-screen app (iOS 16.4 or later): tap{" "}
+            <strong>Share</strong>, then <strong>Add to Home Screen</strong>, open The Crystal
+            Tavern from your home screen, sign in and turn notifications on there.
+          </>
+        ) : enabled ? (
+          "You'll get a notification when a streamer you've switched on below goes live. You can turn this off at any time."
+        ) : (
+          "Your browser will ask for permission. We only send notifications for the streamers you switch on below."
+        )}
+        {otherDevices > 0 &&
+          ` Also on ${otherDevices} other ${otherDevices === 1 ? "device" : "devices"}.`}
+      </p>
+    </div>
+  );
+}
+
+/** Streamer panel: what pressing Go live sends, and how many notifications are left today. */
+export function LivePushStatus() {
+  const { data } = useQuery(myPushStatusQuery());
+  if (!data) return <p className="text-sm text-muted-foreground">Checking notifications…</p>;
+  if (!data.maySend)
+    return (
+      <p className="text-sm leading-6 text-muted-foreground">
+        Live notifications are sent by streamers. Ask an administrator for the streamer role.
+      </p>
+    );
+  const left = Math.max(data.dailyLimit - data.sentLast24h, 0);
+  return (
+    <div className="grid grid-cols-1 gap-4 text-sm leading-6">
+      <p className="text-muted-foreground">
+        When you press <span className="text-foreground">Go live</span>, followers who switched
+        notifications on for you get "<span className="text-foreground">… is streaming</span>",
+        which opens the channel you picked. Switching channels while you're already live doesn't
+        send another one.
+      </p>
+      <dl className="grid grid-cols-2 gap-2">
+        <div className="rounded-md border bg-background/40 p-3">
+          <dt className="text-xs text-muted-foreground">Devices notified now</dt>
+          <dd className="mt-1 font-display text-2xl tabular-nums">{data.reachableDevices}</dd>
+        </div>
+        <div className="rounded-md border border-primary/40 bg-primary/5 p-3">
+          <dt className="text-xs text-muted-foreground">Left in the last 24 h</dt>
+          <dd className="mt-1 font-display text-2xl tabular-nums">
+            {left}
+            <span className="text-sm text-muted-foreground"> of {data.dailyLimit}</span>
+          </dd>
+        </div>
+      </dl>
+      {data.reachableDevices === 0 && (
+        <p className="text-xs text-muted-foreground">
+          Nobody would be notified yet. Followers turn notifications on with "Notify me" on your
+          profile and allow them on their device in My profile. A Go live with nobody to notify
+          doesn't count towards the limit.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function TagFollowers() {
   const { data, isLoading, isError, error } = useQuery(myTagFollowersQuery());
   const [search, setSearch] = useState("");

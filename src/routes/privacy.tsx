@@ -163,7 +163,7 @@ function PrivacyPage() {
               ],
               [
                 "Streamers you follow, the streamer tag you show next to your name, and whether you want live notifications from each streamer",
-                "To show the streamers you follow in your profile, show your chosen tag (public) and, once notifications launch, to tell you when those streamers go live. A streamer sees who follows them (your display name, username, avatar, when you followed and whether you show their tag), but not your notification choices. Apart from the tag you choose to show, nobody else can see whom you follow.",
+                "To show the streamers you follow in your profile, show your chosen tag (public) and to tell you when those streamers go live. A streamer sees who follows them (your display name, username, avatar, when you followed and whether you show their tag), but not your notification choices. Apart from the tag you choose to show, nobody else can see whom you follow.",
                 "Providing the service (Art. 6(1)(b))",
               ],
               [
@@ -185,6 +185,11 @@ function PrivacyPage() {
                 "Streamer applications: the channel links and the text about yourself you send, when you sent it, and whether it was approved or rejected and when",
                 "To decide whether to give you the Streamer rank. Only our administrator can read applications; you see your own on the application page. If an application is rejected, you can apply again after 7 days.",
                 "Providing the service you ask for (Art. 6(1)(b))",
+              ],
+              [
+                "For each device where you turn on live notifications: the address your browser's push service gave us and the keys to encrypt messages to it. For streamers: when each live notification was sent and to how many devices",
+                "To send the live notifications you asked for, and to keep each streamer within the daily limit",
+                "Your consent (Art. 6(1)(a)), given by turning notifications on. Turn them off at any time in My profile or your browser.",
               ],
               [
                 "A streamer's own tag name and logo",
@@ -243,6 +248,11 @@ function PrivacyPage() {
                 <strong key="g">Google</strong>,
                 "Sign-in with Google, only if you use it",
                 "Google's global infrastructure",
+              ],
+              [
+                <strong key="p">Your browser's push service</strong>,
+                "Delivers live notifications, only if you turn them on: Google (Chrome, Edge, Android), Mozilla (Firefox) or Apple (Safari). Messages are encrypted so the service can't read them.",
+                "The provider's global infrastructure",
               ],
             ]}
           />
@@ -337,6 +347,10 @@ function PrivacyPage() {
             across days or back to you.
           </p>
           <p>
+            A device stays registered for live notifications until you turn them off, delete your
+            account, or the browser tells us the registration has expired.
+          </p>
+          <p>
             Hosting providers keep technical request logs for a short period for security, under
             their own policies.
           </p>
@@ -391,7 +405,8 @@ function PrivacyPage() {
             </li>
             <li>
               <strong>withdraw consent</strong> to the visitor count at any time in the cookie
-              settings, without affecting anything done before.
+              settings, and to live notifications in My profile or your browser, without affecting
+              anything done before.
             </li>
           </ul>
           <p>

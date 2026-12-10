@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { queryOptions } from "@tanstack/react-query";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { liveStatusInput, profileSchema, streamLinksInput } from "@/lib/validation";
@@ -16,6 +17,8 @@ import {
   type AuthedClient,
 } from "@/lib/community-db";
 import { removeTagLogoFiles } from "@/lib/tags.functions";
+import { notifyLiveFollowers } from "@/lib/push.functions";
+import type { NitroRequest } from "@/lib/visit-tracking";
 
 export const getMyAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -156,6 +159,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       titles,
       sanctions,
       applications,
+      pushDevices,
     ] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
@@ -249,6 +253,11 @@ export const exportMyData = createServerFn({ method: "GET" })
         .select("links,about,status,created_at,reviewed_at")
         .eq("user_id", id)
         .order("created_at"),
+      db
+        .from("push_subscriptions")
+        .select("created_at,last_success_at")
+        .eq("user_id", id)
+        .order("created_at"),
     ]);
     for (const result of [
       profile,
@@ -272,6 +281,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       titles,
       sanctions,
       applications,
+      pushDevices,
     ])
       fail(result.error);
     return {
@@ -310,6 +320,8 @@ export const exportMyData = createServerFn({ method: "GET" })
       titles: titles.data ?? [],
       moderationActions: sanctions.data ?? [],
       streamerApplications: applications.data ?? [],
+      // Devices with live notifications on. Their push addresses and keys are left out on purpose.
+      notificationDevices: pushDevices.data ?? [],
       privateMessages: await privateMessages(db, id),
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
@@ -442,11 +454,25 @@ export const setMyLiveStatus = createServerFn({ method: "POST" })
       .single();
     fail(linkError);
     const url = required(link, "Choose one of your own channels").url;
+    const { data: before, error: beforeError } = await context.supabase
+      .from("profiles")
+      .select("is_live")
+      .eq("id", context.userId)
+      .single();
+    fail(beforeError);
     const { error } = await context.supabase
       .from("profiles")
       .update({ is_live: true, stream_url: url, updated_at: new Date().toISOString() })
       .eq("id", context.userId);
     fail(error);
+    // Only going live (not switching channel while live) notifies followers.
+    if (!before?.is_live) {
+      const request = getRequest() as NitroRequest;
+      const work = notifyLiveFollowers(context.supabase, context.userId, url, request);
+      // Let the Worker finish sending after the response, so Go live stays instant.
+      if (request.waitUntil) request.waitUntil(work);
+      else await work;
+    }
     return { live: true, url };
   });
 

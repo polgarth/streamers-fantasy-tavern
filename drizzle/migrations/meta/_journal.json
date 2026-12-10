@@ -66,6 +66,13 @@
       "breakpoints": true
     },
     {
+      "idx": 9,
+      "version": "7",
+      "when": 1796238178282,
+      "tag": "0009_web_push",
+      "breakpoints": true
+    },
+    {
       "idx": 10,
       "version": "7",
       "when": 1796239951131,
@@ -273,6 +280,13 @@
       "version": "7",
       "when": 1796887349406,
       "tag": "0039_role_frames",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796919306800,
+      "tag": "0040_streamers_send_live_push",
       "breakpoints": true
     }
   ]
