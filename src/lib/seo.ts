@@ -110,5 +110,5 @@ export const organizationJsonLd: JsonLd = {
   "@type": "Organization",
   name: siteName,
   url: absoluteUrl("/"),
-  logo: absoluteUrl("/favicon.ico"),
+  logo: absoluteUrl("/icon-512.png"),
 };
