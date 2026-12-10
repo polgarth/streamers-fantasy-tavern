@@ -774,27 +774,40 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
   const { data: followers } = useQuery(myTagFollowersQuery());
   const { busy, run } = useBusy();
   const [frameId, setFrameId] = useState("");
-  const [username, setUsername] = useState("");
+  const [search, setSearch] = useState("");
   const chosenFrame = frameId || data?.frames[0]?.id || "";
-  const candidates = useMemo(() => {
-    const already = new Set(
-      data?.gifts.filter((gift) => gift.frameId === chosenFrame).map((gift) => gift.username),
-    );
-    return (followers ?? []).filter((person) => !already.has(person.username));
-  }, [data, followers, chosenFrame]);
+  // Followers who already wear the chosen frame, so the list can mark them.
+  const wearing = useMemo(
+    () =>
+      new Set(
+        data?.gifts.filter((gift) => gift.frameId === chosenFrame).map((gift) => gift.username),
+      ),
+    [data, chosenFrame],
+  );
+  const shown = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return [...(followers ?? [])]
+      .filter(
+        (person) =>
+          !needle ||
+          person.display_name.toLowerCase().includes(needle) ||
+          person.username.toLowerCase().includes(needle),
+      )
+      .sort(
+        (a, b) =>
+          Number(wearing.has(a.username)) - Number(wearing.has(b.username)) ||
+          a.display_name.localeCompare(b.display_name),
+      );
+  }, [followers, search, wearing]);
 
   const refreshAll = () => queryClient.invalidateQueries({ queryKey: ["my-frames"] });
-  async function give(event: FormEvent) {
-    event.preventDefault();
-    if (!username || !chosenFrame) return;
+  async function give(username: string, name: string) {
+    if (!chosenFrame) return;
     const done = await run(
       () => giveFrame({ data: { frameId: chosenFrame, username } }),
-      "Frame given",
+      `Frame given to ${name}`,
     );
-    if (done) {
-      setUsername("");
-      await refreshAll();
-    }
+    if (done) await refreshAll();
   }
 
   if (isLoading || !data)
@@ -863,27 +876,56 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
             <Gift className="size-4 text-primary" />
             <p className="eyebrow">Give a frame</p>
           </div>
+          <h2 className="display-title mt-3 text-2xl">Choose who wears your frame</h2>
+
           {data.unlimited ? (
-            <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              <span className="text-foreground">No limit:</span> as an administrator you can give
-              frames to anyone. In the admin panel you can also give any frame to members who don't
-              follow your tag.
+            <p className="mt-4 rounded-md border p-4 text-sm leading-6 text-muted-foreground">
+              <span className="font-semibold text-foreground">No limit.</span> As an administrator
+              you can give your frame to any of your followers. In the admin panel you can also give
+              any frame to members who don't follow your tag.
             </p>
           ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
-              <p className="font-display text-4xl font-semibold tabular-nums">
-                {data.given}
-                <span className="text-muted-foreground"> / {data.limit}</span>
-              </p>
-              <p className="text-sm leading-6 text-muted-foreground">
-                <span className="text-foreground">How many you can give:</span>{" "}
+            <>
+              <dl className="mt-5 grid grid-cols-3 gap-2 sm:max-w-lg sm:gap-3">
+                {[
+                  { label: "You can give", value: data.limit, hint: "at a time" },
+                  { label: "Given", value: data.given, hint: "wearing it now" },
+                  {
+                    label: "Left",
+                    value: Math.max(0, data.limit - data.given),
+                    hint: "to give",
+                    accent: true,
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className={cn(
+                      "rounded-lg border px-3 py-3 text-center",
+                      stat.accent && "border-primary/50 bg-primary/10",
+                    )}
+                  >
+                    <dt className="text-[0.7rem] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {stat.label}
+                    </dt>
+                    <dd
+                      className={cn(
+                        "mt-1 font-display text-3xl font-semibold tabular-nums",
+                        stat.accent && "text-primary",
+                      )}
+                    >
+                      {stat.value}
+                    </dd>
+                    <dd className="text-[0.7rem] text-muted-foreground">{stat.hint}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">
                 {data.moreGifts
-                  ? "with your yearly plan, 20% of your followers, rounded down, but always at least 3"
-                  : "10% of your followers, rounded down, but always at least 1"}
-                . You have {data.followers} {data.followers === 1 ? "follower" : "followers"}, so up
-                to {data.limit} {data.limit === 1 ? "viewer" : "viewers"} can wear your frame at a
-                time. Taking a frame back frees a place. If you lose followers, nobody loses their
-                frame; you just can't give new ones until you're below the limit again.
+                  ? "With your yearly plan you can give 20% of your followers, rounded down, but always at least 3"
+                  : "You can give 10% of your followers, rounded down, but always at least 1"}
+                . You have {data.followers} {data.followers === 1 ? "follower" : "followers"}.
+                Taking a frame back frees a place. If you lose followers, nobody loses their frame;
+                you just can't give new ones until you're below the limit again.
                 {!data.moreGifts && (
                   <>
                     {" "}
@@ -898,7 +940,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
                   </>
                 )}
               </p>
-            </div>
+            </>
           )}
           <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -922,59 +964,113 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
             </span>
           </p>
 
-          <form
-            onSubmit={(event) => void give(event)}
-            className="mt-6 flex flex-wrap items-end gap-3"
-          >
-            {data.frames.length > 1 && (
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                Frame
-                <select
-                  className="form-field mt-0 h-10 min-w-36"
-                  value={chosenFrame}
-                  onChange={(event) => setFrameId(event.target.value)}
-                >
-                  {data.frames.map((frame, index) => (
-                    <option key={frame.id} value={frame.id}>
-                      Frame {index + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          {data.frames.length > 1 && (
+            <div className="mt-6 flex flex-wrap gap-2" role="radiogroup" aria-label="Frame to give">
+              {data.frames.map((frame, index) => {
+                const checked = frame.id === chosenFrame;
+                return (
+                  <label
+                    key={frame.id}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-colors hover:border-primary/60",
+                      checked && "border-primary bg-primary/10 text-primary",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="gift-frame"
+                      className="sr-only"
+                      checked={checked}
+                      onChange={() => setFrameId(frame.id)}
+                    />
+                    <span className="grid size-9 shrink-0 place-items-center">
+                      <FramedPreview
+                        person={null}
+                        picture={frame.picture}
+                        kind="gift"
+                        effects={false}
+                        className="size-7 text-[0.6rem]"
+                      />
+                    </span>
+                    Frame {index + 1}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display text-lg font-semibold">Your followers</h3>
+                <p className="text-xs text-muted-foreground">
+                  Only members who follow your tag can receive your frame.
+                </p>
+              </div>
+              {(followers?.length ?? 0) > 6 && (
+                <input
+                  type="search"
+                  className="form-field mt-0 h-9 w-full sm:w-56"
+                  placeholder="Search followers"
+                  aria-label="Search followers"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              )}
+            </div>
+            {!followers ? (
+              <p className="mt-4 text-sm text-muted-foreground">Loading followers…</p>
+            ) : !followers.length ? (
+              <p className="mt-4 rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
+                Nobody follows your tag yet. Share your profile with your viewers: once they follow
+                you, they appear here.
+              </p>
+            ) : !shown.length ? (
+              <p className="mt-4 text-sm text-muted-foreground">Nobody matches “{search}”.</p>
+            ) : (
+              <ul className="mt-4 grid max-h-[28rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {shown.map((person) => {
+                  const has = wearing.has(person.username);
+                  return (
+                    <li
+                      key={person.username}
+                      className="flex min-w-0 items-center gap-3 rounded-md border px-3 py-2.5"
+                    >
+                      <Avatar author={person} className="size-9 shrink-0 text-xs" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {person.display_name}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          @{person.username}
+                        </span>
+                      </span>
+                      {has ? (
+                        <span className="shrink-0 text-xs font-semibold text-primary">Wearing</span>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="shrink-0"
+                          disabled={busy || full}
+                          onClick={() => void give(person.username, person.display_name)}
+                        >
+                          <Gift />
+                          Give
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-            <label className="grid min-w-56 flex-1 gap-1 text-xs text-muted-foreground">
-              Follower
-              <select
-                className="form-field mt-0 h-10"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                disabled={full || !candidates.length}
-              >
-                <option value="">
-                  {!followers
-                    ? "Loading followers…"
-                    : !candidates.length
-                      ? "No followers without this frame"
-                      : "Choose a follower"}
-                </option>
-                {candidates.map((person) => (
-                  <option key={person.username} value={person.username}>
-                    {person.display_name} (@{person.username})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button type="submit" disabled={busy || full || !username}>
-              <Gift />
-              Give frame
-            </Button>
             {full && (
-              <p className="basis-full text-xs text-muted-foreground">
-                You've given all {data.limit} of your frames. Take one back to give it to someone
-                else.
+              <p className="mt-3 text-xs text-muted-foreground">
+                You've given all {data.limit} of your frames. Take one back below to give it to
+                someone else.
               </p>
             )}
-          </form>
+          </div>
         </section>
       )}
 
