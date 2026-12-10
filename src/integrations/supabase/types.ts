@@ -415,9 +415,9 @@ export type Database = {
         ]
       }
       avatar_frames: {
-        Row: { created_at: string; flag_path: string | null; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string; effect: string }
-        Insert: { created_at?: string; flag_path?: string | null; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string; effect?: string }
-        Update: { created_at?: string; flag_path?: string | null; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string; effect?: string }
+        Row: { created_at: string; flag_path: string | null; full_path: string; hole: number; id: string; name: string; simple_path: string; spark_color: string; effect: string; for_role: Database["public"]["Enums"]["app_role"] | null }
+        Insert: { created_at?: string; flag_path?: string | null; full_path: string; hole: number; id?: string; name: string; simple_path: string; spark_color?: string; effect?: string; for_role?: Database["public"]["Enums"]["app_role"] | null }
+        Update: { created_at?: string; flag_path?: string | null; full_path?: string; hole?: number; id?: string; name?: string; simple_path?: string; spark_color?: string; effect?: string; for_role?: Database["public"]["Enums"]["app_role"] | null }
         Relationships: []
       }
       frame_owners: {

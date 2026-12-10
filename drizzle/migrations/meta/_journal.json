@@ -267,6 +267,13 @@
       "when": 1796886905642,
       "tag": "0038_simple_frames",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796887349406,
+      "tag": "0039_role_frames",
+      "breakpoints": true
     }
   ]
 }
