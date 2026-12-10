@@ -89,7 +89,10 @@ export function SiteFooter() {
       <div className="border-t py-5 text-xs tracking-wide text-muted-foreground">
         <div className="section-shell flex flex-col items-center justify-between gap-3 sm:flex-row">
           <span>© 2026 The Crystal Tavern. Made for adventurers, by adventurers.</span>
-          <span className="flex gap-5">
+          <span className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+            <Link to="/help" className="hover:text-primary">
+              Help
+            </Link>
             <Link to="/about" className="hover:text-primary">
               Our story
             </Link>

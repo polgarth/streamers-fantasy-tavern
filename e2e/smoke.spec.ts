@@ -33,7 +33,7 @@ test("private pages send visitors to sign in", async ({ page }) => {
   await expect(page).toHaveURL(/\/auth/);
 });
 
-for (const path of ["/blog", "/forum", "/about", "/privacy", "/terms"]) {
+for (const path of ["/blog", "/forum", "/about", "/help", "/privacy", "/terms"]) {
   test(`${path} opens`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
@@ -44,4 +44,15 @@ for (const path of ["/blog", "/forum", "/about", "/privacy", "/terms"]) {
 test("unknown pages show a not-found page", async ({ page }) => {
   await page.goto("/this-page-does-not-exist");
   await expect(page.getByText(/not found|404/i).first()).toBeVisible();
+});
+
+test("the help page search narrows the answers", async ({ page }) => {
+  await page.goto("/help");
+  // Type only after React has taken over the page.
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("searchbox", { name: "Search the questions" }).fill("become streamer");
+  await expect(page.getByText("How do I become a streamer?")).toBeVisible();
+  await expect(page.getByText("How do I delete my account?")).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search the questions" }).fill("qwertyuiop");
+  await expect(page.getByText("No answers found")).toBeVisible();
 });

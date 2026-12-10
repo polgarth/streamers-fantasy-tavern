@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ForumRouteImport } from './routes/forum'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -63,6 +64,11 @@ const BlogRoute = BlogRouteImport.update({
 const ForumRoute = ForumRouteImport.update({
   id: '/forum',
   path: '/forum',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LiveRoute = LiveRouteImport.update({
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRoute
   '/forum': typeof ForumRoute
+  '/help': typeof HelpRoute
   '/live': typeof LiveRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRoute
   '/forum': typeof ForumRoute
+  '/help': typeof HelpRoute
   '/live': typeof LiveRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRoute
   '/forum': typeof ForumRoute
+  '/help': typeof HelpRoute
   '/live': typeof LiveRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/forum'
+    | '/help'
     | '/live'
     | '/privacy'
     | '/reset-password'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/forum'
+    | '/help'
     | '/live'
     | '/privacy'
     | '/reset-password'
@@ -312,6 +323,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/blog'
     | '/forum'
+    | '/help'
     | '/live'
     | '/privacy'
     | '/reset-password'
@@ -341,6 +353,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BlogRoute: typeof BlogRoute
   ForumRoute: typeof ForumRoute
+  HelpRoute: typeof HelpRoute
   LiveRoute: typeof LiveRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/forum'
       fullPath: '/forum'
       preLoaderRoute: typeof ForumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/live': {
@@ -573,6 +593,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BlogRoute: BlogRoute,
   ForumRoute: ForumRoute,
+  HelpRoute: HelpRoute,
   LiveRoute: LiveRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
