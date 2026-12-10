@@ -54,7 +54,7 @@ function MessagesPage() {
 
   return (
     <div className="section-shell py-6 sm:py-10">
-      <div className="panel grid h-[calc(100dvh-9rem)] min-h-[28rem] overflow-hidden p-0 md:grid-cols-[19rem_1fr] lg:h-[calc(100dvh-8rem)]">
+      <div className="panel grid grid-cols-1 h-[calc(100dvh-9rem)] min-h-[28rem] overflow-hidden p-0 md:grid-cols-[19rem_1fr] lg:h-[calc(100dvh-8rem)]">
         <aside className={`min-h-0 flex-col border-r ${username ? "hidden md:flex" : "flex"}`}>
           <div className="flex items-center gap-2 border-b px-4 py-4">
             <Mail className="size-5 text-primary" />
@@ -279,7 +279,7 @@ function Thread({ username }: { username: string }) {
             </div>
           </div>
         )}
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {data.messages.map((message) => (
             <Bubble
               key={message.id}

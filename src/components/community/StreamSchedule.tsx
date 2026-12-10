@@ -121,11 +121,11 @@ export function ScheduleView({ schedule }: { schedule: StreamSchedule }) {
         <p className="eyebrow">Stream schedule</p>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">{zoneNote(zone, viewerZone, reference)}</p>
-      <div className="mt-6 grid gap-8 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
         {schedule.slots.length > 0 && (
           <div>
             <h2 className="font-display text-lg">Every week</h2>
-            <ul className="mt-3 grid gap-2">
+            <ul className="mt-3 grid grid-cols-1 gap-2">
               {schedule.slots.map((slot) => {
                 const next = nextSlotOccurrence(slot, zone, reference);
                 return (
@@ -159,7 +159,7 @@ export function ScheduleView({ schedule }: { schedule: StreamSchedule }) {
               No streams planned in the next two weeks.
             </p>
           ) : (
-            <ul className="mt-3 grid gap-2">
+            <ul className="mt-3 grid grid-cols-1 gap-2">
               {upcoming.map((item) => (
                 <OccurrenceRow
                   key={item.key}
@@ -257,7 +257,7 @@ export function UpcomingStreams({ entries }: { entries: UpcomingStreamer[] }) {
           No streams planned for the next seven days yet.
         </p>
       ) : (
-        <ul className="mt-6 grid gap-2">
+        <ul className="mt-6 grid grid-cols-1 gap-2">
           {items.map((item) => {
             const live = item.start <= now && item.end > now;
             return (
@@ -412,7 +412,7 @@ export function ScheduleEditor() {
     JSON.stringify(schedule.slots.map(toDraft).map(({ key: _key, ...slot }) => slot));
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <section className="panel p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <Globe2 className="size-4 text-primary" />
@@ -495,7 +495,7 @@ export function ScheduleEditor() {
           to 02:00).
         </p>
         <form
-          className="mt-6 grid gap-3"
+          className="mt-6 grid grid-cols-1 gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             void run(
@@ -525,7 +525,7 @@ export function ScheduleEditor() {
             return (
               <div
                 key={slot.key}
-                className="grid gap-3 rounded-md border p-3 sm:grid-cols-[9rem_7rem_7rem_1fr_auto] sm:items-end"
+                className="grid grid-cols-1 gap-3 rounded-md border p-3 sm:grid-cols-[9rem_7rem_7rem_1fr_auto] sm:items-end"
               >
                 <label className="form-label">
                   Day
@@ -630,7 +630,7 @@ export function ScheduleEditor() {
         </div>
         <h2 className="display-title mt-3 text-2xl">Add a single stream</h2>
         <form
-          className="mt-6 grid gap-3 sm:grid-cols-[10rem_7rem_7rem_1fr_auto] sm:items-end"
+          className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-[10rem_7rem_7rem_1fr_auto] sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             addStream();
@@ -712,7 +712,7 @@ export function ScheduleEditor() {
             Nothing planned in the next two weeks.
           </p>
         ) : (
-          <ul className="mt-6 grid gap-2">
+          <ul className="mt-6 grid grid-cols-1 gap-2">
             {upcoming.map((item) => (
               <OccurrenceRow
                 key={item.key}

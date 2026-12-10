@@ -202,6 +202,12 @@
   .form-field {
     @apply mt-2 w-full rounded-md border border-input bg-background/60 px-3 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-1 focus:ring-primary;
   }
+  /* A native select grows to fit its longest option; on phones that pushes the page sideways. */
+  select.form-field {
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
   .form-label {
     @apply text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground;
   }

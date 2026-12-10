@@ -35,7 +35,7 @@ export function SeoChecklist(props: {
           {props.excerpt.trim() || "Your short introduction appears here in search results."}
         </p>
       </div>
-      <ul className="mt-4 grid gap-3">
+      <ul className="mt-4 grid grid-cols-1 gap-3">
         {checks.map((check) => (
           <li key={check.label} className="flex gap-2 text-sm">
             {check.ok ? (
@@ -59,7 +59,7 @@ export function SeoChecklist(props: {
       </ul>
       <details className="mt-5 border-t pt-4 text-sm">
         <summary className="cursor-pointer font-semibold">How to write posts people find</summary>
-        <ul className="mt-3 grid list-disc gap-2 pl-5 text-xs leading-5 text-muted-foreground">
+        <ul className="mt-3 grid grid-cols-1 list-disc gap-2 pl-5 text-xs leading-5 text-muted-foreground">
           <li>
             Answer one question a player would type into Google: "how to beat…", "best build for…",
             "where to find…".

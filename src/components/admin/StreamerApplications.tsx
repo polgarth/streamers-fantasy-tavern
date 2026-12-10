@@ -80,7 +80,7 @@ export function StreamerApplications() {
           No applications waiting.
         </p>
       ) : (
-        <ul className="mt-5 grid gap-4">
+        <ul className="mt-5 grid grid-cols-1 gap-4">
           {pending.map((item) => (
             <ApplicationCard
               key={item.id}
@@ -92,7 +92,7 @@ export function StreamerApplications() {
         </ul>
       )}
       {showReviewed && reviewed.length > 0 && (
-        <ul className="mt-5 grid gap-4 border-t pt-5">
+        <ul className="mt-5 grid grid-cols-1 gap-4 border-t pt-5">
           {reviewed.map((item) => (
             <ApplicationCard key={item.id} item={item} />
           ))}
@@ -153,7 +153,7 @@ function ApplicationCard({
           </span>
         )}
       </div>
-      <ul className="mt-3 grid gap-1 text-sm">
+      <ul className="mt-3 grid grid-cols-1 gap-1 text-sm">
         {item.links.map((link) => (
           <li key={link} className="min-w-0">
             <a
