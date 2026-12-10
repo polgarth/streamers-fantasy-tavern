@@ -201,9 +201,9 @@ export function MyFrames() {
       </p>
     );
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <div
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
         role="radiogroup"
         aria-label="Frame you wear"
       >
@@ -377,8 +377,8 @@ export function EffectPicker({
                 : "This frame keeps the effect you choose; others see it once you put the frame on."
               : "This frame doesn't come with effects. Streamers get them for their own frame with the 3-month or yearly plan, and for the frames they give."}
           </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs font-semibold">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="grid grid-cols-1 gap-1 text-xs font-semibold">
               <span className="flex items-center gap-1.5">
                 <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[0.65rem] uppercase tracking-wide text-sky-300">
                   Rare
@@ -410,7 +410,7 @@ export function EffectPicker({
                 ))}
               </select>
             </label>
-            <label className="grid gap-1 text-xs font-semibold">
+            <label className="grid grid-cols-1 gap-1 text-xs font-semibold">
               <span className="flex items-center gap-1.5">
                 <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.65rem] uppercase tracking-wide text-amber-300">
                   Legendary
@@ -596,7 +596,7 @@ export function Wardrobe() {
   );
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <p className="text-sm leading-6 text-muted-foreground">
         As the owner you can wear everything on the Tavern, with no plan, tag or title needed. New
         cosmetics will show up here too.
@@ -613,7 +613,7 @@ export function Wardrobe() {
         {isLoading ? (
           <p className="mt-4 text-sm text-muted-foreground">Loading frames…</p>
         ) : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {(frames ?? []).map((frame) => {
               const wearing = frame.id === wearingFrame?.id;
               return (
@@ -820,7 +820,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
   const pictureOf = (id: string) => data.frames.find((frame) => frame.id === id)?.picture;
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <section className="panel p-6 sm:p-8">
         <div className="flex items-center gap-2">
           <Frame className="size-4 text-primary" />
@@ -839,7 +839,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
         ) : (
           <div className="mt-6 flex flex-wrap gap-8">
             {data.frames.map((frame) => (
-              <div key={frame.id} className="flex items-center gap-5">
+              <div key={frame.id} className="flex items-center gap-12">
                 <figure className="grid justify-items-center gap-2">
                   <span className="grid size-24 place-items-center">
                     <FramedPreview
@@ -1028,7 +1028,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
             ) : !shown.length ? (
               <p className="mt-4 text-sm text-muted-foreground">Nobody matches “{search}”.</p>
             ) : (
-              <ul className="mt-4 grid max-h-[28rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+              <ul className="mt-4 grid max-h-[28rem] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                 {shown.map((person) => {
                   const has = wearing.has(person.username);
                   return (
@@ -1080,7 +1080,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
             Wearing your frame{" "}
             <span className="ml-1 tabular-nums text-muted-foreground">{data.gifts.length}</span>
           </h2>
-          <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {data.gifts.map((gift) => {
               const picture = pictureOf(gift.frameId);
               const person = {
@@ -1233,7 +1233,7 @@ export function AdminFrames() {
       ) : !data.length ? (
         <p className="mt-6 text-sm text-muted-foreground">No frames yet.</p>
       ) : (
-        <ul className="mt-6 grid gap-4 lg:grid-cols-2">
+        <ul className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {data.map((frame) => (
             <li key={frame.id} className="rounded-lg border p-5">
               <div className="flex flex-wrap items-center gap-5">
@@ -1645,10 +1645,10 @@ function FrameForm({
   return (
     <form
       onSubmit={(event) => void save(event)}
-      className="mt-6 grid gap-5 rounded-lg border bg-background/40 p-5"
+      className="mt-6 grid grid-cols-1 gap-5 rounded-lg border bg-background/40 p-5"
     >
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
-        <label className="grid gap-1 text-sm">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_auto]">
+        <label className="grid grid-cols-1 gap-1 text-sm">
           Name (only for administrators)
           <input
             className="form-field mt-0"
@@ -1658,7 +1658,7 @@ function FrameForm({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid grid-cols-1 gap-1 text-sm">
           Effect
           <select
             className="form-field mt-0 h-10"
@@ -1681,7 +1681,7 @@ function FrameForm({
             </optgroup>
           </select>
         </label>
-        <div className="grid gap-1 text-sm">
+        <div className="grid grid-cols-1 gap-1 text-sm">
           <label htmlFor="frame-color">{colourLabel[effect]}</label>
           <div className="flex items-center gap-2">
             <input
@@ -1713,7 +1713,7 @@ function FrameForm({
         effect when the frame comes with effects (full version with a 3-month or yearly plan, or
         given by you with the effect).
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {(
           [
             ["full", "Full version (streamer)", full, setFull, fullPreview],
@@ -1734,7 +1734,7 @@ function FrameForm({
                 <Frame className="size-8 text-muted-foreground" />
               )}
             </span>
-            <label className="grid min-w-0 gap-1 text-sm">
+            <label className="grid grid-cols-1 min-w-0 gap-1 text-sm">
               {label}
               <input
                 type="file"
@@ -1768,7 +1768,7 @@ function FrameForm({
             }}
           />
         </span>
-        <label className="grid min-w-0 flex-1 gap-1 text-sm">
+        <label className="grid grid-cols-1 min-w-0 flex-1 gap-1 text-sm">
           Title flag (optional)
           <input
             type="file"

@@ -39,7 +39,7 @@ export function OnlineIndicator() {
             <p className="mt-4 text-[0.65rem] uppercase tracking-widest text-muted-foreground">
               Busiest pages
             </p>
-            <ul className="mt-2 grid gap-1.5 text-sm">
+            <ul className="mt-2 grid grid-cols-1 gap-1.5 text-sm">
               {pages.map((page) => (
                 <li key={page.path} className="flex items-center justify-between gap-3">
                   <span className="truncate font-mono text-xs text-foreground/85">{page.path}</span>

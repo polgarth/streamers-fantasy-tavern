@@ -168,7 +168,7 @@ function StreamerPanel() {
           </TabsList>
         </div>
 
-        <TabsContent value="profile" className="mt-6 grid gap-8">
+        <TabsContent value="profile" className="mt-6 grid grid-cols-1 gap-8">
           <ProfileSettings />
           <StreamChannels />
         </TabsContent>
@@ -212,7 +212,7 @@ function StreamerPanel() {
         </TabsContent>
         <TabsContent value="notifications" className="mt-6">
           {plan?.features.includes("custom_tag") ? (
-            <div className="grid gap-8">
+            <div className="grid grid-cols-1 gap-8">
               <section className="panel p-6 sm:p-8">
                 <div className="flex items-center gap-2">
                   <Sparkles className="size-4 text-primary" />
@@ -335,7 +335,7 @@ const terms: PremiumTerm[] = [1, 3, 12];
 
 function Subscription({ plan }: { plan: MyPlan | undefined }) {
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <section className="panel p-6 sm:p-8">
         <p className="eyebrow">Your plan</p>
         <div className="mt-3">

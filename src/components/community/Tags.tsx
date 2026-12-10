@@ -183,7 +183,11 @@ export function FollowedTags() {
           page.
         </p>
       ) : (
-        <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
+        <div
+          className="mt-6 grid grid-cols-1 gap-2"
+          role="radiogroup"
+          aria-label="Tag shown next to your name"
+        >
           <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
             <input
               type="radio"
@@ -342,7 +346,7 @@ export function TagFollowers() {
           {!shown.length ? (
             <p className="mt-6 text-sm text-muted-foreground">No followers match "{search}".</p>
           ) : (
-            <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+            <ul className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {shown.map((person) => (
                 <li key={person.username}>
                   <Link
@@ -398,9 +402,9 @@ export function TagEditor() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <form
-        className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
         onSubmit={(event) => {
           event.preventDefault();
           void run(() => saveMyTag({ data: { name } }), own ? "Tag renamed" : "Tag created", true);
@@ -428,7 +432,7 @@ export function TagEditor() {
       </form>
 
       {own && (
-        <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-[auto_1fr] sm:items-center">
           <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border bg-background/40">
             {logo ? (
               <img src={logo} alt={`${own.name} logo`} className="size-full object-cover" />

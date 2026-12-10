@@ -140,7 +140,7 @@ export function SiteHeader() {
                     {role && <RoleBadge role={role} className="mt-2" />}
                     {can(role, "stream_live") && <GoLiveButton className="mt-3 w-full sm:hidden" />}
                   </div>
-                  <div className="grid gap-1 pt-2 text-sm">
+                  <div className="grid grid-cols-1 gap-1 pt-2 text-sm">
                     <Link
                       to="/profile"
                       onClick={() => setAccountOpen(false)}
