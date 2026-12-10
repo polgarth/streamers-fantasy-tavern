@@ -1,5 +1,7 @@
 # The Crystal Tavern
 
+[![CI](https://github.com/polgarth/streamers-fantasy-tavern/actions/workflows/ci.yml/badge.svg)](https://github.com/polgarth/streamers-fantasy-tavern/actions/workflows/ci.yml)
+
 **A community site for fantasy game streamers and their viewers.** It hosts blogs, forums and live streams for Final Fantasy, Zelda and other fantasy series. It runs in production at **[thecrystaltavern.com](https://thecrystaltavern.com)** with real streamers on it.
 
 ![Home page](docs/screenshots/home.png)
