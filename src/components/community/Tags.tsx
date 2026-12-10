@@ -92,10 +92,20 @@ async function enableThisDevice(): Promise<{ ok: boolean; text: string }> {
       text: "Saved, but notifications are blocked for this site. Allow them in your browser's site settings.",
     };
   try {
-    await savePushSubscription({ data: await subscribeThisDevice() });
+    let subscription;
+    try {
+      subscription = await subscribeThisDevice();
+    } catch {
+      // The browser's push service sometimes fails once and works on a second try.
+      subscription = await subscribeThisDevice();
+    }
+    await savePushSubscription({ data: subscription });
     return { ok: true, text: "Live notifications on for this device." };
   } catch (error) {
-    return { ok: false, text: `Saved, but this device isn't registered: ${errorMessage(error)}` };
+    return {
+      ok: false,
+      text: `Saved, but this device isn't registered (${errorMessage(error)}). On Android, turn off battery saving for your browser, then press the bell twice. More tips on the Help page: "I turned notifications on but nothing arrives".`,
+    };
   }
 }
 

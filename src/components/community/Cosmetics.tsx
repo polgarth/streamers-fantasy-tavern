@@ -21,16 +21,27 @@ export function Cosmetics() {
   const { data: fresh, isLoading } = useQuery(myNewItemsQuery());
   const { data: plan } = useQuery(myPlanQuery());
   // Opens on the tab with something new, if there is anything; the menu's
-  // "Wardrobe" link (#wardrobe) opens the Wardrobe.
+  // "Wardrobe" link (#wardrobe) opens the Wardrobe, and the help page links
+  // straight to a tab with #cosmetics-frames, #cosmetics-titles or #cosmetics-tags.
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [tab, setTab] = useState<string | null>(null);
   useEffect(() => {
     if (hash === "wardrobe" && admin) setTab("wardrobe");
+    const linked = hash.startsWith("cosmetics-") ? hash.slice("cosmetics-".length) : null;
+    if (linked === "frames" || linked === "titles" || linked === "tags") setTab(linked);
   }, [hash, admin]);
   const initial = fresh?.titles ? "titles" : "frames";
   return (
     <section id="cosmetics" className="panel scroll-mt-24 p-6 sm:p-8">
       <span id="wardrobe" className="block scroll-mt-24" aria-hidden="true" />
+      {["frames", "titles", "tags"].map((name) => (
+        <span
+          key={name}
+          id={`cosmetics-${name}`}
+          className="block scroll-mt-24"
+          aria-hidden="true"
+        />
+      ))}
       <div className="flex items-center gap-2">
         <Gem className="size-4 text-primary" />
         <p className="eyebrow">Cosmetics</p>

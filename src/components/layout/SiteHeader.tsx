@@ -7,6 +7,7 @@ import {
   Crown,
   Gem,
   Gift,
+  LifeBuoy,
   LogOut,
   Mail,
   Radio,
@@ -217,6 +218,14 @@ export function SiteHeader() {
                         Administration
                       </Link>
                     )}
+                    <Link
+                      to="/help"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-muted"
+                    >
+                      <LifeBuoy />
+                      Help and Q&amp;A
+                    </Link>
                     <Button
                       variant="ghost"
                       onClick={() => {
