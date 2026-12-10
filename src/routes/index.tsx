@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Crown, Flame, Gem, MessageSquare, PlayCircle, Radio } from "lucide-react";
+import { ArrowRight, Crown, Flame, Gem, MessageSquare, Radio } from "lucide-react";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
 import { homeQuery } from "@/lib/content.functions";
 import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { Avatar } from "@/components/community/Avatar";
+import { StreamPreview } from "@/components/community/StreamPreview";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button } from "@/components/ui/button";
@@ -129,25 +130,7 @@ function Index() {
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {data.live.map((profile) => (
                 <article key={profile.id} className="overflow-hidden rounded-md border bg-card/40">
-                  <a
-                    href={profile.stream_url ?? undefined}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="group relative block aspect-video overflow-hidden"
-                  >
-                    <img
-                      src={heroImage}
-                      alt="Fantasy kingdom"
-                      width={1920}
-                      height={768}
-                      loading="lazy"
-                      className="size-full object-cover transition group-hover:scale-105"
-                    />
-                    <span className="absolute left-2 top-2 rounded-sm bg-destructive px-2 py-1 text-[0.65rem] font-bold text-destructive-foreground">
-                      LIVE
-                    </span>
-                    <PlayCircle className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 text-foreground" />
-                  </a>
+                  <StreamPreview profile={profile} />
                   <div className="flex items-center gap-3 p-3">
                     <Avatar author={profile} className="size-8" />
                     <div className="min-w-0">
