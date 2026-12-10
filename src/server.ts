@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { withSecurityHeaders } from "./lib/security-headers";
 import { classifyVisit, recordVisit, statsEnv, type NitroRequest } from "./lib/visit-tracking";
 
 type ServerEntry = {
@@ -79,23 +80,27 @@ function redirectOldHost(request: Request) {
   return Response.redirect(`${publicOrigin}${url.pathname}${url.search}`, 301);
 }
 
+const secure = (response: Response) => withSecurityHeaders(response, { dev: import.meta.env.DEV });
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const moved = redirectOldHost(request);
-    if (moved) return moved;
+    if (moved) return secure(moved);
     try {
       const handler = await getServerEntry();
       const response = await normalizeCatastrophicSsrResponse(
         await handler.fetch(request, env, ctx),
       );
       trackVisit(request, response, env, ctx);
-      return response;
+      return secure(response);
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return secure(
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+      );
     }
   },
 };
