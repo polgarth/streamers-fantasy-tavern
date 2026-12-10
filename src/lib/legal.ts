@@ -7,7 +7,7 @@ export const dataController = "Artur Bęgier, Poland";
 /** Public contact for privacy requests. */
 export const privacyEmail = "streemocrystaltavern@gmail.com";
 
-export const privacyLastUpdated = "9 December 2026";
+export const privacyLastUpdated = "10 December 2026";
 
 /** Minimum age to create an account. */
 export const minimumAge = 16;

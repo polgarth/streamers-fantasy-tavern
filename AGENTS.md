@@ -35,6 +35,7 @@ use the editor.
 
 - The app now runs on its own Supabase project (`rugemymjkobxdtacvbke`), not Lovable Cloud; this overrides the "Database" rule in the Lovable block above. Add schema changes as new files in `drizzle/migrations/` with a `meta/_journal.json` entry and apply them with `npx drizzle-kit migrate` using `DATABASE_URL` from `.env.local` (never commit it).
 - Visit statistics are recorded by `src/server.ts` in production only. The Worker needs the secret `STATS_INGEST_KEY` (Cloudflare → crystal-tavern → Settings → Variables and Secrets); its SHA-256 hash lives in `site_stats_ingest_keys`. To rotate it, insert the new hash there, update the secret, then delete the old hash.
+- Live notifications (Web Push) are sent from `setMyLiveStatus` through `notifyLiveFollowers` in `src/lib/push.functions.ts`, using `src/lib/web-push.ts` (WebCrypto, RFC 8291 + VAPID). The public key is `VITE_VAPID_PUBLIC_KEY` in `.env`; the Worker needs the secret `VAPID_PRIVATE_KEY` (the pair must match). Who may send is decided by `may_send_live_push()` in the database (admins and streamers); the daily limit by `live_push_daily_limit()`.
 - Premium features are decided by the database: `premium_periods` (written only by the payment webhook as service_role) and `premium_features` (which term unlocks what); check them on the server with `has_entitlement(user, feature)`. `src/lib/premium.ts` only describes features for the interface and must match the seeded list (a test checks this).
 
 ## Architecture

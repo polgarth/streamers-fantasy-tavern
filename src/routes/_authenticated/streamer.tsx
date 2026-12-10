@@ -25,7 +25,7 @@ import { ProfileSettings, StreamChannels } from "@/components/community/ProfileE
 import { ProfileStats } from "@/components/stats/ProfileStats";
 import { ScheduleEditor } from "@/components/community/StreamSchedule";
 import { FrameGiving } from "@/components/community/Frames";
-import { TagEditor, TagFollowers } from "@/components/community/Tags";
+import { LivePushStatus, TagEditor, TagFollowers } from "@/components/community/Tags";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { myPlanQuery, type MyPlan } from "@/lib/account.functions";
@@ -211,8 +211,18 @@ function StreamerPanel() {
           )}
         </TabsContent>
         <TabsContent value="notifications" className="mt-6">
-          {plan?.features.includes("custom_tag") ? (
-            <div className="grid grid-cols-1 gap-8">
+          <div className="grid grid-cols-1 gap-8">
+            <section className="panel p-6 sm:p-8">
+              <div className="flex items-center gap-2">
+                <BellRing className="size-4 text-primary" />
+                <p className="eyebrow">Sent when you go live</p>
+              </div>
+              <h2 className="display-title mt-3 text-2xl">Live notifications</h2>
+              <div className="mt-3 max-w-2xl">
+                <LivePushStatus />
+              </div>
+            </section>
+            {plan?.features.includes("custom_tag") ? (
               <section className="panel p-6 sm:p-8">
                 <div className="flex items-center gap-2">
                   <Sparkles className="size-4 text-primary" />
@@ -220,38 +230,23 @@ function StreamerPanel() {
                 </div>
                 <h2 className="display-title mt-3 text-2xl">Your tag</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  Your followers can wear your tag next to their name across the Tavern. They can
-                  also ask to be notified when you go live.
+                  Your followers can wear your tag next to their name across the Tavern.
                 </p>
                 <div className="mt-6">
                   <TagEditor />
                 </div>
               </section>
-              <section className="panel p-6 sm:p-8">
-                <div className="flex items-center gap-2">
-                  <BellRing className="size-4 text-primary" />
-                  <p className="eyebrow">Coming next</p>
-                </div>
-                <h2 className="display-title mt-3 text-2xl">Live notifications</h2>
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  Followers can already switch notifications on for you. When sending launches,
-                  they'll get a "{profile.display_name} is streaming" notification that opens the
-                  channel you choose.
-                </p>
-              </section>
-            </div>
-          ) : (
-            <PremiumTab
-              plan={plan}
-              features={["custom_tag", "viewer_push"]}
-              title="Your tag and live notifications"
-              onSeePlans={() => setTab("subscription")}
-            >
-              Your followers wear your tag next to their name, and can switch on notifications for
-              you. When you go live they get a "{profile.display_name} is streaming" notification
-              that opens the channel you choose.
-            </PremiumTab>
-          )}
+            ) : (
+              <PremiumTab
+                plan={plan}
+                features={["custom_tag"]}
+                title="Your tag"
+                onSeePlans={() => setTab("subscription")}
+              >
+                Your followers wear your tag next to their name across the Tavern.
+              </PremiumTab>
+            )}
+          </div>
         </TabsContent>
         <TabsContent value="subscription" className="mt-6">
           <Subscription plan={plan} />

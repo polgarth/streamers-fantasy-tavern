@@ -1003,6 +1003,60 @@ export type Database = {
           },
         ];
       };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at: string;
+          last_success_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at?: string;
+          last_success_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          created_at?: string;
+          last_success_at?: string | null;
+        };
+        Relationships: [];
+      };
+      push_sends: {
+        Row: {
+          id: string;
+          streamer_id: string;
+          sent_at: string;
+          recipients: number;
+          delivered: number | null;
+        };
+        Insert: {
+          id?: string;
+          streamer_id: string;
+          sent_at?: string;
+          recipients?: number;
+          delivered?: number | null;
+        };
+        Update: {
+          id?: string;
+          streamer_id?: string;
+          sent_at?: string;
+          recipients?: number;
+          delivered?: number | null;
+        };
+        Relationships: [];
+      };
       premium_features: {
         Row: { feature: string; min_term_months: number };
         Insert: { feature: string; min_term_months: number };
@@ -1058,6 +1112,33 @@ export type Database = {
       };
       delete_my_account: { Args: never; Returns: undefined };
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean };
+      save_push_subscription: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string };
+        Returns: undefined;
+      };
+      claim_live_push: {
+        Args: never;
+        Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[];
+      };
+      finish_live_push: {
+        Args: {
+          p_send_id: string;
+          p_delivered: number;
+          p_delivered_endpoints: string[];
+          p_gone_endpoints: string[];
+        };
+        Returns: undefined;
+      };
+      my_live_push_status: {
+        Args: never;
+        Returns: {
+          may_send: boolean;
+          sent_last_24h: number;
+          daily_limit: number;
+          reachable_devices: number;
+        }[];
+      };
+      may_send_live_push: { Args: { _user_id: string }; Returns: boolean };
       my_entitlements: { Args: never; Returns: string[] };
       frame_gift_limit: {
         Args: { _streamer: string };
