@@ -6,7 +6,13 @@ import { useAuth } from "@/components/auth-provider";
 import { useConsent } from "@/hooks/use-consent";
 import { visitorStorageKey } from "@/lib/consent";
 import { can } from "@/lib/permissions";
-import { emptyPresence, presenceChannel, summarizePresence, type PresenceMeta, type PresenceSummary } from "@/lib/presence";
+import {
+  emptyPresence,
+  presenceChannel,
+  summarizePresence,
+  type PresenceMeta,
+  type PresenceSummary,
+} from "@/lib/presence";
 
 const PresenceContext = createContext<PresenceSummary>(emptyPresence);
 
@@ -38,9 +44,13 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!connect) return;
-    const channel = supabase.channel(presenceChannel, { config: { presence: { key: counted ? visitorId() : crypto.randomUUID() } } });
+    const channel = supabase.channel(presenceChannel, {
+      config: { presence: { key: counted ? visitorId() : crypto.randomUUID() } },
+    });
     channel
-      .on("presence", { event: "sync" }, () => setSummary(summarizePresence(channel.presenceState<PresenceMeta>())))
+      .on("presence", { event: "sync" }, () =>
+        setSummary(summarizePresence(channel.presenceState<PresenceMeta>())),
+      )
       .subscribe((status) => setJoined(status === "SUBSCRIBED"));
     channelRef.current = channel;
     return () => {

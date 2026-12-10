@@ -7,7 +7,10 @@ export const signUpSchema = z.object({
 });
 
 export const profileSchema = z.object({
-  username: z.string().trim().regex(/^[a-zA-Z0-9_]{3,30}$/, "Use 3–30 letters, numbers or underscores"),
+  username: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9_]{3,30}$/, "Use 3–30 letters, numbers or underscores"),
   displayName: z.string().trim().min(2).max(50),
   bio: z.string().trim().max(500),
   avatarUrl: z.union([z.string().url().max(1000), z.literal(""), z.null()]).optional(),
@@ -17,9 +20,21 @@ export const maxStreamLinks = 8;
 
 export const streamLinksInput = z.object({
   // The scheme is lower-cased ("HTTPS://" → "https://"), as the database expects.
-  urls: z.array(z.string().trim().url("Enter a full link starting with https://").max(1000).regex(/^https?:\/\//i, "Enter a full link starting with https://").transform((url) => url.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase())))
+  urls: z
+    .array(
+      z
+        .string()
+        .trim()
+        .url("Enter a full link starting with https://")
+        .max(1000)
+        .regex(/^https?:\/\//i, "Enter a full link starting with https://")
+        .transform((url) => url.replace(/^https?:\/\//i, (scheme) => scheme.toLowerCase())),
+    )
     .max(maxStreamLinks, `Add up to ${maxStreamLinks} channels`)
-    .refine((urls) => new Set(urls.map((url) => url.toLowerCase())).size === urls.length, "Each channel can only be added once"),
+    .refine(
+      (urls) => new Set(urls.map((url) => url.toLowerCase())).size === urls.length,
+      "Each channel can only be added once",
+    ),
 });
 
 export const liveStatusInput = z.object({ linkId: z.string().uuid().nullable() });
@@ -35,7 +50,13 @@ export const postInput = z.object({
 });
 
 export const bannedWordInput = z.object({
-  word: z.string().trim().toLowerCase().min(2).max(60).regex(/^[\p{L}\p{N}' -]+$/u, "Use letters, numbers, spaces or apostrophes"),
+  word: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2)
+    .max(60)
+    .regex(/^[\p{L}\p{N}' -]+$/u, "Use letters, numbers, spaces or apostrophes"),
 });
 
 export const threadInput = z.object({

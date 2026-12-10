@@ -11,7 +11,14 @@ const jitter = 1.9; // how far the bolt zigzags off the line (viewBox units)
 
 const between = ([low, high]: readonly [number, number]) => low + Math.random() * (high - low);
 
-type Bolt = { start: number; direction: 1 | -1; length: number; tail: number; began: number; duration: number };
+type Bolt = {
+  start: number;
+  direction: 1 | -1;
+  length: number;
+  tail: number;
+  began: number;
+  duration: number;
+};
 
 /**
  * Lightning crawling around a frame: small jagged bolts that appear at random
@@ -20,7 +27,15 @@ type Bolt = { start: number; direction: 1 | -1; length: number; tail: number; be
  * only runs while the avatar is on screen and the tab is open, and not at all
  * with reduced motion.
  */
-export function FrameLightning({ url, color, width }: { url: string; color: string; width: string }) {
+export function FrameLightning({
+  url,
+  color,
+  width,
+}: {
+  url: string;
+  color: string;
+  width: string;
+}) {
   const svg = useRef<SVGSVGElement>(null);
   const paths = useRef<SVGPathElement[]>([]);
 
@@ -35,7 +50,9 @@ export function FrameLightning({ url, color, width }: { url: string; color: stri
     let lastFlicker = 0;
     let stopped = false;
 
-    const draw = (d: string) => { for (const path of paths.current) path.setAttribute("d", d); };
+    const draw = (d: string) => {
+      for (const path of paths.current) path.setAttribute("d", d);
+    };
 
     // One jagged line through ring points from `from` for `count` points.
     const jagged = (points: FrameRing, from: number, count: number, direction: 1 | -1) => {
@@ -44,9 +61,12 @@ export function FrameLightning({ url, color, width }: { url: string; color: stri
       const at = (index: number) => points[((index % total) + total) % total]!;
       for (let step = 0; step <= count; step++) {
         const index = from + step * direction;
-        const here = at(index), before = at(index - 1), after = at(index + 1);
+        const here = at(index),
+          before = at(index - 1),
+          after = at(index + 1);
         // Off the line at right angles, less at the two ends so the bolt tapers.
-        const nx = -(after.y - before.y), ny = after.x - before.x;
+        const nx = -(after.y - before.y),
+          ny = after.x - before.x;
         const norm = Math.hypot(nx, ny) || 1;
         const taper = Math.sin((step / Math.max(1, count)) * Math.PI);
         const offset = (Math.random() * 2 - 1) * jitter * (0.35 + taper);
@@ -67,7 +87,11 @@ export function FrameLightning({ url, color, width }: { url: string; color: stri
       frame = 0;
       if (stopped || !ring) return;
       bolts = bolts.filter((bolt) => now - bolt.began < bolt.duration);
-      if (!bolts.length) { draw(""); schedule(); return; }
+      if (!bolts.length) {
+        draw("");
+        schedule();
+        return;
+      }
       if (now - lastFlicker >= flickerMs) {
         lastFlicker = now;
         const total = ring.length;
@@ -90,7 +114,10 @@ export function FrameLightning({ url, color, width }: { url: string; color: stri
     const fire = () => {
       timer = 0;
       if (stopped || !ring) return;
-      if (!visible || document.hidden) { schedule(); return; }
+      if (!visible || document.hidden) {
+        schedule();
+        return;
+      }
       const total = ring.length;
       const make = (): Bolt => ({
         start: Math.floor(Math.random() * total),
@@ -108,9 +135,15 @@ export function FrameLightning({ url, color, width }: { url: string; color: stri
       if (!timer && !stopped) timer = window.setTimeout(fire, between(pauseMs));
     }
 
-    const observer = new IntersectionObserver(([entry]) => { visible = Boolean(entry?.isIntersecting); });
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+    });
     observer.observe(element);
-    void frameRing(url).then((found) => { if (stopped || !found) return; ring = found; schedule(); });
+    void frameRing(url).then((found) => {
+      if (stopped || !found) return;
+      ring = found;
+      schedule();
+    });
 
     return () => {
       stopped = true;
@@ -120,7 +153,23 @@ export function FrameLightning({ url, color, width }: { url: string; color: stri
     };
   }, [url]);
 
-  return <svg ref={svg} className="avatar-lightning" viewBox="0 0 100 100" aria-hidden="true" style={{ width, "--neon": color } as CSSProperties}>
-    {(["glow", "bolt", "core"] as const).map((kind, index) => <path key={kind} ref={(path) => { if (path) paths.current[index] = path; }} className={`avatar-lightning-${kind}`} />)}
-  </svg>;
+  return (
+    <svg
+      ref={svg}
+      className="avatar-lightning"
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      style={{ width, "--neon": color } as CSSProperties}
+    >
+      {(["glow", "bolt", "core"] as const).map((kind, index) => (
+        <path
+          key={kind}
+          ref={(path) => {
+            if (path) paths.current[index] = path;
+          }}
+          className={`avatar-lightning-${kind}`}
+        />
+      ))}
+    </svg>
+  );
 }

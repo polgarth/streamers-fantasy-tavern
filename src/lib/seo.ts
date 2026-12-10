@@ -12,7 +12,8 @@ export const defaultSiteUrl = "https://thecrystaltavern.com";
  * workers.dev address the site also answers on.
  */
 export function siteUrl() {
-  const value = ((import.meta.env["VITE_SITE_URL"] as string | undefined) ?? "").trim() || defaultSiteUrl;
+  const value =
+    ((import.meta.env["VITE_SITE_URL"] as string | undefined) ?? "").trim() || defaultSiteUrl;
   return value.replace(/\/+$/, "");
 }
 
@@ -63,8 +64,10 @@ export function seo(title: string, description: string, options: SeoOptions = {}
     { name: "twitter:image", content: image },
   ];
   if (options.noindex) meta.push({ name: "robots", content: "noindex, nofollow" });
-  if (options.publishedTime) meta.push({ property: "article:published_time", content: options.publishedTime });
-  if (options.modifiedTime) meta.push({ property: "article:modified_time", content: options.modifiedTime });
+  if (options.publishedTime)
+    meta.push({ property: "article:published_time", content: options.publishedTime });
+  if (options.modifiedTime)
+    meta.push({ property: "article:modified_time", content: options.modifiedTime });
 
   const links: Record<string, string>[] = [];
   if (options.path !== undefined) {
@@ -73,8 +76,15 @@ export function seo(title: string, description: string, options: SeoOptions = {}
     meta.push({ property: "og:url", content: canonical });
   }
 
-  const blocks = options.jsonLd ? (Array.isArray(options.jsonLd) ? options.jsonLd : [options.jsonLd]) : [];
-  const scripts = blocks.map((block) => ({ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", ...block }) }));
+  const blocks = options.jsonLd
+    ? Array.isArray(options.jsonLd)
+      ? options.jsonLd
+      : [options.jsonLd]
+    : [];
+  const scripts = blocks.map((block) => ({
+    type: "application/ld+json",
+    children: JSON.stringify({ "@context": "https://schema.org", ...block }),
+  }));
 
   return { meta, links, scripts };
 }
@@ -87,7 +97,12 @@ export function privateSeo(title: string, description: string) {
 export function breadcrumbs(items: { name: string; path: string }[]): JsonLd {
   return {
     "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({ "@type": "ListItem", position: index + 1, name: item.name, item: absoluteUrl(item.path) })),
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
   };
 }
 

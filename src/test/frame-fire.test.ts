@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sidesAndTop } from "@/components/community/FrameFire";
+import { heatAt, sidesAndTop } from "@/lib/frame-heat";
 
 describe("smoke stays off the bottom of the frame", () => {
   it("keeps the sides and top and drops the bottom arc", () => {
@@ -13,16 +13,17 @@ describe("smoke stays off the bottom of the frame", () => {
     expect(kept).toContain(18); // left side
     expect(kept).toContain(27); // top
     expect(kept).not.toContain(9); // bottom
-    for (const index of kept) expect(ring[index]!.y).toBeLessThan(0.5 + 0.4 * Math.sin((40 / 180) * Math.PI) + 1e-9);
+    for (const index of kept)
+      expect(ring[index]!.y).toBeLessThan(0.5 + 0.4 * Math.sin((40 / 180) * Math.PI) + 1e-9);
   });
 });
 
 describe("fireplace heat along the frame", () => {
-  it("never goes out, never exceeds full, and differs from place to place and over time", async () => {
-    const { heatAt } = await import("@/components/community/FrameFire");
+  it("never goes out, never exceeds full, and differs from place to place and over time", () => {
     const phases = [0.3, 1.7, 4.1] as const;
     const samples = [];
-    for (let place = 0; place < 1; place += 0.05) for (let second = 0; second < 10; second += 0.5) samples.push(heatAt(place, second, phases));
+    for (let place = 0; place < 1; place += 0.05)
+      for (let second = 0; second < 10; second += 0.5) samples.push(heatAt(place, second, phases));
     expect(Math.min(...samples)).toBeGreaterThanOrEqual(0.2);
     expect(Math.max(...samples)).toBeLessThanOrEqual(1);
     expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.4);

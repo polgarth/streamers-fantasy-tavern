@@ -5,7 +5,10 @@ import { can } from "@/lib/permissions";
 describe("Online visitor counts", () => {
   it("counts each browser once, even with several tabs open", () => {
     const summary = summarizePresence({
-      visitorA: [{ member: true, path: "/blog" }, { member: true, path: "/forum" }],
+      visitorA: [
+        { member: true, path: "/blog" },
+        { member: true, path: "/forum" },
+      ],
       visitorB: [{ member: false, path: "/blog" }],
       visitorC: [{ member: false, path: "/" }],
     });
@@ -14,12 +17,23 @@ describe("Online visitor counts", () => {
       online: 3,
       members: 1,
       guests: 2,
-      pages: [{ path: "/blog", count: 2 }, { path: "/", count: 1 }, { path: "/forum", count: 1 }],
+      pages: [
+        { path: "/blog", count: 2 },
+        { path: "/", count: 1 },
+        { path: "/forum", count: 1 },
+      ],
     });
   });
 
   it("counts a browser as a member when any of its tabs is signed in", () => {
-    expect(summarizePresence({ visitorA: [{ member: false, path: "/" }, { member: true, path: "/" }] }).members).toBe(1);
+    expect(
+      summarizePresence({
+        visitorA: [
+          { member: false, path: "/" },
+          { member: true, path: "/" },
+        ],
+      }).members,
+    ).toBe(1);
   });
 
   it("is empty when nobody is on the site", () => {

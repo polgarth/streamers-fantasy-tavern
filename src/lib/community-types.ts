@@ -47,7 +47,22 @@ export type Category = {
   position: number;
 };
 
-export type Author = (Pick<Profile, "display_name" | "username" | "avatar_url"> & Partial<Pick<Profile, "bio" | "stream_links" | "role" | "is_live" | "shown_tag" | "frame" | "shown_title" | "legend">>) | null;
+export type Author =
+  | (Pick<Profile, "display_name" | "username" | "avatar_url"> &
+      Partial<
+        Pick<
+          Profile,
+          | "bio"
+          | "stream_links"
+          | "role"
+          | "is_live"
+          | "shown_tag"
+          | "frame"
+          | "shown_title"
+          | "legend"
+        >
+      >)
+  | null;
 export type Post = {
   id: string;
   author_id: string | null;
@@ -154,4 +169,5 @@ export type Account = {
 
 export const deletedMemberName = "Deleted member";
 
-export const authorName = (author: Author | undefined, deleted = false) => author?.display_name ?? (deleted ? deletedMemberName : "Crystal Tavern Editorial");
+export const authorName = (author: Author | undefined, deleted = false) =>
+  author?.display_name ?? (deleted ? deletedMemberName : "Crystal Tavern Editorial");

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { describeTimes, nextSlotOccurrence, occurrences, offsetLabel, offsetMinutes, zonedToUtc, type StreamSchedule } from "@/lib/schedule";
+import {
+  describeTimes,
+  nextSlotOccurrence,
+  occurrences,
+  offsetLabel,
+  offsetMinutes,
+  zonedToUtc,
+  type StreamSchedule,
+} from "@/lib/schedule";
 
 const ny = "America/New_York";
 const warsaw = "Europe/Warsaw";
@@ -35,14 +43,30 @@ describe("occurrences", () => {
       { id: "fri", weekday: 5, starts: "22:00", ends: "02:00", title: "Late" },
     ],
     events: [
-      { id: "skip", kind: "skipped", slot_id: "mon", starts_at: "2026-07-13T22:00:00Z", ends_at: "2026-07-14T02:00:00Z", title: "" },
-      { id: "one", kind: "extra", slot_id: null, starts_at: "2026-07-08T16:00:00Z", ends_at: "2026-07-08T18:00:00Z", title: "Special" },
+      {
+        id: "skip",
+        kind: "skipped",
+        slot_id: "mon",
+        starts_at: "2026-07-13T22:00:00Z",
+        ends_at: "2026-07-14T02:00:00Z",
+        title: "",
+      },
+      {
+        id: "one",
+        kind: "extra",
+        slot_id: null,
+        starts_at: "2026-07-08T16:00:00Z",
+        ends_at: "2026-07-08T18:00:00Z",
+        title: "Special",
+      },
     ],
   };
 
   it("lists weekly slots, skips and one-off streams in order", () => {
     const list = occurrences(schedule, new Date("2026-07-06T12:00:00Z"), 14);
-    expect(list.map((item) => [item.key.split("@")[0], item.start.toISOString(), item.skipped])).toEqual([
+    expect(
+      list.map((item) => [item.key.split("@")[0], item.start.toISOString(), item.skipped]),
+    ).toEqual([
       ["mon", "2026-07-06T22:00:00.000Z", false],
       ["one", "2026-07-08T16:00:00.000Z", false],
       ["fri", "2026-07-11T02:00:00.000Z", false],
@@ -52,7 +76,9 @@ describe("occurrences", () => {
   });
 
   it("ends overnight streams the next day", () => {
-    const friday = occurrences(schedule, new Date("2026-07-06T12:00:00Z"), 14).find((item) => item.slotId === "fri")!;
+    const friday = occurrences(schedule, new Date("2026-07-06T12:00:00Z"), 14).find(
+      (item) => item.slotId === "fri",
+    )!;
     expect(friday.end.toISOString()).toBe("2026-07-11T06:00:00.000Z");
   });
 
@@ -68,14 +94,24 @@ describe("occurrences", () => {
 
 describe("describeTimes", () => {
   it("shows the streamer's time and the viewer's own time", () => {
-    const slot = nextSlotOccurrence({ id: "mon", weekday: 1, starts: "18:00", ends: "22:00", title: "" }, ny, new Date("2026-07-01T00:00:00Z"))!;
-    expect(describeTimes(slot.start, slot.end, ny, warsaw, false)).toEqual({ main: "Mon 18:00–22:00 UTC−4", local: "Tue 00:00–04:00" });
+    const slot = nextSlotOccurrence(
+      { id: "mon", weekday: 1, starts: "18:00", ends: "22:00", title: "" },
+      ny,
+      new Date("2026-07-01T00:00:00Z"),
+    )!;
+    expect(describeTimes(slot.start, slot.end, ny, warsaw, false)).toEqual({
+      main: "Mon 18:00–22:00 UTC−4",
+      local: "Tue 00:00–04:00",
+    });
   });
 
   it("leaves out the day when it is the same and the local time when zones match", () => {
     const start = new Date("2026-07-06T14:00:00Z");
     const end = new Date("2026-07-06T16:00:00Z");
-    expect(describeTimes(start, end, ny, warsaw, false)).toEqual({ main: "Mon 10:00–12:00 UTC−4", local: "16:00–18:00" });
+    expect(describeTimes(start, end, ny, warsaw, false)).toEqual({
+      main: "Mon 10:00–12:00 UTC−4",
+      local: "16:00–18:00",
+    });
     expect(describeTimes(start, end, ny, "America/Toronto", false).local).toBeNull();
     expect(describeTimes(start, end, ny, null, false).local).toBeNull();
   });

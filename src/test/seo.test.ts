@@ -2,14 +2,19 @@ import { describe, expect, it } from "vitest";
 import { seoChecks } from "@/lib/seo-checks";
 import { breadcrumbs, seo } from "@/lib/seo";
 
-const words = (count: number, opening: string) => `${opening} ${Array.from({ length: count }, () => "adventure").join(" ")}`;
+const words = (count: number, opening: string) =>
+  `${opening} ${Array.from({ length: count }, () => "adventure").join(" ")}`;
 
 describe("Blog SEO checklist", () => {
   it("passes a well-prepared Zelda guide", () => {
     const checks = seoChecks({
       title: "Tears of the Kingdom: every shrine on the sky islands",
-      excerpt: "A complete route through the sky island shrines in Tears of the Kingdom, with puzzle tips for each one.",
-      content: words(650, "In Tears of the Kingdom the sky islands hide some of the trickiest shrines."),
+      excerpt:
+        "A complete route through the sky island shrines in Tears of the Kingdom, with puzzle tips for each one.",
+      content: words(
+        650,
+        "In Tears of the Kingdom the sky islands hide some of the trickiest shrines.",
+      ),
       coverImageUrl: "https://example.com/cover.jpg",
       categorySlug: "zelda",
     });
@@ -17,7 +22,13 @@ describe("Blog SEO checklist", () => {
   });
 
   it("flags a short post that never names the game", () => {
-    const checks = seoChecks({ title: "My thoughts", excerpt: "Some thoughts.", content: words(50, "Today I played a bit."), coverImageUrl: "", categorySlug: "final-fantasy" });
+    const checks = seoChecks({
+      title: "My thoughts",
+      excerpt: "Some thoughts.",
+      content: words(50, "Today I played a bit."),
+      coverImageUrl: "",
+      categorySlug: "final-fantasy",
+    });
     expect(checks.filter((check) => !check.ok)).toHaveLength(6);
   });
 });
@@ -25,7 +36,10 @@ describe("Blog SEO checklist", () => {
 describe("Public address", () => {
   it("uses the public domain for canonical links", () => {
     const head = seo("Welcome", "Hello", { path: "/forum/welcome" });
-    expect(head.links).toContainEqual({ rel: "canonical", href: "https://thecrystaltavern.com/forum/welcome" });
+    expect(head.links).toContainEqual({
+      rel: "canonical",
+      href: "https://thecrystaltavern.com/forum/welcome",
+    });
     expect(head.meta).not.toContainEqual({ name: "robots", content: "noindex, nofollow" });
   });
 });
@@ -39,7 +53,9 @@ describe("Page metadata", () => {
   });
 
   it("adds JSON-LD with the schema.org context", () => {
-    const head = seo("Forum", "Talk about games.", { jsonLd: breadcrumbs([{ name: "Home", path: "/" }]) });
+    const head = seo("Forum", "Talk about games.", {
+      jsonLd: breadcrumbs([{ name: "Home", path: "/" }]),
+    });
     const json = JSON.parse(head.scripts[0]!.children);
     expect(json["@context"]).toBe("https://schema.org");
     expect(json["@type"]).toBe("BreadcrumbList");

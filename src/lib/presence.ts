@@ -16,7 +16,10 @@ export type PresenceSummary = {
 
 export const emptyPresence: PresenceSummary = { online: 0, members: 0, guests: 0, pages: [] };
 
-export function summarizePresence(state: Record<string, PresenceMeta[]>, topPages = 5): PresenceSummary {
+export function summarizePresence(
+  state: Record<string, PresenceMeta[]>,
+  topPages = 5,
+): PresenceSummary {
   let members = 0;
   let guests = 0;
   const pages = new Map<string, number>();
@@ -24,7 +27,8 @@ export function summarizePresence(state: Record<string, PresenceMeta[]>, topPage
     if (!metas.length) continue;
     if (metas.some((meta) => meta.member)) members += 1;
     else guests += 1;
-    for (const path of new Set(metas.map((meta) => meta.path))) pages.set(path, (pages.get(path) ?? 0) + 1);
+    for (const path of new Set(metas.map((meta) => meta.path)))
+      pages.set(path, (pages.get(path) ?? 0) + 1);
   }
   const sorted = [...pages.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

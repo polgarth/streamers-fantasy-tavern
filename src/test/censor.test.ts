@@ -14,7 +14,9 @@ describe("Banned word censor", () => {
   });
 
   it("leaves words that merely contain a banned word", () => {
-    expect(censor("A classic assassin passes the class")).toBe("A classic assassin passes the class");
+    expect(censor("A classic assassin passes the class")).toBe(
+      "A classic assassin passes the class",
+    );
   });
 
   it("masks multi-word phrases", () => {

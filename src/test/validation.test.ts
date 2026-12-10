@@ -3,15 +3,22 @@ import { maxStreamLinks, postInput, streamLinksInput } from "@/lib/validation";
 
 describe("Stream channel validation", () => {
   it("accepts several channels from different platforms", () => {
-    const result = streamLinksInput.safeParse({ urls: ["https://twitch.tv/crystalranger", "https://www.tiktok.com/@crystalranger"] });
+    const result = streamLinksInput.safeParse({
+      urls: ["https://twitch.tv/crystalranger", "https://www.tiktok.com/@crystalranger"],
+    });
 
     expect(result.success).toBe(true);
   });
 
   it("rejects duplicates, non-web links and too many channels", () => {
-    expect(streamLinksInput.safeParse({ urls: ["https://twitch.tv/a", "https://TWITCH.tv/a"] }).success).toBe(false);
+    expect(
+      streamLinksInput.safeParse({ urls: ["https://twitch.tv/a", "https://TWITCH.tv/a"] }).success,
+    ).toBe(false);
     expect(streamLinksInput.safeParse({ urls: ["javascript:alert(1)"] }).success).toBe(false);
-    const tooMany = Array.from({ length: maxStreamLinks + 1 }, (_, index) => `https://twitch.tv/channel${index}`);
+    const tooMany = Array.from(
+      { length: maxStreamLinks + 1 },
+      (_, index) => `https://twitch.tv/channel${index}`,
+    );
     expect(streamLinksInput.safeParse({ urls: tooMany }).success).toBe(false);
   });
 });
@@ -26,7 +33,9 @@ describe("Blog post scheduling", () => {
   };
 
   it("accepts a publish time with a timezone", () => {
-    expect(postInput.safeParse({ ...post, publishAt: "2026-12-24T18:00:00.000Z" }).success).toBe(true);
+    expect(postInput.safeParse({ ...post, publishAt: "2026-12-24T18:00:00.000Z" }).success).toBe(
+      true,
+    );
   });
 
   it("rejects a publish time that is not a date", () => {

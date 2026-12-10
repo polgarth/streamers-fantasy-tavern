@@ -5,12 +5,27 @@ export const messageMaxLength = 2000;
 
 export const messageInput = z.object({
   to: z.string().uuid(),
-  body: z.string().trim().min(1, "Write a message first").max(messageMaxLength, `Messages can be up to ${messageMaxLength} characters`),
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a message first")
+    .max(messageMaxLength, `Messages can be up to ${messageMaxLength} characters`),
 });
 
-export const messageReportReasons = ["Harassment or hate", "Spam or scam", "Sexual or violent content", "Other"] as const;
+export const messageReportReasons = [
+  "Harassment or hate",
+  "Spam or scam",
+  "Sexual or violent content",
+  "Other",
+] as const;
 
-export type Correspondent = { id: string; username: string; display_name: string; avatar_url: string | null; role: AppRole | null };
+export type Correspondent = {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: AppRole | null;
+};
 
 export type ConversationSummary = {
   id: string;

@@ -28,7 +28,8 @@ const knownBots: [RegExp, string][] = [
   [/pinterest/i, "Pinterest"],
 ];
 
-const genericBot = /bot\b|bot\/|crawl|spider|slurp|scrapy|python-requests|python-urllib|curl\/|wget\/|go-http-client|node-fetch|axios\/|headlesschrome|phantomjs|httpclient|java\/|libwww|okhttp|uptime|monitor|lighthouse|pingdom/i;
+const genericBot =
+  /bot\b|bot\/|crawl|spider|slurp|scrapy|python-requests|python-urllib|curl\/|wget\/|go-http-client|node-fetch|axios\/|headlesschrome|phantomjs|httpclient|java\/|libwww|okhttp|uptime|monitor|lighthouse|pingdom/i;
 
 /** Name of the crawler behind a user agent, or null for a regular browser. */
 export function detectBot(userAgent: string | null | undefined): string | null {
@@ -38,7 +39,15 @@ export function detectBot(userAgent: string | null | undefined): string | null {
   return genericBot.test(ua) ? "Other bots" : null;
 }
 
-const skippedPrefixes = ["/assets/", "/_serverFn", "/_server", "/@", "/node_modules/", "/src/", "/__"];
+const skippedPrefixes = [
+  "/assets/",
+  "/_serverFn",
+  "/_server",
+  "/@",
+  "/node_modules/",
+  "/src/",
+  "/__",
+];
 const crawlerFiles = new Set(["/robots.txt", "/sitemap.xml"]);
 
 export type VisitKind = { bot: string | null } | null;
@@ -48,7 +57,11 @@ export type VisitKind = { bot: string | null } | null;
  * People: successful GET page loads of HTML documents (prefetches excluded).
  * Bots: any successful GET of a page, plus robots.txt and sitemap.xml.
  */
-export function classifyVisit(request: Request, status: number, contentType: string | null): VisitKind {
+export function classifyVisit(
+  request: Request,
+  status: number,
+  contentType: string | null,
+): VisitKind {
   if (request.method !== "GET" || status >= 400) return null;
   const { pathname } = new URL(request.url);
   if (skippedPrefixes.some((prefix) => pathname.startsWith(prefix))) return null;
@@ -75,20 +88,39 @@ export async function visitorHash(key: string, day: string, ip: string, userAgen
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-type StatsEnv = { supabaseUrl?: string | undefined; publishableKey?: string | undefined; ingestKey?: string | undefined };
+type StatsEnv = {
+  supabaseUrl?: string | undefined;
+  publishableKey?: string | undefined;
+  ingestKey?: string | undefined;
+};
 
 // Nitro passes Cloudflare bindings on the request: req.waitUntil and req.runtime.cloudflare.env.
-export type NitroRequest = Request & { waitUntil?: (promise: Promise<unknown>) => void; runtime?: { cloudflare?: { env?: unknown } } };
+export type NitroRequest = Request & {
+  waitUntil?: (promise: Promise<unknown>) => void;
+  runtime?: { cloudflare?: { env?: unknown } };
+};
 
 /** Settings for recording statistics: Worker bindings first, then process.env. */
 export function statsEnv(request: Request, bindings?: unknown): StatsEnv {
-  const vars = (bindings ?? (request as NitroRequest).runtime?.cloudflare?.env ?? {}) as Record<string, string | undefined>;
-  const read = (name: string) => vars[name] ?? (typeof process === "undefined" ? undefined : process.env[name]);
-  return { supabaseUrl: read("SUPABASE_URL"), publishableKey: read("SUPABASE_PUBLISHABLE_KEY"), ingestKey: read("STATS_INGEST_KEY") };
+  const vars = (bindings ?? (request as NitroRequest).runtime?.cloudflare?.env ?? {}) as Record<
+    string,
+    string | undefined
+  >;
+  const read = (name: string) =>
+    vars[name] ?? (typeof process === "undefined" ? undefined : process.env[name]);
+  return {
+    supabaseUrl: read("SUPABASE_URL"),
+    publishableKey: read("SUPABASE_PUBLISHABLE_KEY"),
+    ingestKey: read("STATS_INGEST_KEY"),
+  };
 }
 
 function clientIp(request: Request) {
-  return request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  return (
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown"
+  );
 }
 
 /** Sends one visit to the database. Never throws: statistics must not break the page. */
@@ -98,14 +130,27 @@ export async function recordVisit(request: Request, kind: NonNullable<VisitKind>
   try {
     let hash: string | null = null;
     if (!kind.bot) {
-      hash = await visitorHash(ingestKey, statsDay(), clientIp(request), request.headers.get("user-agent") ?? "");
+      hash = await visitorHash(
+        ingestKey,
+        statsDay(),
+        clientIp(request),
+        request.headers.get("user-agent") ?? "",
+      );
     }
-    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/record_page_view`, {
-      method: "POST",
-      headers: { apikey: publishableKey, authorization: `Bearer ${publishableKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ p_key: ingestKey, p_visitor_hash: hash, p_bot: kind.bot }),
-    });
-    if (!response.ok) console.error(`[stats] record_page_view failed: ${response.status} ${await response.text()}`);
+    const response = await fetch(
+      `${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/record_page_view`,
+      {
+        method: "POST",
+        headers: {
+          apikey: publishableKey,
+          authorization: `Bearer ${publishableKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ p_key: ingestKey, p_visitor_hash: hash, p_bot: kind.bot }),
+      },
+    );
+    if (!response.ok)
+      console.error(`[stats] record_page_view failed: ${response.status} ${await response.text()}`);
   } catch (error) {
     console.error("[stats] record_page_view failed", error);
   }
@@ -126,14 +171,23 @@ export async function recordProfileVisit(request: Request, username: string, env
     const hash = await visitorHash(ingestKey, statsDay(), clientIp(request), "");
     const bearer = request.headers.get("authorization");
     const signedIn = bearer?.startsWith("Bearer ") && bearer.split(".").length === 3;
-    const headers: Record<string, string> = { apikey: publishableKey, "content-type": "application/json" };
+    const headers: Record<string, string> = {
+      apikey: publishableKey,
+      "content-type": "application/json",
+    };
     if (signedIn) headers["authorization"] = bearer!;
-    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/record_profile_view`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ p_key: ingestKey, p_username: username, p_visitor_hash: hash }),
-    });
-    if (!response.ok) console.error(`[stats] record_profile_view failed: ${response.status} ${await response.text()}`);
+    const response = await fetch(
+      `${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/record_profile_view`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_key: ingestKey, p_username: username, p_visitor_hash: hash }),
+      },
+    );
+    if (!response.ok)
+      console.error(
+        `[stats] record_profile_view failed: ${response.status} ${await response.text()}`,
+      );
     return response.ok;
   } catch (error) {
     console.error("[stats] record_profile_view failed", error);

@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,14 +28,17 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Database
+
 - The app now runs on its own Supabase project (`rugemymjkobxdtacvbke`), not Lovable Cloud; this overrides the "Database" rule in the Lovable block above. Add schema changes as new files in `drizzle/migrations/` with a `meta/_journal.json` entry and apply them with `npx drizzle-kit migrate` using `DATABASE_URL` from `.env.local` (never commit it).
 - Visit statistics are recorded by `src/server.ts` in production only. The Worker needs the secret `STATS_INGEST_KEY` (Cloudflare → crystal-tavern → Settings → Variables and Secrets); its SHA-256 hash lives in `site_stats_ingest_keys`. To rotate it, insert the new hash there, update the secret, then delete the old hash.
 - Premium features are decided by the database: `premium_periods` (written only by the payment webhook as service_role) and `premium_features` (which term unlocks what); check them on the server with `has_entitlement(user, feature)`. `src/lib/premium.ts` only describes features for the interface and must match the seeded list (a test checks this).
 
 ## Architecture
+
 - Anchor the pointer-inert crystal to the homepage hero image's floating-island coordinates using container-relative sizing; let it overlap the header and account for the mobile header in Live scrolling.
 - Keep the homepage's compact story cards as a presentation variant of the shared PostCard; reuse live profiles and forum data without fabricating broadcast activity.
 - The Crystal Tavern uses TanStack Start route modules for pages, server functions in `src/lib/*.functions.ts` grouped by area (content, account, tags, moderation, stats, votes, schedule, frames; shared helpers and permission checks in `src/lib/community-db.ts`) for all community data operations, and Supabase tables with RLS as the permission boundary so role checks cannot be bypassed by the browser.
