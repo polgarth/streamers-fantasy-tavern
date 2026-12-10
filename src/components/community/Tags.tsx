@@ -72,6 +72,33 @@ function useTagActions() {
   return { busy, run };
 }
 
+/**
+ * Turns notifications on for the device in use, so "Notify me" works in one
+ * click. Must run straight from the click (browsers ask for permission only then).
+ * Returns what to tell the member.
+ */
+async function enableThisDevice(): Promise<{ ok: boolean; text: string }> {
+  const support = pushSupport();
+  if (support === "ios-home-screen")
+    return {
+      ok: false,
+      text: "Saved. On iPhone and iPad, notifications arrive only in the home-screen app: tap Share, then Add to Home Screen, open the Tavern from there and press Notify me again.",
+    };
+  if (support === "unsupported")
+    return { ok: false, text: "Saved, but this browser can't receive notifications." };
+  if (support === "denied")
+    return {
+      ok: false,
+      text: "Saved, but notifications are blocked for this site. Allow them in your browser's site settings.",
+    };
+  try {
+    await savePushSubscription({ data: await subscribeThisDevice() });
+    return { ok: true, text: "Live notifications on for this device." };
+  } catch (error) {
+    return { ok: false, text: `Saved, but this device isn't registered: ${errorMessage(error)}` };
+  }
+}
+
 /** Follow a streamer and switch live notifications on or off. Used on profiles and the Streamers page. */
 export function FollowStreamerButton({
   streamer,
@@ -83,6 +110,7 @@ export function FollowStreamerButton({
   const { user, loading } = useAuth();
   const { data } = useQuery({ ...myTagsQuery(), enabled: Boolean(user) });
   const { busy, run } = useTagActions();
+  const queryClient = useQueryClient();
   const name = streamer.display_name;
   if (loading) return null;
   if (!user)
@@ -150,10 +178,19 @@ export function FollowStreamerButton({
         }
         onClick={() =>
           void run(
-            () => setTagNotify({ data: { tagId: streamer.id, notify: !follow.notify } }),
-            follow.notify
-              ? "Live notifications off"
-              : "Live notifications on. Make sure notifications are also turned on for this device in My profile.",
+            async () => {
+              if (follow.notify) {
+                await setTagNotify({ data: { tagId: streamer.id, notify: false } });
+                return;
+              }
+              // Device first: the permission prompt needs the click to be fresh.
+              const device = await enableThisDevice();
+              await setTagNotify({ data: { tagId: streamer.id, notify: true } });
+              await queryClient.invalidateQueries({ queryKey: ["my-push"] });
+              if (device.ok) toast.success(`You'll be notified when ${name} goes live.`);
+              else toast.warning(device.text, { duration: 10000 });
+            },
+            follow.notify ? "Live notifications off" : undefined,
           )
         }
       >

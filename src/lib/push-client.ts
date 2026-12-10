@@ -45,8 +45,7 @@ function keyBytes(base64Url: string) {
 
 /** Asks the browser for permission and subscribes this device. Must be called from a click. */
 export async function subscribeThisDevice() {
-  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  await navigator.serviceWorker.ready;
+  // Ask first, while the click still counts as a user gesture (Safari requires it).
   const permission = await Notification.requestPermission();
   if (permission !== "granted")
     throw new Error(
@@ -54,6 +53,8 @@ export async function subscribeThisDevice() {
         ? "Notifications are blocked for this site in your browser settings."
         : "Notifications weren't allowed.",
     );
+  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
   const existing = await registration.pushManager.getSubscription();
   const subscription =
     existing ??
