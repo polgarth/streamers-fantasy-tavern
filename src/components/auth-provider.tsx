@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { User } from "@supabase/supabase-js";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,7 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!data.user) {
       currentUserId.current = null;
       loadedFor.current = null;
-      setUser(null); setProfile(null); setRole(null); setRestriction(null); setLoading(false);
+      setUser(null);
+      setProfile(null);
+      setRole(null);
+      setRestriction(null);
+      setLoading(false);
       return;
     }
     currentUserId.current = data.user.id;
@@ -57,7 +70,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRole(highestRole(account.roles));
       setRestriction(account.restriction);
       // Keep the "banned" page after signing out; forget it once the ban is lifted.
-      if (account.restriction?.kind === "ban") saveBanNotice({ until: account.restriction.expiresAt, reason: account.restriction.reason, exact: true });
+      if (account.restriction?.kind === "ban")
+        saveBanNotice({
+          until: account.restriction.expiresAt,
+          reason: account.restriction.reason,
+          exact: true,
+        });
       else clearBanNotice();
     } catch (error) {
       if (call !== latestRefresh.current) return;
@@ -66,7 +84,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // signed out.
       console.error("[auth] couldn't load the account", error);
       setUser(data.user);
-      if (loadedFor.current !== data.user.id) { setProfile(null); setRole(null); setRestriction(null); }
+      if (loadedFor.current !== data.user.id) {
+        setProfile(null);
+        setRole(null);
+        setRestriction(null);
+      }
     } finally {
       if (call === latestRefresh.current) setLoading(false);
     }
@@ -99,11 +121,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     currentUserId.current = null;
     loadedFor.current = null;
-    setUser(null); setProfile(null); setRole(null); setRestriction(null);
+    setUser(null);
+    setProfile(null);
+    setRole(null);
+    setRestriction(null);
     await navigate({ to: "/auth", replace: true });
   }, [navigate, queryClient]);
 
-  const value = useMemo(() => ({ user, profile, role, restriction, loading, refresh, signOut }), [user, profile, role, restriction, loading, refresh, signOut]);
+  const value = useMemo(
+    () => ({ user, profile, role, restriction, loading, refresh, signOut }),
+    [user, profile, role, restriction, loading, refresh, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

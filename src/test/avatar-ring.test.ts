@@ -10,7 +10,10 @@ describe("Avatar rings by role", () => {
   });
 
   it("makes a streamer pulse while they are live", () => {
-    expect(avatarRing({ role: "streamer", is_live: true })).toEqual({ className: "avatar-ring avatar-ring-streamer avatar-ring-live", label: "Streamer, streaming live" });
+    expect(avatarRing({ role: "streamer", is_live: true })).toEqual({
+      className: "avatar-ring avatar-ring-streamer avatar-ring-live",
+      label: "Streamer, streaming live",
+    });
   });
 
   it("keeps the default border for editorial content", () => {

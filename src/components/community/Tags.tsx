@@ -1,14 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, Check, ImageUp, Plus, Save, Search, Tag, Trash2, Users, X } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  Check,
+  ImageUp,
+  Plus,
+  Save,
+  Search,
+  Tag,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { followTag, myTagFollowersQuery, myTagsQuery, removeMyTagLogo, saveMyTag, setShownTag, setTagNotify, unfollowTag, uploadMyTagLogo } from "@/lib/tags.functions";
+import {
+  followTag,
+  myTagFollowersQuery,
+  myTagsQuery,
+  removeMyTagLogo,
+  saveMyTag,
+  setShownTag,
+  setTagNotify,
+  unfollowTag,
+  uploadMyTagLogo,
+} from "@/lib/tags.functions";
 import { errorMessage, formatDate } from "@/lib/format";
 import { tagLogoRules } from "@/lib/image-check";
 import { tagLogoUrl, type TagBadge as TagBadgeData } from "@/lib/tags";
@@ -24,61 +46,240 @@ function useTagActions() {
     try {
       await action();
       await queryClient.invalidateQueries({ queryKey: ["my-tags"] });
-      if (refreshProfile) { await refresh(); await queryClient.invalidateQueries(); }
+      if (refreshProfile) {
+        await refresh();
+        await queryClient.invalidateQueries();
+      }
       if (success) toast.success(success);
-    } catch (error) { toast.error(errorMessage(error)); } finally { setBusy(false); }
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
   }
   return { busy, run };
 }
 
 /** Follow a streamer and switch live notifications on or off. Used on profiles and the Streamers page. */
-export function FollowStreamerButton({ streamer, compact = false }: { streamer: { id: string; display_name: string }; compact?: boolean }) {
+export function FollowStreamerButton({
+  streamer,
+  compact = false,
+}: {
+  streamer: { id: string; display_name: string };
+  compact?: boolean;
+}) {
   const { user, loading } = useAuth();
   const { data } = useQuery({ ...myTagsQuery(), enabled: Boolean(user) });
   const { busy, run } = useTagActions();
   const name = streamer.display_name;
   if (loading) return null;
-  if (!user) return <Button asChild size="sm"><Link to="/auth" search={{ mode: "signin", redirect: typeof window === "undefined" ? undefined : window.location.pathname }}><Plus />Follow</Link></Button>;
+  if (!user)
+    return (
+      <Button asChild size="sm">
+        <Link
+          to="/auth"
+          search={{
+            mode: "signin",
+            redirect: typeof window === "undefined" ? undefined : window.location.pathname,
+          }}
+        >
+          <Plus />
+          Follow
+        </Link>
+      </Button>
+    );
   if (user.id === streamer.id || !data) return null;
   const follow = data.follows.find((item) => item.tagId === streamer.id);
-  if (!follow) return <Button size="sm" disabled={busy} title={`${name} will see your name in their list of followers`} onClick={() => void run(() => followTag({ data: { tagId: streamer.id } }), `You follow ${name}. They can see you in their followers.`)}><Plus />Follow</Button>;
-  return <div className="flex flex-wrap gap-2">
-    <Button variant="outline" size="sm" disabled={busy} aria-label={`Unfollow ${name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: streamer.id } }), `You no longer follow ${name}`, data.shownTagId === streamer.id)} className="border-crystal/50 text-crystal"><Check />Following</Button>
-    <Button variant="outline" size="sm" disabled={busy} aria-pressed={follow.notify} aria-label={follow.notify ? `Live notifications for ${name} are on` : `Notify me when ${name} goes live`} onClick={() => void run(() => setTagNotify({ data: { tagId: streamer.id, notify: !follow.notify } }), follow.notify ? "Live notifications off" : "Live notifications on. They start arriving once notifications launch.")}>
-      {follow.notify ? <><Bell />{compact ? null : "Notifying"}</> : <><BellOff />{compact ? null : "Notify me"}</>}
-    </Button>
-  </div>;
+  if (!follow)
+    return (
+      <Button
+        size="sm"
+        disabled={busy}
+        title={`${name} will see your name in their list of followers`}
+        onClick={() =>
+          void run(
+            () => followTag({ data: { tagId: streamer.id } }),
+            `You follow ${name}. They can see you in their followers.`,
+          )
+        }
+      >
+        <Plus />
+        Follow
+      </Button>
+    );
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        aria-label={`Unfollow ${name}`}
+        onClick={() =>
+          void run(
+            () => unfollowTag({ data: { tagId: streamer.id } }),
+            `You no longer follow ${name}`,
+            data.shownTagId === streamer.id,
+          )
+        }
+        className="border-crystal/50 text-crystal"
+      >
+        <Check />
+        Following
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        aria-pressed={follow.notify}
+        aria-label={
+          follow.notify
+            ? `Live notifications for ${name} are on`
+            : `Notify me when ${name} goes live`
+        }
+        onClick={() =>
+          void run(
+            () => setTagNotify({ data: { tagId: streamer.id, notify: !follow.notify } }),
+            follow.notify
+              ? "Live notifications off"
+              : "Live notifications on. They start arriving once notifications launch.",
+          )
+        }
+      >
+        {follow.notify ? (
+          <>
+            <Bell />
+            {compact ? null : "Notifying"}
+          </>
+        ) : (
+          <>
+            <BellOff />
+            {compact ? null : "Notify me"}
+          </>
+        )}
+      </Button>
+    </div>
+  );
 }
 
 /** On My profile: the streamers this member follows, which tag they show, and per-streamer notifications. */
 export function FollowedTags() {
   const { data, isLoading } = useQuery(myTagsQuery());
   const { busy, run } = useTagActions();
-  return <div>
-    <p className="text-sm leading-6 text-muted-foreground">Streamers you follow. If a streamer has a tag, you can show it next to your name. Choose whose live streams you want to hear about; notifications will start once they launch on the site. A streamer can see your name and profile in their list of followers.</p>
-    {isLoading || !data ? <p className="mt-6 text-sm text-muted-foreground">Loading…</p> : !data.follows.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">You don't follow anyone yet. Find streamers on the <Link to="/streamers" className="font-semibold text-primary hover:underline">Streamers</Link> page.</p> :
-      <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
-        <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
-          <input type="radio" name="shown-tag" className="accent-primary" checked={!data.shownTagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: null } }), "No tag shown", true)} />
-          <span className="text-muted-foreground">Don't show a tag</span>
-        </label>
-        {data.follows.map((follow) => {
-          const name = follow.streamer?.display_name ?? follow.tag?.name ?? "Streamer";
-          return <div key={follow.tagId} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-4 py-3">
-            {/* Phones: tag and streamer on the first line, notifications and unfollow below. */}
-            <label className="flex min-w-0 basis-full items-center gap-3 text-sm sm:basis-0 sm:flex-1">
-              {follow.tag ? <input type="radio" name="shown-tag" className="accent-primary" checked={data.shownTagId === follow.tagId} disabled={busy} onChange={() => void run(() => setShownTag({ data: { tagId: follow.tagId } }), `${follow.tag?.name} is shown next to your name`, true)} /> : <span className="w-[13px] shrink-0" title="This streamer has no tag to show" />}
-              {follow.tag && <TagBadge tag={{ name: follow.tag.name, active_logo: follow.tag.logo }} className="shrink-0" />}
-              {follow.streamer ? <Link to="/members/$username" params={{ username: follow.streamer.username }} className={cn("min-w-0 truncate hover:text-primary", follow.tag ? "text-xs text-muted-foreground" : "font-semibold")}>{follow.streamer.display_name}</Link> : <span>{name}</span>}
-            </label>
-            <label className="ml-7 flex flex-1 items-center gap-2 text-xs text-muted-foreground sm:ml-0 sm:flex-none"><Bell className="size-3.5 shrink-0" />Live notifications
-              <Switch checked={follow.notify} disabled={busy} onCheckedChange={(notify) => void run(() => setTagNotify({ data: { tagId: follow.tagId, notify } }))} aria-label={`Live notifications for ${name}`} />
-            </label>
-            <Button variant="ghost" size="icon" className="shrink-0" disabled={busy} aria-label={`Unfollow ${name}`} onClick={() => void run(() => unfollowTag({ data: { tagId: follow.tagId } }), `You no longer follow ${name}`, data.shownTagId === follow.tagId)}><X /></Button>
-          </div>;
-        })}
-      </div>}
-  </div>;
+  return (
+    <div>
+      <p className="text-sm leading-6 text-muted-foreground">
+        Streamers you follow. If a streamer has a tag, you can show it next to your name. Choose
+        whose live streams you want to hear about; notifications will start once they launch on the
+        site. A streamer can see your name and profile in their list of followers.
+      </p>
+      {isLoading || !data ? (
+        <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
+      ) : !data.follows.length ? (
+        <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+          You don't follow anyone yet. Find streamers on the{" "}
+          <Link to="/streamers" className="font-semibold text-primary hover:underline">
+            Streamers
+          </Link>{" "}
+          page.
+        </p>
+      ) : (
+        <div className="mt-6 grid gap-2" role="radiogroup" aria-label="Tag shown next to your name">
+          <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
+            <input
+              type="radio"
+              name="shown-tag"
+              className="accent-primary"
+              checked={!data.shownTagId}
+              disabled={busy}
+              onChange={() =>
+                void run(() => setShownTag({ data: { tagId: null } }), "No tag shown", true)
+              }
+            />
+            <span className="text-muted-foreground">Don't show a tag</span>
+          </label>
+          {data.follows.map((follow) => {
+            const name = follow.streamer?.display_name ?? follow.tag?.name ?? "Streamer";
+            return (
+              <div
+                key={follow.tagId}
+                className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-4 py-3"
+              >
+                {/* Phones: tag and streamer on the first line, notifications and unfollow below. */}
+                <label className="flex min-w-0 basis-full items-center gap-3 text-sm sm:basis-0 sm:flex-1">
+                  {follow.tag ? (
+                    <input
+                      type="radio"
+                      name="shown-tag"
+                      className="accent-primary"
+                      checked={data.shownTagId === follow.tagId}
+                      disabled={busy}
+                      onChange={() =>
+                        void run(
+                          () => setShownTag({ data: { tagId: follow.tagId } }),
+                          `${follow.tag?.name} is shown next to your name`,
+                          true,
+                        )
+                      }
+                    />
+                  ) : (
+                    <span className="w-[13px] shrink-0" title="This streamer has no tag to show" />
+                  )}
+                  {follow.tag && (
+                    <TagBadge
+                      tag={{ name: follow.tag.name, active_logo: follow.tag.logo }}
+                      className="shrink-0"
+                    />
+                  )}
+                  {follow.streamer ? (
+                    <Link
+                      to="/members/$username"
+                      params={{ username: follow.streamer.username }}
+                      className={cn(
+                        "min-w-0 truncate hover:text-primary",
+                        follow.tag ? "text-xs text-muted-foreground" : "font-semibold",
+                      )}
+                    >
+                      {follow.streamer.display_name}
+                    </Link>
+                  ) : (
+                    <span>{name}</span>
+                  )}
+                </label>
+                <label className="ml-7 flex flex-1 items-center gap-2 text-xs text-muted-foreground sm:ml-0 sm:flex-none">
+                  <Bell className="size-3.5 shrink-0" />
+                  Live notifications
+                  <Switch
+                    checked={follow.notify}
+                    disabled={busy}
+                    onCheckedChange={(notify) =>
+                      void run(() => setTagNotify({ data: { tagId: follow.tagId, notify } }))
+                    }
+                    aria-label={`Live notifications for ${name}`}
+                  />
+                </label>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0"
+                  disabled={busy}
+                  aria-label={`Unfollow ${name}`}
+                  onClick={() =>
+                    void run(
+                      () => unfollowTag({ data: { tagId: follow.tagId } }),
+                      `You no longer follow ${name}`,
+                      data.shownTagId === follow.tagId,
+                    )
+                  }
+                >
+                  <X />
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Streamer panel: everyone who follows you, newest first, each linking to their profile. */
@@ -88,38 +289,88 @@ export function TagFollowers() {
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
     if (!needle || !data) return data ?? [];
-    return data.filter((person) => person.display_name.toLowerCase().includes(needle) || person.username.toLowerCase().includes(needle));
+    return data.filter(
+      (person) =>
+        person.display_name.toLowerCase().includes(needle) ||
+        person.username.toLowerCase().includes(needle),
+    );
   }, [data, search]);
   const wearing = data?.filter((person) => person.shows_tag).length ?? 0;
 
-  return <section className="panel p-6 sm:p-8">
-    <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><p className="eyebrow">Your community</p></div>
-    <h2 className="display-title mt-3 text-2xl">Followers{data ? <span className="ml-2 tabular-nums text-muted-foreground">{data.length}</span> : null}</h2>
-    <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Everyone who follows you, newest first. Select a name to open their profile.{data?.length ? ` ${wearing} of them ${wearing === 1 ? "wears" : "wear"} your tag next to their name.` : ""}</p>
-    {isLoading ? <p className="mt-6 text-sm text-muted-foreground">Loading followers…</p>
-      : isError ? <p className="mt-6 text-sm text-destructive">{errorMessage(error)}</p>
-      : !data?.length ? <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">No one follows you yet. Viewers find the Follow button on your profile and on the Streamers page.</p>
-      : <>
-        {data.length > 8 && <label className="relative mt-6 block max-w-sm">
-          <span className="sr-only">Search followers</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input type="search" className="form-field mt-0 pl-9" placeholder="Search by name" value={search} onChange={(event) => setSearch(event.target.value)} />
-        </label>}
-        {!shown.length ? <p className="mt-6 text-sm text-muted-foreground">No followers match "{search}".</p> :
-          <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-            {shown.map((person) => <li key={person.username}>
-              <Link to="/members/$username" params={{ username: person.username }} className="flex items-center gap-3 rounded-md border px-4 py-3 transition-colors hover:border-primary/60 hover:bg-primary/5">
-                <Avatar author={person} className="size-9" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{person.display_name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">@{person.username} · since {formatDate(person.followed_at)}</span>
-                </span>
-                {person.shows_tag && <Tag className="size-4 shrink-0 text-crystal" aria-label="Wears your tag" />}
-              </Link>
-            </li>)}
-          </ul>}
-      </>}
-  </section>;
+  return (
+    <section className="panel p-6 sm:p-8">
+      <div className="flex items-center gap-2">
+        <Users className="size-4 text-primary" />
+        <p className="eyebrow">Your community</p>
+      </div>
+      <h2 className="display-title mt-3 text-2xl">
+        Followers
+        {data ? (
+          <span className="ml-2 tabular-nums text-muted-foreground">{data.length}</span>
+        ) : null}
+      </h2>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+        Everyone who follows you, newest first. Select a name to open their profile.
+        {data?.length
+          ? ` ${wearing} of them ${wearing === 1 ? "wears" : "wear"} your tag next to their name.`
+          : ""}
+      </p>
+      {isLoading ? (
+        <p className="mt-6 text-sm text-muted-foreground">Loading followers…</p>
+      ) : isError ? (
+        <p className="mt-6 text-sm text-destructive">{errorMessage(error)}</p>
+      ) : !data?.length ? (
+        <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+          No one follows you yet. Viewers find the Follow button on your profile and on the
+          Streamers page.
+        </p>
+      ) : (
+        <>
+          {data.length > 8 && (
+            <label className="relative mt-6 block max-w-sm">
+              <span className="sr-only">Search followers</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                className="form-field mt-0 pl-9"
+                placeholder="Search by name"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+          )}
+          {!shown.length ? (
+            <p className="mt-6 text-sm text-muted-foreground">No followers match "{search}".</p>
+          ) : (
+            <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+              {shown.map((person) => (
+                <li key={person.username}>
+                  <Link
+                    to="/members/$username"
+                    params={{ username: person.username }}
+                    className="flex items-center gap-3 rounded-md border px-4 py-3 transition-colors hover:border-primary/60 hover:bg-primary/5"
+                  >
+                    <Avatar author={person} className="size-9" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {person.display_name}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        @{person.username} · since {formatDate(person.followed_at)}
+                      </span>
+                    </span>
+                    {person.shows_tag && (
+                      <Tag className="size-4 shrink-0 text-crystal" aria-label="Wears your tag" />
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
 }
 
 /** Streamer panel: create or rename your tag and set its logo (Premium). */
@@ -128,7 +379,9 @@ export function TagEditor() {
   const { busy, run } = useTagActions();
   const [name, setName] = useState("");
   const own = data?.own ?? null;
-  useEffect(() => { setName(own?.name ?? ""); }, [own?.name]);
+  useEffect(() => {
+    setName(own?.name ?? "");
+  }, [own?.name]);
   if (!data) return <p className="text-sm text-muted-foreground">Loading your tag…</p>;
   const logo = tagLogoUrl(own?.activeLogo);
 
@@ -144,32 +397,110 @@ export function TagEditor() {
     }
   }
 
-  return <div className="grid gap-6">
-    <form className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={(event) => { event.preventDefault(); void run(() => saveMyTag({ data: { name } }), own ? "Tag renamed" : "Tag created", true); }}>
-      <label className="form-label">Tag name<input className="form-field" minLength={2} maxLength={20} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Crystal Guard" required /><span className="mt-1 block text-xs font-normal text-muted-foreground">2–20 characters. Viewers wear it next to their name.</span></label>
-      <Button disabled={busy || name.trim() === own?.name}><Save />{own ? "Rename tag" : "Create tag"}</Button>
-    </form>
+  return (
+    <div className="grid gap-6">
+      <form
+        className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void run(() => saveMyTag({ data: { name } }), own ? "Tag renamed" : "Tag created", true);
+        }}
+      >
+        <label className="form-label">
+          Tag name
+          <input
+            className="form-field"
+            minLength={2}
+            maxLength={20}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="e.g. Crystal Guard"
+            required
+          />
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">
+            2–20 characters. Viewers wear it next to their name.
+          </span>
+        </label>
+        <Button disabled={busy || name.trim() === own?.name}>
+          <Save />
+          {own ? "Rename tag" : "Create tag"}
+        </Button>
+      </form>
 
-    {own && <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-[auto_1fr] sm:items-center">
-      <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border bg-background/40">{logo ? <img src={logo} alt={`${own.name} logo`} className="size-full object-cover" /> : <Tag className="size-6 text-muted-foreground" />}</div>
-      <div>
-        <p className="text-sm font-semibold">Logo</p>
-        <p className="mt-1 text-xs text-muted-foreground">A PNG, JPG or WebP picture, at least {tagLogoRules.minSide}×{tagLogoRules.minSide} pixels. Bigger pictures are scaled down to {tagLogoRules.maxSide}×{tagLogoRules.maxSide} for you. Square images look best.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {/* A real label around the input opens the picker natively on every browser, phones included. */}
-          <label className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer focus-within:ring-2 focus-within:ring-ring", busy && "pointer-events-none opacity-50")}>
-            <ImageUp />{own.logoPath ? "Replace logo" : "Upload logo"}
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
-          </label>
-          {own.logoPath && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => removeMyTagLogo(), "Logo removed", true)}><Trash2 />Remove</Button>}
+      {own && (
+        <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border bg-background/40">
+            {logo ? (
+              <img src={logo} alt={`${own.name} logo`} className="size-full object-cover" />
+            ) : (
+              <Tag className="size-6 text-muted-foreground" />
+            )}
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Logo</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              A PNG, JPG or WebP picture, at least {tagLogoRules.minSide}×{tagLogoRules.minSide}{" "}
+              pixels. Bigger pictures are scaled down to {tagLogoRules.maxSide}×
+              {tagLogoRules.maxSide} for you. Square images look best.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {/* A real label around the input opens the picker natively on every browser, phones included. */}
+              <label
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "cursor-pointer focus-within:ring-2 focus-within:ring-ring",
+                  busy && "pointer-events-none opacity-50",
+                )}
+              >
+                <ImageUp />
+                {own.logoPath ? "Replace logo" : "Upload logo"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  disabled={busy}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void upload(file);
+                  }}
+                />
+              </label>
+              {own.logoPath && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void run(() => removeMyTagLogo(), "Logo removed", true)}
+                >
+                  <Trash2 />
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>}
+      )}
 
-    {own && <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-      <span className="text-muted-foreground">Preview <TagBadge tag={{ name: own.name, active_logo: own.activeLogo }} className="ml-2" /></span>
-      <span><span className="font-semibold tabular-nums">{own.followers}</span> <span className="text-muted-foreground">{own.followers === 1 ? "follower" : "followers"}</span></span>
-      <span><span className="font-semibold tabular-nums">{own.notifyOn}</span> <span className="text-muted-foreground">want live notifications</span></span>
-    </div>}
-  </div>;
+      {own && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <span className="text-muted-foreground">
+            Preview{" "}
+            <TagBadge tag={{ name: own.name, active_logo: own.activeLogo }} className="ml-2" />
+          </span>
+          <span>
+            <span className="font-semibold tabular-nums">{own.followers}</span>{" "}
+            <span className="text-muted-foreground">
+              {own.followers === 1 ? "follower" : "followers"}
+            </span>
+          </span>
+          <span>
+            <span className="font-semibold tabular-nums">{own.notifyOn}</span>{" "}
+            <span className="text-muted-foreground">want live notifications</span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
 }

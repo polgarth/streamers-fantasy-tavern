@@ -41,8 +41,13 @@ export function isLegendary(effect: string | null | undefined) {
  * The effect shown for a frame: the member's choice, else the frame's own,
  * else sparkles. Legendary effects count only when `legendary` is open.
  */
-export function shownEffect(choice: string | null | undefined, own: string | undefined, legendary = true): FrameEffect {
-  const usable = (name: string | null | undefined) => frameEffects.find((effect) => effect === name && (legendary || !isLegendary(effect)));
+export function shownEffect(
+  choice: string | null | undefined,
+  own: string | undefined,
+  legendary = true,
+): FrameEffect {
+  const usable = (name: string | null | undefined) =>
+    frameEffects.find((effect) => effect === name && (legendary || !isLegendary(effect)));
   return usable(choice) ?? usable(own) ?? "sparkles";
 }
 
@@ -54,9 +59,24 @@ export function shownColour(choice: string | null | undefined, own: string) {
   return choice && effectColourPattern.test(choice) ? choice : own;
 }
 
-export const effectNames: Record<FrameEffect, string> = { sparkles: "Sparkles", glitch: "Glitch", lightning: "Lightning", aurora: "Aurora", smoke: "Smoke", runes: "Rune circle", crystals: "Orbiting crystals" };
+export const effectNames: Record<FrameEffect, string> = {
+  sparkles: "Sparkles",
+  glitch: "Glitch",
+  lightning: "Lightning",
+  aurora: "Aurora",
+  smoke: "Smoke",
+  runes: "Rune circle",
+  crystals: "Orbiting crystals",
+};
 
-export type FramePicture = { full_path: string; simple_path: string; spark_color: string; hole: number; flag_path?: string | null; effect?: string };
+export type FramePicture = {
+  full_path: string;
+  simple_path: string;
+  spark_color: string;
+  hole: number;
+  flag_path?: string | null;
+  effect?: string;
+};
 
 /** A frame the signed-in member has (profile, Cosmetics). */
 export type MyFrame = {
@@ -87,7 +107,14 @@ export type FrameGiving = {
   followers: number;
   limit: number;
   given: number;
-  gifts: { grantId: string; frameId: string; username: string; display_name: string; avatar_url: string | null; given_at: string }[];
+  gifts: {
+    grantId: string;
+    frameId: string;
+    username: string;
+    display_name: string;
+    avatar_url: string | null;
+    given_at: string;
+  }[];
 };
 
 /** Admin panel: every frame and who it's assigned to. */
@@ -96,7 +123,15 @@ export type AdminFrame = FramePicture & {
   name: string;
   owners: { streamerId: string; username: string; display_name: string }[];
   /** Everyone who has this frame. */
-  holders: { grantId: string; username: string; display_name: string; kind: "own" | "gift"; effects: boolean; from: string | null; worn: boolean }[];
+  holders: {
+    grantId: string;
+    username: string;
+    display_name: string;
+    kind: "own" | "gift";
+    effects: boolean;
+    from: string | null;
+    worn: boolean;
+  }[];
 };
 
 /**
@@ -110,8 +145,12 @@ export function frameGiftLimit(followers: number, yearly = false) {
 /** Public address of a frame picture: a site path ("/frames/…") or a file in the avatar-frames bucket. */
 export function frameUrl(path: string) {
   if (/^(\/|blob:|https?:)/.test(path)) return path;
-  const base = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) ?? (typeof process === "undefined" ? undefined : process.env["SUPABASE_URL"]);
-  return base ? `${base.replace(/\/+$/, "")}/storage/v1/object/public/${frameBucket}/${path.split("/").map(encodeURIComponent).join("/")}` : path;
+  const base =
+    (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) ??
+    (typeof process === "undefined" ? undefined : process.env["SUPABASE_URL"]);
+  return base
+    ? `${base.replace(/\/+$/, "")}/storage/v1/object/public/${frameBucket}/${path.split("/").map(encodeURIComponent).join("/")}`
+    : path;
 }
 
 /** The picture to show: streamers wear the full frame, viewers they gave it to wear the simpler one. */
@@ -131,8 +170,13 @@ export function frameScale(hole: number) {
  * Finds the transparent middle of a frame picture: the radius (share of the
  * width) of the largest circle around the centre that is almost fully see-through.
  */
-export function measureFrameHole(alpha: (x: number, y: number) => number, width: number, height: number) {
-  const cx = width / 2, cy = height / 2;
+export function measureFrameHole(
+  alpha: (x: number, y: number) => number,
+  width: number,
+  height: number,
+) {
+  const cx = width / 2,
+    cy = height / 2;
   const step = Math.max(1, Math.round(width / 600));
   for (let r = Math.round(width * 0.1); r < width / 2; r += step) {
     for (let degree = 0; degree < 360; degree += 2) {

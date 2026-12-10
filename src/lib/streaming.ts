@@ -1,4 +1,13 @@
-export const streamPlatforms = ["twitch", "youtube", "tiktok", "kick", "facebook", "instagram", "trovo", "other"] as const;
+export const streamPlatforms = [
+  "twitch",
+  "youtube",
+  "tiktok",
+  "kick",
+  "facebook",
+  "instagram",
+  "trovo",
+  "other",
+] as const;
 export type StreamPlatform = (typeof streamPlatforms)[number];
 
 export const platformLabels: Record<StreamPlatform, string> = {
@@ -47,12 +56,15 @@ export function streamThumbnail(url: string): string | null {
   const platform = detectPlatform(url);
   if (platform === "twitch") {
     const channel = segments[0]?.toLowerCase();
-    return channel && /^[a-z0-9_]{3,25}$/.test(channel) ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${channel}-640x360.jpg` : null;
+    return channel && /^[a-z0-9_]{3,25}$/.test(channel)
+      ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${channel}-640x360.jpg`
+      : null;
   }
   if (platform === "youtube") {
     const id = parsed.hostname.endsWith("youtu.be")
       ? segments[0]
-      : parsed.searchParams.get("v") ?? (segments[0] === "live" || segments[0] === "shorts" ? segments[1] : undefined);
+      : (parsed.searchParams.get("v") ??
+        (segments[0] === "live" || segments[0] === "shorts" ? segments[1] : undefined));
     return id && /^[\w-]{11}$/.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault_live.jpg` : null;
   }
   return null;

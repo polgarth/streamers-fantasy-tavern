@@ -25,7 +25,12 @@ export function frameMask(url: string): Promise<string | null> {
 }
 
 /** The same rule on raw alpha values; exported for tests. */
-export function insideOfFrame(alpha: Uint8ClampedArray | Uint8Array, width: number, height: number, grow = tuckUnder): Uint8Array | null {
+export function insideOfFrame(
+  alpha: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  grow = tuckUnder,
+): Uint8Array | null {
   const inside = new Uint8Array(width * height);
   const start = (height >> 1) * width + (width >> 1);
   if ((alpha[start] ?? 255) >= seeThrough) return null;
@@ -33,10 +38,14 @@ export function insideOfFrame(alpha: Uint8ClampedArray | Uint8Array, width: numb
   inside[start] = 1;
   while (stack.length) {
     const index = stack.pop()!;
-    const x = index % width, y = (index - x) / width;
+    const x = index % width,
+      y = (index - x) / width;
     if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return null;
     for (const next of [index - 1, index + 1, index - width, index + width]) {
-      if (!inside[next] && (alpha[next] ?? 255) < seeThrough) { inside[next] = 1; stack.push(next); }
+      if (!inside[next] && (alpha[next] ?? 255) < seeThrough) {
+        inside[next] = 1;
+        stack.push(next);
+      }
     }
   }
   let grown = inside;
@@ -45,7 +54,13 @@ export function insideOfFrame(alpha: Uint8ClampedArray | Uint8Array, width: numb
     for (let index = 0; index < grown.length; index++) {
       if (grown[index]) continue;
       const x = index % width;
-      if ((x > 0 && grown[index - 1]) || (x < width - 1 && grown[index + 1]) || grown[index - width] || grown[index + width]) next[index] = 1;
+      if (
+        (x > 0 && grown[index - 1]) ||
+        (x < width - 1 && grown[index + 1]) ||
+        grown[index - width] ||
+        grown[index + width]
+      )
+        next[index] = 1;
     }
     grown = next;
   }
@@ -60,7 +75,12 @@ export function insideOfFrame(alpha: Uint8ClampedArray | Uint8Array, width: numb
  * the picture never shows through the gap itself or past the frame. Finally it
  * tucks under the frame's edge as usual.
  */
-export function insideOfFrameClosingGaps(alpha: Uint8ClampedArray | Uint8Array, width: number, height: number, grow = tuckUnder): Uint8Array | null {
+export function insideOfFrameClosingGaps(
+  alpha: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  grow = tuckUnder,
+): Uint8Array | null {
   const clear = (index: number) => (alpha[index] ?? 255) < seeThrough;
   let thick: Uint8Array = Uint8Array.from(alpha, (value) => (value >= seeThrough ? 255 : 0));
   for (let close = 0; close <= maxClose; close++) {
@@ -85,7 +105,8 @@ export function insideOfFrameClosingGaps(alpha: Uint8ClampedArray | Uint8Array, 
     }
     // Widen the core back over the see-through pixels it lost to thickening.
     let inside = core;
-    for (let step = 0; step < close; step++) inside = widen(inside, width, (index) => clear(index) && !outside[index]);
+    for (let step = 0; step < close; step++)
+      inside = widen(inside, width, (index) => clear(index) && !outside[index]);
     // Tuck under the frame's inner edge: onto the frame itself only.
     for (let step = 0; step < grow; step++) inside = widen(inside, width, (index) => !clear(index));
     return inside;
@@ -98,7 +119,13 @@ function thicken(opaque: Uint8Array, width: number) {
   for (let index = 0; index < opaque.length; index++) {
     if (opaque[index]) continue;
     const x = index % width;
-    if ((x > 0 && opaque[index - 1]) || (x < width - 1 && opaque[index + 1]) || opaque[index - width] || opaque[index + width]) next[index] = 255;
+    if (
+      (x > 0 && opaque[index - 1]) ||
+      (x < width - 1 && opaque[index + 1]) ||
+      opaque[index - width] ||
+      opaque[index + width]
+    )
+      next[index] = 255;
   }
   return next;
 }
@@ -109,7 +136,13 @@ function widen(inside: Uint8Array, width: number, allowed: (index: number) => bo
   for (let index = 0; index < inside.length; index++) {
     if (inside[index] || !allowed(index)) continue;
     const x = index % width;
-    if ((x > 0 && inside[index - 1]) || (x < width - 1 && inside[index + 1]) || inside[index - width] || inside[index + width]) next[index] = 1;
+    if (
+      (x > 0 && inside[index - 1]) ||
+      (x < width - 1 && inside[index + 1]) ||
+      inside[index - width] ||
+      inside[index + width]
+    )
+      next[index] = 1;
   }
   return next;
 }
@@ -129,7 +162,8 @@ export async function loadFrameAlpha(url: string) {
   context.drawImage(image, 0, 0, size, size);
   const pixels = context.getImageData(0, 0, size, size);
   const alpha = new Uint8ClampedArray(size * size);
-  for (let index = 0; index < alpha.length; index++) alpha[index] = pixels.data[index * 4 + 3] ?? 255;
+  for (let index = 0; index < alpha.length; index++)
+    alpha[index] = pixels.data[index * 4 + 3] ?? 255;
   return { canvas, context, pixels, alpha, size };
 }
 

@@ -13,9 +13,15 @@ describe("Streaming platforms", () => {
   });
 
   it("builds preview thumbnails where platforms publish them", () => {
-    expect(streamThumbnail("https://twitch.tv/CrystalRanger")).toBe("https://static-cdn.jtvnw.net/previews-ttv/live_user_crystalranger-640x360.jpg");
-    expect(streamThumbnail("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault_live.jpg");
-    expect(streamThumbnail("https://www.youtube.com/live/dQw4w9WgXcQ")).toBe("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault_live.jpg");
+    expect(streamThumbnail("https://twitch.tv/CrystalRanger")).toBe(
+      "https://static-cdn.jtvnw.net/previews-ttv/live_user_crystalranger-640x360.jpg",
+    );
+    expect(streamThumbnail("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(
+      "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault_live.jpg",
+    );
+    expect(streamThumbnail("https://www.youtube.com/live/dQw4w9WgXcQ")).toBe(
+      "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault_live.jpg",
+    );
     expect(streamThumbnail("https://www.tiktok.com/@crystal/live")).toBeNull();
   });
 });

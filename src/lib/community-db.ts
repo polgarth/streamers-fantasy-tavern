@@ -13,7 +13,8 @@ function publicClient(url: string, key: string) {
     global: {
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
+          headers.delete("Authorization");
         headers.set("apikey", key);
         return fetch(input, { ...init, headers });
       },
@@ -49,16 +50,22 @@ export async function requireAdmin(db: ReturnType<typeof client>, userId: string
 }
 
 /** Streamers and administrators. */
-export async function requireStreamer(db: ReturnType<typeof client>, userId: string, message = "Streamer access required") {
+export async function requireStreamer(
+  db: ReturnType<typeof client>,
+  userId: string,
+  message = "Streamer access required",
+) {
   const [streamer, admin] = await Promise.all([
     db.rpc("has_role", { _user_id: userId, _role: "streamer" }),
     db.rpc("has_role", { _user_id: userId, _role: "admin" }),
   ]);
-  fail(streamer.error); fail(admin.error);
+  fail(streamer.error);
+  fail(admin.error);
   if (!streamer.data && !admin.data) throw new Error(message);
 }
 
-const shownTag = "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo),frame:frame_grants!profiles_worn_frame_id_fkey(kind,effects,effect_choice,effect_color,legendary,frame:avatar_frames(full_path,simple_path,spark_color,hole,flag_path,effect)),shown_title:titles!profiles_shown_title_id_fkey(name),legend";
+const shownTag =
+  "shown_tag:streamer_tags!profiles_shown_tag_id_fkey(name,active_logo),frame:frame_grants!profiles_worn_frame_id_fkey(kind,effects,effect_choice,effect_color,legendary,frame:avatar_frames(full_path,simple_path,spark_color,hole,flag_path,effect)),shown_title:titles!profiles_shown_title_id_fkey(name),legend";
 
 export const postFields = `id,author_id,category_id,title,slug,excerpt,content,cover_image_url,status,published_at,created_at,likes:like_count,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag}),category:categories(name,slug)`;
 
@@ -96,9 +103,18 @@ function cleanAuthor<T extends { author?: Author }>(censor: Censor, item: T): T 
 }
 
 /** Readable slug from a title; adds a short suffix only when the plain one is taken. */
-export async function insertWithSlug<T>(title: string, insert: (slug: string) => PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>): Promise<NonNullable<T>> {
+export async function insertWithSlug<T>(
+  title: string,
+  insert: (
+    slug: string,
+  ) => PromiseLike<{ data: T | null; error: { code?: string; message: string } | null }>,
+): Promise<NonNullable<T>> {
   const base = slugify(title) || "story";
-  for (const slug of [base, `${base}-${crypto.randomUUID().slice(0, 4)}`, `${base}-${crypto.randomUUID().slice(0, 8)}`]) {
+  for (const slug of [
+    base,
+    `${base}-${crypto.randomUUID().slice(0, 4)}`,
+    `${base}-${crypto.randomUUID().slice(0, 8)}`,
+  ]) {
     const { data, error } = await insert(slug);
     if (error?.code === "23505") continue;
     fail(error);
@@ -107,16 +123,41 @@ export async function insertWithSlug<T>(title: string, insert: (slug: string) =>
   throw new Error("Couldn't create a unique link for this title. Try a slightly different title.");
 }
 
-export const cleanPost = (censor: Censor) => (post: Post): Post => cleanAuthor(censor, { ...post, title: censor(post.title), excerpt: censor(post.excerpt), content: censor(post.content) });
+export const cleanPost =
+  (censor: Censor) =>
+  (post: Post): Post =>
+    cleanAuthor(censor, {
+      ...post,
+      title: censor(post.title),
+      excerpt: censor(post.excerpt),
+      content: censor(post.content),
+    });
 
-export const cleanThread = (censor: Censor) => (thread: Thread): Thread => cleanAuthor(censor, { ...thread, title: censor(thread.title), body: censor(thread.body) });
+export const cleanThread =
+  (censor: Censor) =>
+  (thread: Thread): Thread =>
+    cleanAuthor(censor, { ...thread, title: censor(thread.title), body: censor(thread.body) });
 
-export const cleanMessage = (censor: Censor) => <T extends Comment | Reply>(message: T): T => cleanAuthor(censor, { ...message, content: censor(message.content) });
+export const cleanMessage =
+  (censor: Censor) =>
+  <T extends Comment | Reply>(message: T): T =>
+    cleanAuthor(censor, { ...message, content: censor(message.content) });
 
-export const cleanProfile = (censor: Censor) => (profile: Profile): Profile => ({ ...profile, display_name: censor(profile.display_name), bio: censor(profile.bio) });
+export const cleanProfile =
+  (censor: Censor) =>
+  (profile: Profile): Profile => ({
+    ...profile,
+    display_name: censor(profile.display_name),
+    bio: censor(profile.bio),
+  });
 
 export function sortLinks(profile: Profile): Profile {
-  return profile.stream_links ? { ...profile, stream_links: [...profile.stream_links].sort((a, b) => a.position - b.position) } : profile;
+  return profile.stream_links
+    ? {
+        ...profile,
+        stream_links: [...profile.stream_links].sort((a, b) => a.position - b.position),
+      }
+    : profile;
 }
 
 export type AuthedClient = ReturnType<typeof client>;

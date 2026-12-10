@@ -17,7 +17,11 @@ function wordPattern(word: string) {
     .trim()
     .toLowerCase()
     .split(/\s+/)
-    .map((part) => [...part].map((char) => lookalikes[char] ?? char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(""))
+    .map((part) =>
+      [...part]
+        .map((char) => lookalikes[char] ?? char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join(""),
+    )
     .join("[\\s_-]*");
 }
 
@@ -28,6 +32,9 @@ export function createCensor(words: readonly string[]): Censor {
     .sort((a, b) => b.length - a.length)
     .map(wordPattern);
   if (!patterns.length) return (text) => text;
-  const matcher = new RegExp(`(?<![\\p{L}\\p{N}])(?:${patterns.join("|")})(?:s|es|ed|er|ers|ing|in|y)?(?![\\p{L}\\p{N}])`, "giu");
+  const matcher = new RegExp(
+    `(?<![\\p{L}\\p{N}])(?:${patterns.join("|")})(?:s|es|ed|er|ers|ing|in|y)?(?![\\p{L}\\p{N}])`,
+    "giu",
+  );
   return (text) => text.replace(matcher, (match) => match.replace(/\S/g, "*"));
 }

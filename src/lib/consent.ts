@@ -14,7 +14,12 @@ export function parseConsent(value: string | null): Consent | null {
   if (!value) return null;
   try {
     const parsed = JSON.parse(value) as Partial<Consent>;
-    if (parsed.version !== consentVersion || typeof parsed.analytics !== "boolean" || typeof parsed.decidedAt !== "string") return null;
+    if (
+      parsed.version !== consentVersion ||
+      typeof parsed.analytics !== "boolean" ||
+      typeof parsed.decidedAt !== "string"
+    )
+      return null;
     return { version: parsed.version, analytics: parsed.analytics, decidedAt: parsed.decidedAt };
   } catch {
     return null;
@@ -30,7 +35,11 @@ export function readConsent(): Consent | null {
 }
 
 export function saveConsent(analytics: boolean): Consent {
-  const consent: Consent = { version: consentVersion, analytics, decidedAt: new Date().toISOString() };
+  const consent: Consent = {
+    version: consentVersion,
+    analytics,
+    decidedAt: new Date().toISOString(),
+  };
   try {
     localStorage.setItem(consentStorageKey, JSON.stringify(consent));
     if (!analytics) localStorage.removeItem(visitorStorageKey);

@@ -24,25 +24,66 @@ export function Cosmetics() {
   // "Wardrobe" link (#wardrobe) opens the Wardrobe.
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [tab, setTab] = useState<string | null>(null);
-  useEffect(() => { if (hash === "wardrobe" && admin) setTab("wardrobe"); }, [hash, admin]);
+  useEffect(() => {
+    if (hash === "wardrobe" && admin) setTab("wardrobe");
+  }, [hash, admin]);
   const initial = fresh?.titles ? "titles" : "frames";
-  return <section id="cosmetics" className="panel scroll-mt-24 p-6 sm:p-8">
-    <span id="wardrobe" className="block scroll-mt-24" aria-hidden="true" />
-    <div className="flex items-center gap-2"><Gem className="size-4 text-primary" /><p className="eyebrow">Cosmetics</p></div>
-    <h2 className="display-title mt-3 text-2xl">How you appear</h2>
-    <p className="mt-2 text-sm text-muted-foreground">What others see around your avatar and next to your name everywhere on the Tavern.</p>
-    {!admin && plan?.features.includes("legend_badge") && <div className="mt-6"><LegendSetting /></div>}
-    {isLoading ? <p className="mt-6 text-sm text-muted-foreground">Loading…</p> : <Tabs value={tab ?? initial} onValueChange={setTab} className="mt-6">
-      <TabsList className="h-auto flex-wrap">
-        {admin && <TabsTrigger value="wardrobe" className="gap-1.5 px-3 py-1.5"><Crown className="size-4" />Wardrobe</TabsTrigger>}
-        <TabsTrigger value="frames" className="gap-1.5 px-3 py-1.5"><Frame className="size-4" />Frames{fresh?.frames ? <span className="new-dot ml-0.5" aria-label="New" /> : null}</TabsTrigger>
-        <TabsTrigger value="titles" className="gap-1.5 px-3 py-1.5"><Award className="size-4" />Titles{fresh?.titles ? <span className="new-dot ml-0.5" aria-label="New" /> : null}</TabsTrigger>
-        <TabsTrigger value="tags" className="gap-1.5 px-3 py-1.5"><Tag className="size-4" />Tags</TabsTrigger>
-      </TabsList>
-      {admin && <TabsContent value="wardrobe" className="mt-6"><Wardrobe /></TabsContent>}
-      <TabsContent value="frames" className="mt-6"><MyFrames /></TabsContent>
-      <TabsContent value="titles" className="mt-6"><MyTitles /></TabsContent>
-      <TabsContent value="tags" className="mt-6"><FollowedTags /></TabsContent>
-    </Tabs>}
-  </section>;
+  return (
+    <section id="cosmetics" className="panel scroll-mt-24 p-6 sm:p-8">
+      <span id="wardrobe" className="block scroll-mt-24" aria-hidden="true" />
+      <div className="flex items-center gap-2">
+        <Gem className="size-4 text-primary" />
+        <p className="eyebrow">Cosmetics</p>
+      </div>
+      <h2 className="display-title mt-3 text-2xl">How you appear</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        What others see around your avatar and next to your name everywhere on the Tavern.
+      </p>
+      {!admin && plan?.features.includes("legend_badge") && (
+        <div className="mt-6">
+          <LegendSetting />
+        </div>
+      )}
+      {isLoading ? (
+        <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
+      ) : (
+        <Tabs value={tab ?? initial} onValueChange={setTab} className="mt-6">
+          <TabsList className="h-auto flex-wrap">
+            {admin && (
+              <TabsTrigger value="wardrobe" className="gap-1.5 px-3 py-1.5">
+                <Crown className="size-4" />
+                Wardrobe
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="frames" className="gap-1.5 px-3 py-1.5">
+              <Frame className="size-4" />
+              Frames{fresh?.frames ? <span className="new-dot ml-0.5" aria-label="New" /> : null}
+            </TabsTrigger>
+            <TabsTrigger value="titles" className="gap-1.5 px-3 py-1.5">
+              <Award className="size-4" />
+              Titles{fresh?.titles ? <span className="new-dot ml-0.5" aria-label="New" /> : null}
+            </TabsTrigger>
+            <TabsTrigger value="tags" className="gap-1.5 px-3 py-1.5">
+              <Tag className="size-4" />
+              Tags
+            </TabsTrigger>
+          </TabsList>
+          {admin && (
+            <TabsContent value="wardrobe" className="mt-6">
+              <Wardrobe />
+            </TabsContent>
+          )}
+          <TabsContent value="frames" className="mt-6">
+            <MyFrames />
+          </TabsContent>
+          <TabsContent value="titles" className="mt-6">
+            <MyTitles />
+          </TabsContent>
+          <TabsContent value="tags" className="mt-6">
+            <FollowedTags />
+          </TabsContent>
+        </Tabs>
+      )}
+    </section>
+  );
 }

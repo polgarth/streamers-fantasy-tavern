@@ -15,35 +15,55 @@ export function readBanNotice(): BanNotice | null {
     if (!value) return null;
     const notice = JSON.parse(value) as Partial<BanNotice>;
     const until = typeof notice.until === "string" ? notice.until : null;
-    if (until && new Date(until).getTime() <= Date.now()) { localStorage.removeItem(banNoticeStorageKey); return null; }
-    return { until, reason: typeof notice.reason === "string" ? notice.reason : null, exact: notice.exact !== false };
+    if (until && new Date(until).getTime() <= Date.now()) {
+      localStorage.removeItem(banNoticeStorageKey);
+      return null;
+    }
+    return {
+      until,
+      reason: typeof notice.reason === "string" ? notice.reason : null,
+      exact: notice.exact !== false,
+    };
   } catch {
     return null;
   }
 }
 
 export function saveBanNotice(notice: BanNotice) {
-  try { localStorage.setItem(banNoticeStorageKey, JSON.stringify(notice)); } catch { /* storage unavailable */ }
+  try {
+    localStorage.setItem(banNoticeStorageKey, JSON.stringify(notice));
+  } catch {
+    /* storage unavailable */
+  }
   window.dispatchEvent(new Event(changeEvent));
 }
 
 /** After a refused sign-in: the end date isn't known, so check again in a day. */
 export function saveUnknownBan() {
-  saveBanNotice({ until: new Date(Date.now() + 86400000).toISOString(), reason: null, exact: false });
+  saveBanNotice({
+    until: new Date(Date.now() + 86400000).toISOString(),
+    reason: null,
+    exact: false,
+  });
 }
 
 export function clearBanNotice() {
   try {
     if (localStorage.getItem(banNoticeStorageKey) === null) return;
     localStorage.removeItem(banNoticeStorageKey);
-  } catch { return; }
+  } catch {
+    return;
+  }
   window.dispatchEvent(new Event(changeEvent));
 }
 
 export function onBanNoticeChange(listener: () => void) {
   window.addEventListener(changeEvent, listener);
   window.addEventListener("storage", listener);
-  return () => { window.removeEventListener(changeEvent, listener); window.removeEventListener("storage", listener); };
+  return () => {
+    window.removeEventListener(changeEvent, listener);
+    window.removeEventListener("storage", listener);
+  };
 }
 
 /** Supabase's answer when a banned account signs in or refreshes its session. */

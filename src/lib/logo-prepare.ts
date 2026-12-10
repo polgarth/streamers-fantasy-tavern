@@ -18,10 +18,16 @@ export async function prepareTagLogo(file: File): Promise<string> {
   const { width, height } = bitmap;
   if (width < tagLogoRules.minSide || height < tagLogoRules.minSide) {
     bitmap.close();
-    throw new Error(`The logo must be at least ${tagLogoRules.minSide}×${tagLogoRules.minSide} pixels.`);
+    throw new Error(
+      `The logo must be at least ${tagLogoRules.minSide}×${tagLogoRules.minSide} pixels.`,
+    );
   }
 
-  const fitsAsIs = width <= tagLogoRules.maxSide && height <= tagLogoRules.maxSide && file.size <= tagLogoRules.maxBytes && /^image\/(png|jpeg|webp)$/.test(file.type);
+  const fitsAsIs =
+    width <= tagLogoRules.maxSide &&
+    height <= tagLogoRules.maxSide &&
+    file.size <= tagLogoRules.maxBytes &&
+    /^image\/(png|jpeg|webp)$/.test(file.type);
   let blob: Blob | null = fitsAsIs ? file : null;
   if (!blob) {
     const scale = Math.min(1, tagLogoRules.maxSide / Math.max(width, height));
@@ -30,9 +36,17 @@ export async function prepareTagLogo(file: File): Promise<string> {
     canvas.height = Math.max(tagLogoRules.minSide, Math.round(height * scale));
     canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     // WebP keeps transparency and stays small; older Safari falls back to PNG, then JPEG.
-    for (const [type, quality] of [["image/webp", 0.9], ["image/webp", 0.75], ["image/png", undefined], ["image/jpeg", 0.85]] as const) {
+    for (const [type, quality] of [
+      ["image/webp", 0.9],
+      ["image/webp", 0.75],
+      ["image/png", undefined],
+      ["image/jpeg", 0.85],
+    ] as const) {
       const candidate = await toBlob(canvas, type, quality);
-      if (candidate && candidate.type === type && candidate.size <= tagLogoRules.maxBytes) { blob = candidate; break; }
+      if (candidate && candidate.type === type && candidate.size <= tagLogoRules.maxBytes) {
+        blob = candidate;
+        break;
+      }
     }
   }
   bitmap.close();
@@ -40,6 +54,7 @@ export async function prepareTagLogo(file: File): Promise<string> {
 
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";
-  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  for (let index = 0; index < bytes.length; index += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
   return btoa(binary);
 }

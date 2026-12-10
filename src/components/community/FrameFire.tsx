@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { frameRing, type FrameRing } from "@/lib/frame-ring";
+import { frameRing } from "@/lib/frame-ring";
+import { heatAt, sidesAndTop } from "@/lib/frame-heat";
 
 // Smoke along the sides and top of a frame, never the bottom, and always
 // rising up and away from the picture, so it doesn't cover the avatar. It
@@ -10,31 +11,13 @@ import { frameRing, type FrameRing } from "@/lib/frame-ring";
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 
-/** Ring points on the sides and top only: not the bottom arc (angles 40°–140°, y pointing down). */
-export function sidesAndTop(ring: FrameRing) {
-  return ring.map((_, index) => index).filter((index) => {
-    const angle = ((index / ring.length) * 360) % 360;
-    return angle < 40 || angle > 140;
-  });
-}
-
-/**
- * How strongly the frame burns at a place on it (0–1 round the frame) at a
- * moment (seconds): slow waves of heat travelling along the frame, a faster
- * ripple, never quite going out. Exported for tests.
- */
-export function heatAt(place: number, seconds: number, phases: readonly [number, number, number]) {
-  const slow = Math.sin(Math.PI * 2 * place * 2 + seconds * 0.8 + phases[0]);
-  const middle = Math.sin(Math.PI * 2 * place * 5 - seconds * 1.9 + phases[1]);
-  const quick = Math.sin(Math.PI * 2 * place * 11 + seconds * 4.3 + phases[2]);
-  return Math.min(1, Math.max(0.2, 0.58 + 0.24 * slow + 0.13 * middle + 0.07 * quick));
-}
-
 /** Away from the picture's centre, leaning upwards (unit vector, y down). */
 function upAndOut(point: { x: number; y: number }, lift: number) {
-  const ox = point.x - 0.5, oy = point.y - 0.5;
+  const ox = point.x - 0.5,
+    oy = point.y - 0.5;
   const length = Math.hypot(ox, oy) || 1;
-  const x = ox / length, y = oy / length - lift;
+  const x = ox / length,
+    y = oy / length - lift;
   const norm = Math.hypot(x, y) || 1;
   return { x: x / norm, y: y / norm };
 }
@@ -42,7 +25,12 @@ function upAndOut(point: { x: number; y: number }, lift: number) {
 type Steady = { everyMs: number; perTick: number };
 type Spawn = (layer: HTMLElement, point: { x: number; y: number }, heat: number) => void;
 
-function useSteadyParticles(layer: React.RefObject<HTMLSpanElement | null>, url: string, steady: Steady, spawn: Spawn) {
+function useSteadyParticles(
+  layer: React.RefObject<HTMLSpanElement | null>,
+  url: string,
+  steady: Steady,
+  spawn: Spawn,
+) {
   useEffect(() => {
     const element = layer.current;
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -51,7 +39,9 @@ function useSteadyParticles(layer: React.RefObject<HTMLSpanElement | null>, url:
     let timer = 0;
     const phases = [Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3] as const;
 
-    const observer = new IntersectionObserver(([entry]) => { visible = Boolean(entry?.isIntersecting); });
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+    });
     observer.observe(element);
     void frameRing(url).then((ring) => {
       if (stopped || !ring) return;
@@ -61,7 +51,11 @@ function useSteadyParticles(layer: React.RefObject<HTMLSpanElement | null>, url:
         if (stopped) return;
         if (visible && !document.hidden) {
           const seconds = performance.now() / 1000;
-          for (let made = 0, tries = 0; made < steady.perTick && tries < steady.perTick * 4; tries++) {
+          for (
+            let made = 0, tries = 0;
+            made < steady.perTick && tries < steady.perTick * 4;
+            tries++
+          ) {
             const index = allowed[Math.floor(Math.random() * allowed.length)]!;
             const heat = heatAt(index / ring.length, seconds, phases);
             // Hotter places get more particles, cooler ones fewer.
@@ -83,7 +77,12 @@ function useSteadyParticles(layer: React.RefObject<HTMLSpanElement | null>, url:
   }, [layer, url, steady, spawn]);
 }
 
-function particle(layer: HTMLElement, className: string, point: { x: number; y: number }, style: Record<string, string>) {
+function particle(
+  layer: HTMLElement,
+  className: string,
+  point: { x: number; y: number },
+  style: Record<string, string>,
+) {
   const element = document.createElement("span");
   element.className = className;
   element.style.left = `${point.x * 100}%`;
@@ -114,5 +113,12 @@ const spawnSmoke: Spawn = (layer, point, heat) => {
 export function FrameSmoke({ url, color, width }: { url: string; color: string; width: string }) {
   const layer = useRef<HTMLSpanElement>(null);
   useSteadyParticles(layer, url, smokeSteady, spawnSmoke);
-  return <span ref={layer} className="avatar-fire" aria-hidden="true" style={{ width, "--smoke": color } as CSSProperties} />;
+  return (
+    <span
+      ref={layer}
+      className="avatar-fire"
+      aria-hidden="true"
+      style={{ width, "--smoke": color } as CSSProperties}
+    />
+  );
 }

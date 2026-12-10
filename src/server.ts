@@ -56,7 +56,9 @@ function trackVisit(request: Request, response: Response, env: unknown, ctx: unk
   const nitroRequest = request as NitroRequest;
   const work = recordVisit(request, kind, statsEnv(request, env));
   // Without waitUntil a Worker may stop the write as soon as the response is sent.
-  const context = (ctx as WorkerContext | undefined)?.waitUntil ? (ctx as WorkerContext) : nitroRequest;
+  const context = (ctx as WorkerContext | undefined)?.waitUntil
+    ? (ctx as WorkerContext)
+    : nitroRequest;
   if (context.waitUntil) context.waitUntil(work);
   else void work;
 }
@@ -83,7 +85,9 @@ export default {
     if (moved) return moved;
     try {
       const handler = await getServerEntry();
-      const response = await normalizeCatastrophicSsrResponse(await handler.fetch(request, env, ctx));
+      const response = await normalizeCatastrophicSsrResponse(
+        await handler.fetch(request, env, ctx),
+      );
       trackVisit(request, response, env, ctx);
       return response;
     } catch (error) {
