@@ -69,3 +69,15 @@ export function streamThumbnail(url: string): string | null {
   }
   return null;
 }
+
+/** The Twitch channel name in a link (lower case), or null. */
+export function twitchChannel(url: string): string | null {
+  if (detectPlatform(url) !== "twitch") return null;
+  const channel = parse(url)?.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
+  return channel && /^[a-z0-9_]{1,25}$/.test(channel) ? channel : null;
+}
+
+/** A link is verified when it points at the streamer's connected Twitch channel. */
+export function isVerifiedLink(url: string, twitch: { login: string } | null | undefined) {
+  return Boolean(twitch && twitchChannel(url) === twitch.login);
+}

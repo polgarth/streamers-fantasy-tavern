@@ -1003,6 +1003,82 @@ export type Database = {
           },
         ];
       };
+      twitch_connections: {
+        Row: {
+          profile_id: string;
+          twitch_user_id: string;
+          login: string;
+          display_name: string;
+          connected_at: string;
+          subscription_ids: string[];
+        };
+        Insert: {
+          profile_id: string;
+          twitch_user_id: string;
+          login: string;
+          display_name: string;
+          connected_at?: string;
+          subscription_ids?: string[];
+        };
+        Update: {
+          profile_id?: string;
+          twitch_user_id?: string;
+          login?: string;
+          display_name?: string;
+          connected_at?: string;
+          subscription_ids?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "twitch_connections_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stream_status: {
+        Row: {
+          profile_id: string;
+          platform: string;
+          title: string | null;
+          game: string | null;
+          viewers: number | null;
+          thumbnail_url: string | null;
+          started_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          profile_id: string;
+          platform: string;
+          title?: string | null;
+          game?: string | null;
+          viewers?: number | null;
+          thumbnail_url?: string | null;
+          started_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          profile_id?: string;
+          platform?: string;
+          title?: string | null;
+          game?: string | null;
+          viewers?: number | null;
+          thumbnail_url?: string | null;
+          started_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stream_status_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       push_subscriptions: {
         Row: {
           id: string;
@@ -1114,6 +1190,43 @@ export type Database = {
       has_entitlement: { Args: { _user_id: string; _feature: string }; Returns: boolean };
       save_push_subscription: {
         Args: { p_endpoint: string; p_p256dh: string; p_auth: string };
+        Returns: undefined;
+      };
+      create_oauth_state: { Args: { p_provider: string }; Returns: string };
+      twitch_connect: {
+        Args: {
+          p_key: string;
+          p_profile_id: string;
+          p_state: string;
+          p_twitch_user_id: string;
+          p_login: string;
+          p_display_name: string;
+        };
+        Returns: undefined;
+      };
+      twitch_set_subscriptions: {
+        Args: { p_key: string; p_profile_id: string; p_ids: string[] };
+        Returns: undefined;
+      };
+      twitch_disconnect: { Args: { p_key: string; p_profile_id: string }; Returns: string[] };
+      twitch_sync_streams: {
+        Args: { p_key: string; p_streams: Json };
+        Returns: { profile_id: string; stream_url: string }[];
+      };
+      twitch_refresh_due: { Args: { p_key: string }; Returns: string[] };
+      claim_live_push_for: {
+        Args: { p_key: string; p_streamer: string };
+        Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[];
+      };
+      finish_live_push_for: {
+        Args: {
+          p_key: string;
+          p_streamer: string;
+          p_send_id: string;
+          p_delivered: number;
+          p_delivered_endpoints: string[];
+          p_gone_endpoints: string[];
+        };
         Returns: undefined;
       };
       claim_live_push: {

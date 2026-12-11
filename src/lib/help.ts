@@ -231,11 +231,21 @@ export const helpTopics: HelpTopic[] = [
         id: "go-live",
         question: "How do I go live on the Tavern?",
         answer: [
-          "Press Go live (on the Live page or in My profile) and choose the channel you're streaming on. You're shown as live and your followers who rang the bell get a notification. Press End stream in the header when you finish.",
+          "If you connected Twitch, this happens by itself when you start streaming on Twitch. Otherwise press Go live (on the Live page or in My profile) and choose the channel you're streaming on. You're shown as live and your followers who rang the bell get a notification. Press End stream in the header when you finish.",
           "First add your channels in the Streamer panel → Profile, under Where you stream.",
         ],
         links: [{ label: "Live", to: "/live" }, streamerPanel],
         keywords: "go live start stream end stream channel twitch youtube tiktok",
+      },
+      {
+        id: "connect-twitch",
+        question: "How do I connect my Twitch channel?",
+        answer: [
+          "In the Streamer panel → Profile, under Connected accounts, press Connect Twitch and sign in to Twitch. We only learn your Twitch name; we never get your password or access to your account.",
+          "Once connected, your Twitch link gets a verified mark, you're shown as live on the Tavern automatically when you start streaming on Twitch (no need to press Go live), your followers get a notification, and your card shows the stream's preview, title, game and viewers. You can disconnect at any time in the same place.",
+        ],
+        links: [{ label: "Open the Streamer panel", to: "/streamer", search: { tab: "profile" } }],
+        keywords: "twitch connect link verified verify badge automatic auto live sync account",
       },
       {
         id: "schedule",

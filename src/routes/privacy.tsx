@@ -192,6 +192,11 @@ function PrivacyPage() {
                 "Your consent (Art. 6(1)(a)), given by turning notifications on. Turn them off at any time in My profile or your browser.",
               ],
               [
+                "For streamers who connect Twitch: the Twitch account id, login and display name, when you connected, and the ids of the notifications Twitch sends us about your channel. While you stream on Twitch: the stream's title, game, viewer count, start time and preview image",
+                "To confirm the channel is yours (shown with a verified mark), to show you as live automatically and notify your followers, and to show what you're streaming. Your login and the stream details are public; the ids are never shown. We don't keep your Twitch password or a login token. Stream details are deleted when the stream ends; the rest when you disconnect Twitch or delete your account.",
+                "Providing the service you ask for (Art. 6(1)(b))",
+              ],
+              [
                 "A streamer's own tag name and logo",
                 "To show the tag on the site. These are public.",
                 "Providing the service (Art. 6(1)(b))",
@@ -248,6 +253,11 @@ function PrivacyPage() {
                 <strong key="g">Google</strong>,
                 "Sign-in with Google, only if you use it",
                 "Google's global infrastructure",
+              ],
+              [
+                <strong key="t">Twitch</strong>,
+                "Confirms a streamer's channel when they connect Twitch, and tells us when connected channels start or end a stream. Only for streamers who connect Twitch.",
+                "Twitch's infrastructure (USA)",
               ],
               [
                 <strong key="p">Your browser's push service</strong>,

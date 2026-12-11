@@ -21,12 +21,30 @@ function vapidKeys(request: NitroRequest): VapidKeys | null {
     : null;
 }
 
-/** Sends "<name> is streaming" to followers who asked for it. Never throws: going live must not fail because of it. */
-export async function notifyLiveFollowers(
-  db: AuthedClient,
+type Device = { send_id: string; endpoint: string; p256dh: string; auth: string };
+type RpcError = { code?: string; message: string } | null;
+type FinishArgs = {
+  p_send_id: string;
+  p_delivered: number;
+  p_delivered_endpoints: string[];
+  p_gone_endpoints: string[];
+};
+type Sender = {
+  claim: () => PromiseLike<{ data: Device[] | null; error: RpcError }>;
+  finish: (args: FinishArgs) => PromiseLike<{ error: RpcError }>;
+};
+
+/**
+ * Sends "<name> is streaming" to followers who asked for it. Never throws:
+ * going live must not fail because of it. `sender` claims the devices and
+ * records the result, either as the streamer or as the Worker.
+ */
+async function sendLiveNotifications(
+  db: Pick<AuthedClient, "from">,
   userId: string,
   url: string,
   request: NitroRequest,
+  sender: Sender,
 ) {
   try {
     const vapid = vapidKeys(request);
@@ -34,7 +52,7 @@ export async function notifyLiveFollowers(
       console.warn("[push] VAPID_PRIVATE_KEY is not set; live notifications are off");
       return;
     }
-    const { data: devices, error } = await db.rpc("claim_live_push");
+    const { data: devices, error } = await sender.claim();
     if (error) {
       // 42501: not allowed to send; P0001: daily limit reached. Both are expected.
       if (error.code !== "42501" && error.code !== "P0001") console.warn(`[push] ${error.message}`);
@@ -65,7 +83,7 @@ export async function notifyLiveFollowers(
       );
     }
     const delivered = results.filter((result) => result.ok);
-    const { error: finishError } = await db.rpc("finish_live_push", {
+    const { error: finishError } = await sender.finish({
       p_send_id: devices[0]!.send_id,
       p_delivered: delivered.length,
       p_delivered_endpoints: delivered.map((result) => result.endpoint),
@@ -75,6 +93,34 @@ export async function notifyLiveFollowers(
   } catch (error) {
     console.error("[push] live notification failed", error);
   }
+}
+
+/** The streamer pressed Go live. */
+export function notifyLiveFollowers(
+  db: AuthedClient,
+  userId: string,
+  url: string,
+  request: NitroRequest,
+) {
+  return sendLiveNotifications(db, userId, url, request, {
+    claim: () => db.rpc("claim_live_push"),
+    finish: (args) => db.rpc("finish_live_push", args),
+  });
+}
+
+/** The Worker noticed the stream started (Twitch told us). `db` is the Worker's client. */
+export function notifyLiveFollowersAsWorker(
+  db: AuthedClient,
+  workerKey: string,
+  userId: string,
+  url: string,
+  request: NitroRequest,
+) {
+  return sendLiveNotifications(db, userId, url, request, {
+    claim: () => db.rpc("claim_live_push_for", { p_key: workerKey, p_streamer: userId }),
+    finish: (args) =>
+      db.rpc("finish_live_push_for", { p_key: workerKey, p_streamer: userId, ...args }),
+  });
 }
 
 const pushSubscriptionInput = z.object({

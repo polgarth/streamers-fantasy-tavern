@@ -75,7 +75,11 @@ export const threadFields = `id,category_id,author_id,author_deleted,title,slug,
 
 export const profileFields = `id,username,display_name,bio,avatar_url,stream_url,is_live,role,created_at,timezone,${shownTag}`;
 
-export const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position)`;
+export const profileWithLinksFields = `${profileFields},stream_links(id,platform,url,position),twitch:twitch_connections(login)`;
+
+/** Title, game and viewers of a live stream, for live cards. */
+export const streamStatusFields =
+  "stream:stream_status(platform,title,game,viewers,thumbnail_url,started_at)";
 
 export const messageFields = `id,author_id,content,status,created_at,author:profiles(display_name,username,avatar_url,role,is_live,${shownTag})`;
 
@@ -149,6 +153,9 @@ export const cleanProfile =
     ...profile,
     display_name: censor(profile.display_name),
     bio: censor(profile.bio),
+    ...(profile.stream?.title
+      ? { stream: { ...profile.stream, title: censor(profile.stream.title) } }
+      : {}),
   });
 
 export function sortLinks(profile: Profile): Profile {

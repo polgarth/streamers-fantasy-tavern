@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { CalendarDays, ExternalLink, Mail, Radio } from "lucide-react";
+import { CalendarDays, ExternalLink, Mail, Radio, BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { profileQuery } from "@/lib/content.functions";
 import { recordProfileView } from "@/lib/stats.functions";
@@ -9,7 +9,7 @@ import { useAuth } from "@/components/auth-provider";
 import { FollowStreamerButton } from "@/components/community/Tags";
 import { TagBadge } from "@/components/community/TagBadge";
 import { LegendBadge } from "@/components/community/LegendBadge";
-import { platformLabels } from "@/lib/streaming";
+import { platformLabels, isVerifiedLink } from "@/lib/streaming";
 import { absoluteUrl, seo } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
 import { Avatar } from "@/components/community/Avatar";
@@ -146,6 +146,12 @@ function PublicProfilePage() {
                     className="inline-flex items-center gap-1.5 font-bold text-primary"
                   >
                     {platformLabels[link.platform]}
+                    {isVerifiedLink(link.url, data.profile.twitch) && (
+                      <BadgeCheck
+                        className="size-3.5 text-crystal"
+                        aria-label="Verified: connected to this Tavern account"
+                      />
+                    )}
                     {data.profile.is_live && data.profile.stream_url === link.url && " · live"}{" "}
                     <ExternalLink className="size-3.5" />
                   </a>
