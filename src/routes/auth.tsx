@@ -59,9 +59,7 @@ function AuthPage() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const destination =
-    search.redirect?.startsWith("/") && !search.redirect.startsWith("//")
-      ? search.redirect
-      : "/profile";
+    search.redirect?.startsWith("/") && !search.redirect.startsWith("//") ? search.redirect : "/";
 
   async function passwordAuth() {
     setBusy(true);
@@ -127,11 +125,16 @@ function AuthPage() {
           <p className="mt-3 text-sm text-muted-foreground">
             Your place in the fellowship is ready.
           </p>
-          <Button asChild className="mt-6">
-            <Link to="/profile">
-              Open my profile <ArrowRight />
-            </Link>
-          </Button>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button asChild>
+              <Link to="/">
+                Enter the Tavern <ArrowRight />
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/profile">My profile</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );

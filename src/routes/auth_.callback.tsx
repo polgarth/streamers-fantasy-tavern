@@ -29,9 +29,9 @@ function AuthCallback() {
         setFailed(true);
         return;
       }
-      const stored = sessionStorage.getItem("crystal-tavern:post-auth") ?? "/profile";
+      const stored = sessionStorage.getItem("crystal-tavern:post-auth") ?? "/";
       sessionStorage.removeItem("crystal-tavern:post-auth");
-      const destination = stored.startsWith("/") && !stored.startsWith("//") ? stored : "/profile";
+      const destination = stored.startsWith("/") && !stored.startsWith("//") ? stored : "/";
       await navigate({ to: destination, replace: true });
     });
   }, [navigate]);
