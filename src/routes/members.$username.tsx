@@ -16,6 +16,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { FlaggedAvatar } from "@/components/community/TitleFlag";
 import { PostCard } from "@/components/community/PostCard";
 import { ThreadRow } from "@/components/community/ThreadRow";
+import { LatestContent } from "@/components/community/SharedContent";
 import { ScheduleView } from "@/components/community/StreamSchedule";
 
 export const Route = createFileRoute("/members/$username")({
@@ -168,6 +169,11 @@ function PublicProfilePage() {
         {data.schedule && (
           <div className="mb-14">
             <ScheduleView schedule={data.schedule} />
+          </div>
+        )}
+        {isStreamer && (
+          <div className="mb-14 empty:hidden">
+            <LatestContent profileId={data.profile.id} title="Latest clips and videos" />
           </div>
         )}
         <p className="eyebrow">Published stories</p>

@@ -1041,6 +1041,47 @@ export type Database = {
           },
         ];
       };
+      shared_content: {
+        Row: {
+          id: string;
+          profile_id: string;
+          url: string;
+          platform: string;
+          title: string;
+          note: string | null;
+          thumbnail_url: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          url: string;
+          platform?: string;
+          title: string;
+          note?: string | null;
+          thumbnail_url?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          url?: string;
+          platform?: string;
+          title?: string;
+          note?: string | null;
+          thumbnail_url?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shared_content_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stream_status: {
         Row: {
           profile_id: string;
@@ -1119,6 +1160,8 @@ export type Database = {
           sent_at: string;
           recipients: number;
           delivered: number | null;
+          kind: string;
+          content_id: string | null;
         };
         Insert: {
           id?: string;
@@ -1126,6 +1169,8 @@ export type Database = {
           sent_at?: string;
           recipients?: number;
           delivered?: number | null;
+          kind?: string;
+          content_id?: string | null;
         };
         Update: {
           id?: string;
@@ -1232,6 +1277,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      claim_content_push: {
+        Args: { p_content_id: string };
+        Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[];
+      };
       claim_live_push: {
         Args: never;
         Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[];
@@ -1252,6 +1301,8 @@ export type Database = {
           sent_last_24h: number;
           daily_limit: number;
           reachable_devices: number;
+          content_sent_last_24h: number;
+          content_daily_limit: number;
         }[];
       };
       may_send_live_push: { Args: { _user_id: string }; Returns: boolean };

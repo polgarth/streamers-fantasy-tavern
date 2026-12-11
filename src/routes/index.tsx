@@ -7,6 +7,7 @@ import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { Avatar } from "@/components/community/Avatar";
 import { StreamPreview } from "@/components/community/StreamPreview";
+import { LatestContent } from "@/components/community/SharedContent";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button } from "@/components/ui/button";
@@ -244,6 +245,10 @@ function Index() {
           </div>
         </section>
       )}
+
+      <div className="border-b empty:hidden">
+        <LatestContent title="New from our creators" className="section-shell py-7" />
+      </div>
 
       <section className="section-shell grid gap-8 py-7 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:gap-7">
         <div className="min-w-0">
