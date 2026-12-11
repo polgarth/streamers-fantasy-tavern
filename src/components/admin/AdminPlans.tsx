@@ -15,6 +15,7 @@ import {
 import { adminQuery } from "@/lib/moderation.functions";
 import { featuresForTerm, premiumFeatures, termLabels, type PremiumTerm } from "@/lib/premium";
 import { errorMessage, formatDate } from "@/lib/format";
+import { MemberName } from "@/components/community/MemberName";
 
 const terms: PremiumTerm[] = [1, 3, 12];
 
@@ -135,7 +136,9 @@ export function AdminPlans() {
               key={plan.id}
               className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm"
             >
-              <span className="min-w-0 truncate font-semibold">{plan.displayName}</span>
+              <MemberName username={plan.username} className="min-w-0 truncate font-semibold">
+                {plan.displayName}
+              </MemberName>
               <span className="text-xs text-muted-foreground">@{plan.username}</span>
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
                 {termLabels[plan.term]}
