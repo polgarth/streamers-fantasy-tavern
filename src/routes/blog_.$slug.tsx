@@ -20,6 +20,7 @@ import { LikeButton } from "@/components/community/Votes";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { MemberName } from "@/components/community/MemberName";
+import { RichText } from "@/components/community/RichText";
 
 export const Route = createFileRoute("/blog_/$slug")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(postQuery(params.slug)),
@@ -155,11 +156,11 @@ function PostPage() {
           width={1024}
           height={768}
           fetchPriority="high"
-          className="aspect-[16/8] w-full rounded-xl border object-cover"
+          className="aspect-video w-full rounded-xl border object-cover"
         />
       </div>
       <div className="section-shell max-w-3xl py-12">
-        <div className="prose-content">{data.post.content}</div>
+        <RichText text={data.post.content} />
         <div className="mt-10 flex flex-wrap items-start justify-between gap-4 border-t pt-5">
           <LikeButton
             postId={data.post.id}

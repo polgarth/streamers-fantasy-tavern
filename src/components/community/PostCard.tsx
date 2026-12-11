@@ -56,7 +56,10 @@ export function PostCard({
       <Link
         to="/blog/$slug"
         params={{ slug: post.slug }}
-        className={cn("relative block overflow-hidden", featured ? "min-h-72" : "aspect-[4/3]")}
+        className={cn(
+          "relative block overflow-hidden",
+          featured ? "aspect-video self-center" : "aspect-video",
+        )}
       >
         <img
           src={coverImage(post.cover_image_url)}
