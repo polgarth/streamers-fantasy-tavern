@@ -31,6 +31,17 @@ use the editor.
 
 <!-- LOVABLE:END -->
 
+## Working rules (learned the hard way)
+
+- Branch, PR, green CI, then squash-merge. Never push straight to `main` and never rewrite published history.
+- Bundle small related changes into one PR; keep database rules and payments in their own PRs.
+- Database changes: test the migration in a rolled-back transaction first, apply it with `npx drizzle-kit migrate`, and add or extend a suite in `db-tests/` (`npm run test:db`). Every rule that protects data lives in the database (RLS, SECURITY DEFINER functions, triggers), never only in the browser.
+- Before saying a feature works, follow the whole user flow end to end (sign in, act, check the side effect such as a push, row or notification), not just its parts. Check the UI at phone width (375 px) and desktop.
+- Put controls where users look for them (for example account linking inside "Where you stream").
+- Before changing user-facing text, grep `e2e/` and `src/test/` for it.
+- Temporary preview routes (`src/routes/dev-preview.tsx`) are for local checks only and must never be committed.
+- Secrets live only in Cloudflare Worker secrets and `.env.local`; public values in `.env` and `wrangler.jsonc` vars.
+
 ## Database
 
 - The app now runs on its own Supabase project (`rugemymjkobxdtacvbke`), not Lovable Cloud; this overrides the "Database" rule in the Lovable block above. Add schema changes as new files in `drizzle/migrations/` with a `meta/_journal.json` entry and apply them with `npx drizzle-kit migrate` using `DATABASE_URL` from `.env.local` (never commit it).
