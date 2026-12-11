@@ -103,7 +103,7 @@ export const getStreamers = createServerFn({ method: "GET" }).handler(async () =
     db
       .from("profiles")
       .select(
-        `${profileWithLinksFields},custom_css:active_custom_css,tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`,
+        `${profileWithLinksFields},tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`,
       )
       .in("role", ["streamer", "creator", "admin"])
       .limit(500),
@@ -341,7 +341,7 @@ export const getPublicProfile = createServerFn({ method: "GET" })
       db
         .from("profiles")
         .select(
-          `${profileWithLinksFields},tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`,
+          `${profileWithLinksFields},custom_css:active_custom_css,tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`,
         )
         .eq("username", input.username)
         .maybeSingle(),
