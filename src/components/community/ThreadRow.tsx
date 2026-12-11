@@ -7,6 +7,7 @@ import { LegendBadge } from "@/components/community/LegendBadge";
 import { formatDate, formatScore } from "@/lib/format";
 import { Avatar } from "@/components/community/Avatar";
 import { cn } from "@/lib/utils";
+import { MemberName } from "@/components/community/MemberName";
 
 export function ThreadRow({ thread }: { thread: Thread }) {
   return (
@@ -40,7 +41,10 @@ export function ThreadRow({ thread }: { thread: Thread }) {
         <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{thread.body}</p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            By {authorName(thread.author, thread.author_deleted)}
+            By{" "}
+            <MemberName username={thread.author?.username} deleted={thread.author_deleted}>
+              {authorName(thread.author, thread.author_deleted)}
+            </MemberName>
             {!thread.author_deleted && (
               <>
                 <TagBadge tag={thread.author?.shown_tag} />

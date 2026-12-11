@@ -5,6 +5,7 @@ import { authorName } from "@/lib/community-types";
 import { coverImage } from "@/lib/content-assets";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { MemberName } from "@/components/community/MemberName";
 
 export function PostCard({
   post,
@@ -74,7 +75,7 @@ export function PostCard({
           <CalendarDays className="size-3.5 text-primary" />
           {formatDate(post.published_at ?? post.created_at)}
           <span>·</span>
-          <span>{authorName(post.author)}</span>
+          <MemberName username={post.author?.username}>{authorName(post.author)}</MemberName>
           {(post.likes ?? 0) > 0 && (
             <>
               <span>·</span>

@@ -118,6 +118,7 @@ const colourLabel: Record<FrameEffect, string> = {
 import type { Author } from "@/lib/community-types";
 import { termLabels, type PremiumTerm } from "@/lib/premium";
 import { cn } from "@/lib/utils";
+import { MemberName } from "@/components/community/MemberName";
 
 /** An avatar shown wearing a frame, for previews. */
 function FramedPreview({
@@ -1039,9 +1040,12 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
                     >
                       <Avatar author={person} className="size-9 shrink-0 text-xs" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
+                        <MemberName
+                          username={person.username}
+                          className="block truncate text-sm font-semibold"
+                        >
                           {person.display_name}
-                        </span>
+                        </MemberName>
                         <span className="block truncate text-xs text-muted-foreground">
                           @{person.username}
                         </span>
@@ -1339,7 +1343,7 @@ function FrameOwners({
             key={owner.streamerId}
             className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-sm"
           >
-            {owner.display_name}
+            <MemberName username={owner.username}>{owner.display_name}</MemberName>
             <button
               type="button"
               className="rounded-full p-1 text-muted-foreground hover:text-destructive"
@@ -1440,7 +1444,7 @@ function FrameHolders({
               className="inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 text-sm"
               title={holder.from ? `From @${holder.from}` : undefined}
             >
-              {holder.display_name}
+              <MemberName username={holder.username}>{holder.display_name}</MemberName>
               <span className="text-xs text-muted-foreground">
                 {holder.kind === "own" ? "full" : "simple"}
                 {holder.tier ? ` · ${termLabels[holder.tier]}` : holder.effects ? " · effect" : ""}

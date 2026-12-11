@@ -33,6 +33,7 @@ import { DurationSelect } from "@/components/community/Sanctions";
 import { sanctionHelp, sanctionLabel } from "@/lib/sanctions";
 import { MessageReports } from "@/components/community/MessageReports";
 import { errorMessage, formatDate } from "@/lib/format";
+import { MemberName } from "@/components/community/MemberName";
 
 export const Route = createFileRoute("/_authenticated/moderation")({
   head: () =>
@@ -148,7 +149,10 @@ function ModerationPage() {
                         {report.details || "No additional details supplied."}
                       </p>
                       <p className="mt-2 text-xs text-muted-foreground">
-                        Reported by {authorName(report.reporter)}
+                        Reported by{" "}
+                        <MemberName username={report.reporter?.username}>
+                          {authorName(report.reporter)}
+                        </MemberName>
                       </p>
 
                       <div className="mt-4 rounded-md border bg-background/40 p-4">

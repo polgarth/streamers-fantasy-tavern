@@ -26,6 +26,7 @@ import { sanctionLabel } from "@/lib/sanctions";
 import { errorMessage } from "@/lib/format";
 import { highestRole, type AppRole } from "@/lib/permissions";
 import type { Category } from "@/lib/community-types";
+import { MemberName } from "@/components/community/MemberName";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () =>
@@ -194,7 +195,9 @@ function AdminPage() {
                     <tr key={profile.id} className="border-b last:border-0">
                       <td className="py-4">
                         <p className="font-semibold">
-                          {profile.display_name}
+                          <MemberName username={profile.username}>
+                            {profile.display_name}
+                          </MemberName>
                           {profile.id === user?.id && (
                             <span className="ml-2 text-xs text-primary">You</span>
                           )}

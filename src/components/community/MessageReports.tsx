@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { messageReportsQuery, resolveMessageReport } from "@/lib/messages.functions";
 import { errorMessage, formatDateTime } from "@/lib/format";
+import { MemberName } from "@/components/community/MemberName";
 
 /** Reported private messages. Moderators see a snapshot, never the conversation. */
 export function MessageReports({ onSanction }: { onSanction: (userId: string) => void }) {
@@ -79,9 +80,20 @@ export function MessageReports({ onSanction }: { onSanction: (userId: string) =>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Reported by{" "}
-                    {report.reporter ? `@${report.reporter.username}` : "a deleted member"} · about{" "}
+                    {report.reporter ? (
+                      <MemberName username={report.reporter.username}>
+                        @{report.reporter.username}
+                      </MemberName>
+                    ) : (
+                      "a deleted member"
+                    )}{" "}
+                    · about{" "}
                     {report.reported ? (
-                      <strong className="text-foreground">@{report.reported.username}</strong>
+                      <strong className="text-foreground">
+                        <MemberName username={report.reported.username}>
+                          @{report.reported.username}
+                        </MemberName>
+                      </strong>
                     ) : (
                       "a deleted member"
                     )}

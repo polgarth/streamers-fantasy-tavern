@@ -16,6 +16,7 @@ import { ReportButton } from "@/components/community/ReportButton";
 import { ReplyVotes, ThreadVotes } from "@/components/community/Votes";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
+import { MemberName } from "@/components/community/MemberName";
 
 export const Route = createFileRoute("/forum_/$slug")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(threadQuery(params.slug)),
@@ -200,9 +201,13 @@ function ThreadPage() {
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="font-bold">
+            <MemberName
+              username={data.thread.author?.username}
+              deleted={data.thread.author_deleted}
+              className="font-bold"
+            >
               {authorName(data.thread.author, data.thread.author_deleted)}
-            </span>
+            </MemberName>
             {!data.thread.author_deleted && (
               <>
                 <TagBadge tag={data.thread.author?.shown_tag} />
@@ -241,7 +246,9 @@ function ThreadPage() {
               <Avatar author={item.author} sparkle />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="font-bold">{authorName(item.author)}</span>
+                  <MemberName username={item.author?.username} className="font-bold">
+                    {authorName(item.author)}
+                  </MemberName>
                   <TagBadge tag={item.author?.shown_tag} />
                   <LegendBadge on={item.author?.legend} />
                   <TitleFlag
