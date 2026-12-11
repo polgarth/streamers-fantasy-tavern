@@ -282,9 +282,11 @@ export const helpTopics: HelpTopic[] = [
         question: "Can I write on the blog?",
         answer: [
           "Streamers and administrators write blog stories in the Creator studio, in the menu under your avatar. Everyone can comment on stories and heart them.",
+          "To format a story, select text and use the toolbar above the editor: bold, italic, underline, left, centre or right alignment, a text colour and three slightly larger sizes. Preview shows how it will look.",
+          "For the cover, use a 16:9 picture, ideally 1600 × 900 pixels, as WebP or JPG under 500 KB. It shows uncropped on the story page and on blog cards.",
         ],
         links: [{ label: "Creator studio", to: "/studio" }],
-        keywords: "blog post article story write publish studio",
+        keywords: "blog post article story write publish studio format bold italic underline centre colour size cover image",
       },
     ],
   },

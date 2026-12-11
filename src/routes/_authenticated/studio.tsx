@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { SeoChecklist } from "@/components/community/SeoChecklist";
 import { errorMessage, formatDate, formatDateTime, toDateTimeLocal } from "@/lib/format";
 import type { Post } from "@/lib/community-types";
+import { RichTextEditor } from "@/components/community/RichTextEditor";
+import { stripRichText } from "@/lib/rich-text";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   head: () =>
@@ -202,18 +204,18 @@ function StudioPage() {
               placeholder="https://…"
             />
           </label>
-          <label className="form-label mt-5 block">
+          <div className="form-label mt-5 block">
             Your story
-            <textarea
-              className="form-field min-h-80"
+            <RichTextEditor
+              label="Your story"
               minLength={30}
               maxLength={30000}
               value={content}
-              onChange={(event) => setContent(event.target.value)}
+              onChange={setContent}
               placeholder="Begin at the moment everything changed…"
               required
             />
-          </label>
+          </div>
           <label className="form-label mt-5 block">
             Publish date &amp; time (optional)
             <input
@@ -263,7 +265,7 @@ function StudioPage() {
           <SeoChecklist
             title={title}
             excerpt={excerpt}
-            content={content}
+            content={stripRichText(content)}
             coverImageUrl={coverImageUrl}
             categorySlug={
               data.categories.find((item) => item.id === (categoryId || data.categories[0]?.id))
