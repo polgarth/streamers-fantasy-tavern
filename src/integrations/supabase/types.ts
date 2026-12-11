@@ -178,6 +178,7 @@ export type Database = {
         Row: {
           avatar_url: string | null;
           bio: string;
+          custom_css: string;
           legend: boolean;
           featured: boolean;
           show_legend: boolean | null;
@@ -197,6 +198,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null;
           bio?: string;
+          custom_css?: string;
           show_legend?: boolean | null;
           created_at?: string;
           display_name: string;
@@ -214,6 +216,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null;
           bio?: string;
+          custom_css?: string;
           show_legend?: boolean | null;
           created_at?: string;
           display_name?: string;
@@ -1287,6 +1290,7 @@ export type Database = {
         Args: { _user_id: string; _term: number; _ends_at: string | null };
         Returns: string;
       };
+      active_custom_css: { Args: { "": unknown }; Returns: string };
       admin_end_plan: { Args: { _period_id: string }; Returns: undefined };
       claim_content_push: {
         Args: { p_content_id: string };

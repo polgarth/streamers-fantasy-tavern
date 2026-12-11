@@ -25,6 +25,8 @@ export type Profile = {
   username: string;
   display_name: string;
   bio: string;
+  /** Custom profile CSS, only on the public profile and only while the member has the feature. */
+  custom_css?: string;
   avatar_url: string | null;
   stream_url: string | null;
   is_live: boolean;
