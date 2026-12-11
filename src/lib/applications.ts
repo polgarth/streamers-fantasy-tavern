@@ -23,7 +23,16 @@ const linkInput = z
     }
   }, "Each channel link must be a full web address starting with https://");
 
+/** The rank a member applies for. Both get the same tools; only the badge differs. */
+export const applicationKinds = ["streamer", "creator"] as const;
+export type ApplicationKind = (typeof applicationKinds)[number];
+export const applicationKindLabels: Record<ApplicationKind, string> = {
+  streamer: "Streamer",
+  creator: "Content creator",
+};
+
 export const applicationInput = z.object({
+  kind: z.enum(applicationKinds).default("streamer"),
   links: z
     .array(linkInput)
     .min(applicationRules.minLinks, "Add at least one channel link")
@@ -45,6 +54,7 @@ export type MyApplication = {
   signedIn: boolean;
   isStreamer: boolean;
   latest: {
+    kind: ApplicationKind;
     status: ApplicationStatus;
     links: string[];
     about: string;
@@ -57,6 +67,7 @@ export type MyApplication = {
 
 export type AdminApplication = {
   id: string;
+  kind: ApplicationKind;
   status: ApplicationStatus;
   links: string[];
   about: string;

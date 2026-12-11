@@ -5,8 +5,8 @@ import { Check, ExternalLink, Radio, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { reviewStreamerApplication, streamerApplicationsQuery } from "@/lib/applications.functions";
-import type { AdminApplication } from "@/lib/applications";
 import { errorMessage, formatDateTime } from "@/lib/format";
+import { applicationKindLabels, type AdminApplication } from "@/lib/applications";
 import { detectPlatform, platformLabels } from "@/lib/streaming";
 
 const statusLabel = { pending: "Waiting", approved: "Approved", rejected: "Rejected" } as const;
@@ -56,7 +56,7 @@ export function StreamerApplications() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Radio className="size-5 text-primary" />
-          <h2 className="font-display text-xl font-semibold">Streamer applications</h2>
+          <h2 className="font-display text-xl font-semibold">Rank applications</h2>
           {pending.length > 0 && (
             <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
               {pending.length}
@@ -70,8 +70,8 @@ export function StreamerApplications() {
         )}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Approve gives the member the Streamer rank right away. Rejected members can apply again
-        after 7 days.
+        Approve gives the member the rank they asked for (Streamer or Content creator) right away.
+        Rejected members can apply again after 7 days.
       </p>
       {isLoading ? (
         <p className="mt-5 text-sm text-muted-foreground">Loading…</p>
@@ -130,6 +130,10 @@ function ApplicationCard({
             <span className="ml-2 text-xs text-muted-foreground">@{item.member.username}</span>
           )}
           <p className="text-xs text-muted-foreground">
+            <span className="font-bold text-primary">
+              Wants: {applicationKindLabels[item.kind]}
+            </span>
+            {" · "}
             Sent {formatDateTime(item.createdAt)}
             {item.reviewedAt
               ? ` · ${statusLabel[item.status]} ${formatDateTime(item.reviewedAt)}`

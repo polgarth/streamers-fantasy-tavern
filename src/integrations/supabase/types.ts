@@ -358,6 +358,7 @@ export type Database = {
           about: string;
           created_at: string;
           id: string;
+          kind: string;
           links: string[];
           reviewed_at: string | null;
           reviewed_by: string | null;
@@ -368,6 +369,7 @@ export type Database = {
           about: string;
           created_at?: string;
           id?: string;
+          kind?: string;
           links: string[];
           reviewed_at?: string | null;
           reviewed_by?: string | null;
@@ -378,6 +380,7 @@ export type Database = {
           about?: string;
           created_at?: string;
           id?: string;
+          kind?: string;
           links?: string[];
           reviewed_at?: string | null;
           reviewed_by?: string | null;
@@ -1371,7 +1374,7 @@ export type Database = {
       is_moderator: { Args: { _user_id: string }; Returns: boolean };
     };
     Enums: {
-      app_role: "user" | "streamer" | "moderator" | "admin";
+      app_role: "user" | "streamer" | "creator" | "moderator" | "admin";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1493,7 +1496,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["user", "streamer", "moderator", "admin"],
+      app_role: ["user", "streamer", "creator", "moderator", "admin"],
     },
   },
 } as const;

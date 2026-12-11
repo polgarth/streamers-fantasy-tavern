@@ -529,7 +529,7 @@ export const assignFrame = createServerFn({ method: "POST" })
       .maybeSingle();
     fail(personError);
     if (!person) throw new Error("No member with that username");
-    if (person.role !== "streamer" && person.role !== "admin")
+    if (person.role !== "streamer" && person.role !== "creator" && person.role !== "admin")
       throw new Error("Frames can only be assigned to streamers");
     const { error } = await db
       .from("frame_owners")

@@ -98,11 +98,14 @@ function HelpPage() {
               </li>
             ))}
             <li className="panel flex flex-col border-primary/40 bg-primary/5 p-5">
-              <span className="eyebrow">Do you stream?</span>
-              <h3 className="mt-3 font-display text-lg font-semibold">Become a streamer</h3>
+              <span className="eyebrow">Do you stream or make videos?</span>
+              <h3 className="mt-3 font-display text-lg font-semibold">
+                Become a streamer or creator
+              </h3>
               <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">
-                Send a short application with your channels. With the Streamer rank you get your own
-                frame, the Streamer panel and live notifications for your followers.
+                Send a short application with your channels. With the Streamer or Content creator
+                rank you get your own frame, the Streamer panel and live notifications for your
+                followers.
               </p>
               <div className="mt-4">
                 <HelpLinkButton

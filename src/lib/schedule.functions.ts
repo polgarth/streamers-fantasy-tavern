@@ -115,7 +115,7 @@ export const getUpcomingStreams = createServerFn({ method: "GET" }).handler(
       .from("profiles")
       .select("id,username,display_name,avatar_url,role,is_live,timezone")
       .in("id", ids)
-      .in("role", ["streamer", "admin"]);
+      .in("role", ["streamer", "creator", "admin"]);
     fail(error);
     const clean = cleanSchedule(censor);
     return ((profiles ?? []) as ScheduleStreamer[])

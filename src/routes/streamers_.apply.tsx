@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
+  Clapperboard,
   Clock,
   ExternalLink,
   Plus,
@@ -15,7 +16,12 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { PageIntro } from "@/components/community/PageIntro";
 import { Button } from "@/components/ui/button";
-import { applicationInput, applicationRules } from "@/lib/applications";
+import {
+  applicationInput,
+  applicationKindLabels,
+  applicationRules,
+  type ApplicationKind,
+} from "@/lib/applications";
 import { myApplicationQuery, submitStreamerApplication } from "@/lib/applications.functions";
 import { errorMessage } from "@/lib/format";
 import { breadcrumbs, seo } from "@/lib/seo";
@@ -24,14 +30,14 @@ import { detectPlatform, platformLabels } from "@/lib/streaming";
 export const Route = createFileRoute("/streamers_/apply")({
   head: () =>
     seo(
-      "Become a Streamer",
-      "Stream Final Fantasy, Zelda or other fantasy RPGs? Apply to join The Crystal Tavern as a streamer: share your channels and tell us a little about yourself.",
+      "Become a Streamer or Content Creator",
+      "Stream or make videos about Final Fantasy, Zelda or other fantasy RPGs? Apply to join The Crystal Tavern as a streamer or content creator: share your channels and tell us a little about yourself.",
       {
         path: "/streamers/apply",
         jsonLd: breadcrumbs([
           { name: "Home", path: "/" },
           { name: "Streamers", path: "/streamers" },
-          { name: "Become a streamer", path: "/streamers/apply" },
+          { name: "Become a streamer or creator", path: "/streamers/apply" },
         ]),
       },
     ),
@@ -73,9 +79,9 @@ function ApplyPage() {
     body = (
       <Notice
         icon={<CheckCircle2 className="size-6 text-primary" />}
-        title="You're already a streamer"
+        title="You already have the rank"
       >
-        <p>Your streamer tools are waiting in your streamer panel.</p>
+        <p>Your tools are waiting in your streamer panel.</p>
         <Button asChild className="mt-5">
           <Link to="/streamer">Open streamer panel</Link>
         </Button>
@@ -89,8 +95,8 @@ function ApplyPage() {
       >
         <p>
           Sent on {dateFormat.format(new Date(data.latest.createdAt))}. We'll look at it soon. When
-          it's approved, you'll get the Streamer rank and your streamer panel opens up. Check back
-          on this page to see the result.
+          it's approved, you'll get the {applicationKindLabels[data.latest.kind]} rank and your
+          streamer panel opens up. Check back on this page to see the result.
         </p>
         <Submitted links={data.latest.links} about={data.latest.about} />
       </Notice>
@@ -114,8 +120,8 @@ function ApplyPage() {
     <>
       <PageIntro
         eyebrow="Streamers"
-        title="Become a streamer"
-        description="Stream Final Fantasy, Zelda or other fantasy RPGs? Tell us where to find you. Streamers get a card in the streamer directory, a Live button, followers, a stream schedule and more."
+        title="Become a streamer or content creator"
+        description="Stream or make clips and videos about Final Fantasy, Zelda or other fantasy RPGs? Tell us where to find you. Streamers and content creators get a card in the directory, a Live button, followers, notifications, a schedule and more."
       />
       <div className="section-shell py-10 sm:py-12">
         <div className="mx-auto max-w-2xl">{body}</div>
@@ -176,6 +182,7 @@ function Hint({ children }: { children: ReactNode }) {
 }
 
 function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
+  const [kind, setKind] = useState<ApplicationKind>("streamer");
   const [links, setLinks] = useState<string[]>([""]);
   const [about, setAbout] = useState("");
   const [busy, setBusy] = useState(false);
@@ -183,6 +190,7 @@ function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
 
   async function submit() {
     const parsed = applicationInput.safeParse({
+      kind,
       links: links.filter((link) => link.trim()),
       about,
     });
@@ -218,7 +226,41 @@ function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
       )}
 
       <fieldset>
-        <legend className="font-display text-xl font-semibold">1. Your channels</legend>
+        <legend className="font-display text-xl font-semibold">1. What you do</legend>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Pick the one that fits you best. Both get the same tools; only the badge next to your name
+          differs.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {kindChoices.map((choice) => (
+            <label
+              key={choice.kind}
+              className={`flex cursor-pointer gap-3 rounded-md border p-4 transition-colors ${kind === choice.kind ? "border-primary bg-primary/10" : "hover:border-primary/50"}`}
+            >
+              <input
+                type="radio"
+                name="kind"
+                value={choice.kind}
+                checked={kind === choice.kind}
+                onChange={() => setKind(choice.kind)}
+                className="mt-1 accent-[var(--primary)]"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <choice.icon className="size-4 text-primary" />
+                  {applicationKindLabels[choice.kind]}
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+                  {choice.description}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-8 border-t pt-8">
+        <legend className="font-display text-xl font-semibold">2. Your channels</legend>
         <p className="mt-1 text-sm text-muted-foreground">
           Paste the full address of each channel where you stream or post videos: Twitch, YouTube,
           TikTok, Kick or anywhere else. One link per box, starting with https://. Add up to{" "}
@@ -242,13 +284,18 @@ function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
                       ),
                     )
                   }
-                  placeholder="https://www.twitch.tv/yourname"
+                  placeholder={
+                    kind === "creator"
+                      ? "https://www.tiktok.com/@yourname"
+                      : "https://www.twitch.tv/yourname"
+                  }
                   required={index === 0}
                 />
                 {index === 0 && (
                   <Hint>
-                    Your main channel, the one you stream on most. Example:
-                    https://www.twitch.tv/yourname
+                    {kind === "creator"
+                      ? "Your main channel, where you post most. Example: https://www.tiktok.com/@yourname"
+                      : "Your main channel, the one you stream on most. Example: https://www.twitch.tv/yourname"}
                   </Hint>
                 )}
               </label>
@@ -283,22 +330,28 @@ function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
       </fieldset>
 
       <fieldset className="mt-8 border-t pt-8">
-        <legend className="sr-only">2. About you</legend>
+        <legend className="sr-only">3. About you</legend>
         <label className="form-label block">
           <span className="font-display text-xl font-semibold normal-case tracking-normal text-foreground">
-            2. About you
+            3. About you
           </span>
           <Hint>
-            A few words about you and your streams: which games you play, how often you go live and
-            what viewers can expect. Anything else you'd like us to know is welcome too. At least{" "}
-            {applicationRules.aboutMin} characters.
+            {kind === "creator"
+              ? "A few words about you and what you make: which games, what kind of clips or videos, how often you post and what viewers can expect."
+              : "A few words about you and your streams: which games you play, how often you go live and what viewers can expect."}{" "}
+            Anything else you'd like us to know is welcome too. At least {applicationRules.aboutMin}{" "}
+            characters.
           </Hint>
           <textarea
             className="form-field min-h-40"
             value={about}
             maxLength={applicationRules.aboutMax}
             onChange={(event) => setAbout(event.target.value)}
-            placeholder="Hi! I stream Final Fantasy XIV and Zelda three evenings a week, mostly cosy exploration and lore chats…"
+            placeholder={
+              kind === "creator"
+                ? "Hi! I make short Final Fantasy lore clips and boss guides for TikTok and YouTube Shorts, two or three a week…"
+                : "Hi! I stream Final Fantasy XIV and Zelda three evenings a week, mostly cosy exploration and lore chats…"
+            }
             required
           />
           <span
@@ -314,8 +367,8 @@ function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
 
       <div className="mt-8 border-t pt-6">
         <p className="text-xs leading-5 text-muted-foreground">
-          We'll review your application and grant the Streamer rank if it's a fit. Only the Tavern's
-          administrator sees what you send here. See the{" "}
+          We'll review your application and grant the rank you chose if it's a fit. Only the
+          Tavern's administrator sees what you send here. See the{" "}
           <Link to="/privacy" className="text-primary hover:underline">
             privacy policy
           </Link>
@@ -329,3 +382,16 @@ function ApplyForm({ rejectedBefore }: { rejectedBefore: boolean }) {
     </form>
   );
 }
+
+const kindChoices = [
+  {
+    kind: "streamer",
+    icon: Radio,
+    description: "You stream live on Twitch, YouTube, Kick or elsewhere.",
+  },
+  {
+    kind: "creator",
+    icon: Clapperboard,
+    description: "You make clips, videos, Shorts or TikToks, with or without streaming.",
+  },
+] as const satisfies readonly { kind: ApplicationKind; icon: typeof Radio; description: string }[];

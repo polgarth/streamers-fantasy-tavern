@@ -1187,7 +1187,7 @@ export function AdminFrames() {
       username: profile.username,
       display_name: profile.display_name,
       streams: (roles.get(profile.id) ?? []).some(
-        (role) => role === "streamer" || role === "admin",
+        (role) => role === "streamer" || role === "creator" || role === "admin",
       ),
     }));
   }, [realm]);

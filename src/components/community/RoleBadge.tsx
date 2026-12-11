@@ -1,8 +1,14 @@
-import { Crown, Radio, Shield, UserRound } from "lucide-react";
+import { Clapperboard, Crown, Radio, Shield, UserRound } from "lucide-react";
 import { roleLabels, type AppRole } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
-const icons = { user: UserRound, streamer: Radio, moderator: Shield, admin: Crown };
+const icons = {
+  user: UserRound,
+  streamer: Radio,
+  creator: Clapperboard,
+  moderator: Shield,
+  admin: Crown,
+};
 
 export function RoleBadge({ role, className }: { role: AppRole; className?: string }) {
   const Icon = icons[role];

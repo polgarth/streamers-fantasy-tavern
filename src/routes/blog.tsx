@@ -47,7 +47,7 @@ function BlogPage() {
         title="Stories from every realm"
         description="Deep dives, fond memories and field notes from fantasy adventures. Written by streamers and the people who journey with them."
         action={
-          role === "streamer" || role === "admin" ? (
+          role === "streamer" || role === "creator" || role === "admin" ? (
             <Button asChild>
               <Link to="/studio">
                 <PenLine />

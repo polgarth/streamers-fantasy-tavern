@@ -107,6 +107,6 @@ export default async function ({ tx, as, asOwner, allows, blocks, expectValue })
   await blocks(
     "streamers can't apply again",
     () => apply(["https://twitch.tv/x"]),
-    /already a streamer/,
+    /already have the Streamer/,
   );
 }

@@ -80,7 +80,10 @@ function PublicProfilePage() {
   const { data } = useSuspenseQuery(profileQuery(Route.useParams().username));
   useProfileView(data.profile);
   const { user } = useAuth();
-  const isStreamer = data.profile.role === "streamer" || data.profile.role === "admin";
+  const isStreamer =
+    data.profile.role === "streamer" ||
+    data.profile.role === "creator" ||
+    data.profile.role === "admin";
   const canMessage = user?.id !== data.profile.id;
   return (
     <>

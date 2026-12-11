@@ -203,6 +203,7 @@ function AdminPage() {
                       >
                         <option value="user">Adventurer</option>
                         <option value="streamer">Streamer</option>
+                        <option value="creator">Content creator</option>
                         <option value="moderator">Moderator</option>
                         <option value="admin">Administrator</option>
                       </select>

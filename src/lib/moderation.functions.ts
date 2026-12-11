@@ -317,7 +317,7 @@ export const assignUserRole = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       userId: z.string().uuid(),
-      role: z.enum(["user", "streamer", "moderator", "admin"]),
+      role: z.enum(["user", "streamer", "creator", "moderator", "admin"]),
     }),
   )
   .handler(async ({ data, context }) => {

@@ -51,7 +51,7 @@ test("the help page search narrows the answers", async ({ page }) => {
   // Type only after React has taken over the page.
   await page.waitForLoadState("networkidle");
   await page.getByRole("searchbox", { name: "Search the questions" }).fill("become streamer");
-  await expect(page.getByText("How do I become a streamer?")).toBeVisible();
+  await expect(page.getByText("How do I become a streamer or content creator?")).toBeVisible();
   await expect(page.getByText("How do I delete my account?")).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search the questions" }).fill("qwertyuiop");
   await expect(page.getByText("No answers found")).toBeVisible();
