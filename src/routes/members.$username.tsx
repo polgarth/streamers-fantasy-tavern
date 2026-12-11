@@ -18,6 +18,7 @@ import { PostCard } from "@/components/community/PostCard";
 import { ThreadRow } from "@/components/community/ThreadRow";
 import { LatestContent } from "@/components/community/SharedContent";
 import { ScheduleView } from "@/components/community/StreamSchedule";
+import { ProfileCustomStyle } from "@/components/community/ProfileCustomStyle";
 
 export const Route = createFileRoute("/members/$username")({
   loader: ({ context, params }) =>
@@ -86,20 +87,25 @@ function PublicProfilePage() {
     data.profile.role === "creator" ||
     data.profile.role === "admin";
   const canMessage = user?.id !== data.profile.id;
+  const styled = !!data.profile.custom_css;
   return (
-    <>
-      <section className="border-b bg-card/30">
+    <div
+      id="profile-custom"
+      className={styled ? "relative isolate overflow-clip [contain:paint]" : undefined}
+    >
+      <ProfileCustomStyle css={data.profile.custom_css} />
+      <section className="pc-hero border-b bg-card/30">
         <div className="section-shell py-14">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <FlaggedAvatar
               author={data.profile}
               sparkle
               className="size-24 text-2xl"
-              wrapperClassName="self-start sm:self-center"
+              wrapperClassName="pc-avatar self-start sm:self-center"
             />
             <div>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="display-title text-4xl">{data.profile.display_name}</h1>
+                <h1 className="pc-name display-title text-4xl">{data.profile.display_name}</h1>
                 <TagBadge tag={data.profile.shown_tag} />
                 <LegendBadge on={data.profile?.legend} />
                 {data.profile.is_live && (
@@ -109,12 +115,14 @@ function PublicProfilePage() {
                   </span>
                 )}
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">@{data.profile.username}</p>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-foreground/80">
+              <p className="pc-handle mt-2 text-sm text-muted-foreground">
+                @{data.profile.username}
+              </p>
+              <p className="pc-bio mt-4 max-w-2xl text-sm leading-7 text-foreground/80">
                 {data.profile.bio || "This adventurer is still writing their legend."}
               </p>
               {(isStreamer || canMessage) && (
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+                <div className="pc-actions mt-5 flex flex-wrap items-center gap-3">
                   {isStreamer && (
                     <>
                       {data.profile.tag && (
@@ -136,7 +144,7 @@ function PublicProfilePage() {
                   )}
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap gap-5 text-xs text-muted-foreground">
+              <div className="pc-meta mt-4 flex flex-wrap gap-5 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays className="size-3.5 text-primary" />
                   Joined {formatDate(data.profile.created_at)}
@@ -165,29 +173,31 @@ function PublicProfilePage() {
           </div>
         </div>
       </section>
-      <section className="section-shell py-12">
+      <section className="pc-body section-shell py-12">
         {data.schedule && (
-          <div className="mb-14">
+          <div className="pc-section mb-14">
             <ScheduleView schedule={data.schedule} />
           </div>
         )}
         {isStreamer && (
-          <div className="mb-14 empty:hidden">
+          <div className="pc-section mb-14 empty:hidden">
             <LatestContent profileId={data.profile.id} title="Latest clips and videos" />
           </div>
         )}
-        <p className="eyebrow">Published stories</p>
-        {data.posts.length ? (
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {data.posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        ) : (
-          <p className="mt-4 text-sm text-muted-foreground">No published stories yet.</p>
-        )}
-        <div className="mt-14">
-          <p className="eyebrow">Forum discussions</p>
+        <div className="pc-section">
+          <p className="pc-title eyebrow">Published stories</p>
+          {data.posts.length ? (
+            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {data.posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">No published stories yet.</p>
+          )}
+        </div>
+        <div className="pc-section mt-14">
+          <p className="pc-title eyebrow">Forum discussions</p>
           <div className="panel mt-6 px-6">
             {data.threads.length ? (
               data.threads.map((thread) => <ThreadRow key={thread.id} thread={thread} />)
@@ -197,6 +207,6 @@ function PublicProfilePage() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

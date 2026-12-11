@@ -13,6 +13,7 @@ import { TagBadge } from "@/components/community/TagBadge";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/permissions";
+import { ProfileLook } from "@/components/community/ProfileLook";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () =>
@@ -72,6 +73,7 @@ function ProfilePage() {
         <div className="grid gap-8">
           <ProfileSettings />
           <StreamChannels />
+          <ProfileLook />
           <Cosmetics />
           <YourData />
         </div>

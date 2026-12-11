@@ -137,7 +137,7 @@ function PrivacyPage() {
                 "Providing the service (Art. 6(1)(b))",
               ],
               [
-                "Bio, avatar link and streaming channel links you add",
+                "Bio, avatar link, streaming channel links and custom profile CSS you add (images in it load from the few image hosts listed in Profile look)",
                 "To show your public profile and stream",
                 "Providing the service (Art. 6(1)(b))",
               ],

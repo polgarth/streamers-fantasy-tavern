@@ -15,7 +15,7 @@ export const origin = {
   creatorUsername: "xpdomplays",
   server: "The Crystal Council",
   /** Permanent Discord invite. */
-  discordUrl: "https://discord.gg/Pj8cvYnGg",
+  discordUrl: "https://discord.gg/ztebjMNkrv",
   thanks: [
     "The Crystal Tavern grew out of The Crystal Council, the Discord community of xpdomplays. The idea for this site was born there.",
     "Without xpdomplays and the people of The Crystal Council, The Crystal Tavern wouldn't exist. Thank you. If you enjoy the Tavern, come and say hello on the Discord.",

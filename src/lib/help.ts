@@ -93,6 +93,16 @@ export const helpTopics: HelpTopic[] = [
         keywords: "avatar picture photo image bio about me nickname username display name edit",
       },
       {
+        id: "profile-look",
+        question: "Can I change how my profile looks?",
+        answer: [
+          "Yes, with the 3-month or yearly plan. In My profile → Profile look you can write your own CSS: colours, backgrounds, fonts, borders and animations. It changes only your public profile page, never the rest of the Tavern.",
+          'Open "What you can style" there for the class names you can use and the rules. Images can come only from a few trusted image hosts.',
+        ],
+        links: [profile],
+        keywords: "css style theme look design custom background colour font profile janitor",
+      },
+      {
         id: "download-data",
         question: "How do I download my data?",
         answer: [
