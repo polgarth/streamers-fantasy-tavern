@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Plus, Radio, Save, Trash2 } from "lucide-react";
+import { BadgeCheck, Plus, Radio, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { saveMyStreamLinks, updateMyProfile } from "@/lib/account.functions";
 import { errorMessage } from "@/lib/format";
 import { can } from "@/lib/permissions";
-import { detectPlatform, platformLabels } from "@/lib/streaming";
+import { detectPlatform, platformLabels, isVerifiedLink } from "@/lib/streaming";
+import { TwitchConnect } from "@/components/community/TwitchConnect";
 import { maxStreamLinks } from "@/lib/validation";
 
 /** Display name, username, "about you" and avatar. Used on /profile and in the streamer panel. */
@@ -140,6 +141,14 @@ export function StreamChannels() {
           ? " Go live picks one of them and opens it for you."
           : " They're shown on your public profile."}
       </p>
+      {can(role, "stream_live") && (
+        <div className="mt-6">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-foreground">
+            Connect your accounts
+          </p>
+          <TwitchConnect />
+        </div>
+      )}
       <form
         className="mt-6 grid gap-3"
         onSubmit={(event) => {
@@ -147,10 +156,23 @@ export function StreamChannels() {
           void save();
         }}
       >
+        {can(role, "stream_live") && (
+          <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Your channel links
+          </p>
+        )}
         {urls.map((url, index) => (
           <div key={index} className="flex items-end gap-2">
             <label className="form-label min-w-0 flex-1">
-              {url.trim() ? platformLabels[detectPlatform(url)] : `Channel ${index + 1}`}
+              <span className="flex items-center gap-1.5">
+                {url.trim() ? platformLabels[detectPlatform(url)] : `Channel ${index + 1}`}
+                {isVerifiedLink(url, profile.twitch) && (
+                  <span className="flex items-center gap-1 normal-case tracking-normal text-crystal">
+                    <BadgeCheck className="size-3.5" />
+                    verified
+                  </span>
+                )}
+              </span>
               <input
                 type="url"
                 className="form-field"

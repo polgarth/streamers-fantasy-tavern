@@ -9,7 +9,6 @@ import { RoleBadge } from "@/components/community/RoleBadge";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
 import { YourData } from "@/components/community/YourData";
 import { Cosmetics } from "@/components/community/Cosmetics";
-import { TwitchConnect } from "@/components/community/TwitchConnect";
 import { TagBadge } from "@/components/community/TagBadge";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { Button } from "@/components/ui/button";
@@ -73,7 +72,6 @@ function ProfilePage() {
         <div className="grid gap-8">
           <ProfileSettings />
           <StreamChannels />
-          {can(role, "stream_live") && <TwitchConnect />}
           <Cosmetics />
           <YourData />
         </div>
