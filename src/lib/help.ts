@@ -253,7 +253,7 @@ export const helpTopics: HelpTopic[] = [
         id: "connect-twitch",
         question: "How do I connect my Twitch channel?",
         answer: [
-          "In the Streamer panel → Profile, under Connected accounts, press Connect Twitch and sign in to Twitch. We only learn your Twitch name; we never get your password or access to your account.",
+          "In My profile or the Streamer panel → Profile, in the Where you stream box under Connect your accounts, press Connect Twitch and sign in to Twitch. We only learn your Twitch name; we never get your password or access to your account.",
           "Once connected, your Twitch link gets a verified mark, you're shown as live on the Tavern automatically when you start streaming on Twitch (no need to press Go live), your followers get a notification, and your card shows the stream's preview, title, game and viewers. You can disconnect at any time in the same place.",
         ],
         links: [{ label: "Open the Streamer panel", to: "/streamer", search: { tab: "profile" } }],

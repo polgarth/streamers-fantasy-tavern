@@ -24,7 +24,6 @@ import { Avatar } from "@/components/community/Avatar";
 import { FlaggedAvatar } from "@/components/community/TitleFlag";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
-import { TwitchConnect } from "@/components/community/TwitchConnect";
 import { ProfileStats } from "@/components/stats/ProfileStats";
 import { ScheduleEditor } from "@/components/community/StreamSchedule";
 import { FrameGiving } from "@/components/community/Frames";
@@ -179,7 +178,6 @@ function StreamerPanel() {
         <TabsContent value="profile" className="mt-6 grid grid-cols-1 gap-8">
           <ProfileSettings />
           <StreamChannels />
-          <TwitchConnect />
         </TabsContent>
         <TabsContent value="share" className="mt-6">
           <ShareContent />
