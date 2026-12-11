@@ -18,6 +18,7 @@ import {
   type MyFrame,
 } from "@/lib/frames";
 import { requireAdmin } from "@/lib/community-db";
+import type { PremiumTerm } from "@/lib/premium";
 import { imageMimeTypes, readImageInfo } from "@/lib/image-check";
 
 function fail(error: { message: string } | null) {
@@ -286,7 +287,7 @@ export const getAdminFrames = createServerFn({ method: "GET" })
       allRows((from, to) =>
         db
           .from("frame_grants")
-          .select("id,frame_id,user_id,granted_by,kind,effects")
+          .select("id,frame_id,user_id,granted_by,kind,effects,tier")
           .order("created_at")
           .order("id")
           .range(from, to),
@@ -336,6 +337,7 @@ export const getAdminFrames = createServerFn({ method: "GET" })
                   display_name: person.display_name,
                   kind: row.kind === "own" ? ("own" as const) : ("gift" as const),
                   effects: row.effects,
+                  tier: (row.tier ?? null) as PremiumTerm | null,
                   from: row.granted_by ? (byId.get(row.granted_by)?.username ?? null) : null,
                   worn: wornIds.has(row.id),
                 },
@@ -353,7 +355,8 @@ export const adminGiveFrame = createServerFn({ method: "POST" })
       frameId: z.string().uuid(),
       username: z.string().trim().min(1).max(40),
       version: z.enum(["full", "simple"]),
-      sparkles: z.boolean(),
+      // The plan tier this frame comes from: 3 months adds rare effects, yearly also legendary ones.
+      tier: z.union([z.literal(1), z.literal(3), z.literal(12)]),
     }),
   )
   .handler(async ({ context, data }) => {
@@ -365,7 +368,8 @@ export const adminGiveFrame = createServerFn({ method: "POST" })
       user_id: userId,
       granted_by: context.userId,
       kind: data.version === "full" ? "own" : "gift",
-      effects: data.sparkles,
+      effects: data.tier >= 3,
+      tier: data.tier,
     });
     grantError(error);
     return { given: true };

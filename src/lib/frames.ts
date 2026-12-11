@@ -1,5 +1,6 @@
 // Avatar frames (drizzle/migrations/0013_avatar_frames.sql). The database
 // decides who may give and wear frames; this file only helps show them.
+import type { PremiumTerm } from "@/lib/premium";
 
 export const frameBucket = "avatar-frames";
 
@@ -129,6 +130,8 @@ export type AdminFrame = FramePicture & {
     display_name: string;
     kind: "own" | "gift";
     effects: boolean;
+    /** Plan tier an administrator gave this frame from (null: follows the plans as usual). */
+    tier: PremiumTerm | null;
     from: string | null;
     worn: boolean;
   }[];
