@@ -141,6 +141,7 @@ export function ProfileLook() {
               <li>
                 Everything stays inside your profile area; fixed or sticky positioning is skipped.
               </li>
+              <li>The Follow and Message buttons always stay visible and can&apos;t be styled.</li>
               <li>Images only over https from: {allowedImageHosts.join(", ")}.</li>
               <li>
                 @import and web fonts from other sites are skipped. @media and @keyframes work.
