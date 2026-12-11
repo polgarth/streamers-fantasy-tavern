@@ -162,6 +162,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       applications,
       pushDevices,
       twitch,
+      shared,
     ] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
@@ -265,6 +266,11 @@ export const exportMyData = createServerFn({ method: "GET" })
         .select("login,display_name,connected_at")
         .eq("profile_id", id)
         .maybeSingle(),
+      db
+        .from("shared_content")
+        .select("url,platform,title,note,thumbnail_url,created_at")
+        .eq("profile_id", id)
+        .order("created_at"),
     ]);
     for (const result of [
       profile,
@@ -290,6 +296,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       applications,
       pushDevices,
       twitch,
+      shared,
     ])
       fail(result.error);
     return {
@@ -332,6 +339,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       notificationDevices: pushDevices.data ?? [],
       // The Twitch channel you connected. Twitch ids and webhook ids are left out.
       twitchConnection: twitch.data,
+      sharedClipsAndVideos: shared.data ?? [],
       privateMessages: await privateMessages(db, id),
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),

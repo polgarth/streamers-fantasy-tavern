@@ -16,7 +16,9 @@ import {
   Sparkles,
   UserRound,
   Users,
+  Share2,
 } from "lucide-react";
+import { ShareContent } from "@/components/community/ShareContent";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { FlaggedAvatar } from "@/components/community/TitleFlag";
@@ -43,6 +45,7 @@ import { privateSeo } from "@/lib/seo";
 
 const tabs = [
   "profile",
+  "share",
   "schedule",
   "followers",
   "stats",
@@ -140,6 +143,10 @@ function StreamerPanel() {
               <UserRound className="size-4" />
               Profile
             </TabsTrigger>
+            <TabsTrigger value="share" className="gap-1.5 px-3 py-1.5">
+              <Share2 className="size-4" />
+              Share
+            </TabsTrigger>
             <TabsTrigger value="schedule" className="gap-1.5 px-3 py-1.5">
               <CalendarClock className="size-4" />
               Schedule
@@ -173,6 +180,9 @@ function StreamerPanel() {
           <ProfileSettings />
           <StreamChannels />
           <TwitchConnect />
+        </TabsContent>
+        <TabsContent value="share" className="mt-6">
+          <ShareContent />
         </TabsContent>
         <TabsContent value="schedule" className="mt-6">
           <ScheduleEditor />

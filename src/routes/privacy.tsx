@@ -197,6 +197,11 @@ function PrivacyPage() {
                 "Providing the service you ask for (Art. 6(1)(b))",
               ],
               [
+                "For streamers and content creators: links you share to new clips or videos, their title, your note, the platform's preview image and when you shared them. For each new-content notification: when it was sent and to how many devices",
+                "To show them on your profile and the home page and to notify your followers who rang the bell. The links are public. To fill in the title and preview image we ask TikTok or YouTube about the link you paste; they see our server's request, not you. You can remove a link at any time in the Streamer panel → Share.",
+                "Providing the service you ask for (Art. 6(1)(b))",
+              ],
+              [
                 "A streamer's own tag name and logo",
                 "To show the tag on the site. These are public.",
                 "Providing the service (Art. 6(1)(b))",

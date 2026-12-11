@@ -34,17 +34,20 @@ type Sender = {
   finish: (args: FinishArgs) => PromiseLike<{ error: RpcError }>;
 };
 
+type Message = { title: string; body: string; url: string; tag: string };
+
 /**
- * Sends "<name> is streaming" to followers who asked for it. Never throws:
- * going live must not fail because of it. `sender` claims the devices and
- * records the result, either as the streamer or as the Worker.
+ * Sends a notification to followers who rang the bell. Never throws: going
+ * live or sharing must not fail because of it. `sender` claims the devices
+ * and records the result; `compose` writes the message from the sender's name.
  */
-async function sendLiveNotifications(
+async function sendFollowerNotifications(
   db: Pick<AuthedClient, "from">,
   userId: string,
-  url: string,
   request: NitroRequest,
   sender: Sender,
+  compose: (name: string, username: string) => Message,
+  topicPrefix: string,
 ) {
   try {
     const vapid = vapidKeys(request);
@@ -64,14 +67,8 @@ async function sendLiveNotifications(
       .select("display_name,username")
       .eq("id", userId)
       .single();
-    const name = me?.display_name ?? "A streamer";
-    const message = {
-      title: `${name} is streaming`,
-      body: `Live now on ${platformLabels[detectPlatform(url)]}. Tap to watch.`,
-      url,
-      tag: `live-${me?.username ?? userId}`,
-    };
-    const topic = `live${userId.replace(/-/g, "").slice(0, 28)}`;
+    const message = compose(me?.display_name ?? "A streamer", me?.username ?? userId);
+    const topic = `${topicPrefix}${userId.replace(/-/g, "").slice(0, 32 - topicPrefix.length)}`;
     const results: PushResult[] = [];
     for (let index = 0; index < devices.length; index += 25) {
       results.push(
@@ -91,7 +88,7 @@ async function sendLiveNotifications(
     });
     if (finishError) console.warn(`[push] ${finishError.message}`);
   } catch (error) {
-    console.error("[push] live notification failed", error);
+    console.error("[push] notification failed", error);
   }
 }
 
@@ -102,10 +99,17 @@ export function notifyLiveFollowers(
   url: string,
   request: NitroRequest,
 ) {
-  return sendLiveNotifications(db, userId, url, request, {
-    claim: () => db.rpc("claim_live_push"),
-    finish: (args) => db.rpc("finish_live_push", args),
-  });
+  return sendFollowerNotifications(
+    db,
+    userId,
+    request,
+    {
+      claim: () => db.rpc("claim_live_push"),
+      finish: (args) => db.rpc("finish_live_push", args),
+    },
+    liveMessage(url),
+    "live",
+  );
 }
 
 /** The Worker noticed the stream started (Twitch told us). `db` is the Worker's client. */
@@ -116,11 +120,52 @@ export function notifyLiveFollowersAsWorker(
   url: string,
   request: NitroRequest,
 ) {
-  return sendLiveNotifications(db, userId, url, request, {
-    claim: () => db.rpc("claim_live_push_for", { p_key: workerKey, p_streamer: userId }),
-    finish: (args) =>
-      db.rpc("finish_live_push_for", { p_key: workerKey, p_streamer: userId, ...args }),
+  return sendFollowerNotifications(
+    db,
+    userId,
+    request,
+    {
+      claim: () => db.rpc("claim_live_push_for", { p_key: workerKey, p_streamer: userId }),
+      finish: (args) =>
+        db.rpc("finish_live_push_for", { p_key: workerKey, p_streamer: userId, ...args }),
+    },
+    liveMessage(url),
+    "live",
+  );
+}
+
+function liveMessage(url: string) {
+  return (name: string, username: string): Message => ({
+    title: `${name} is streaming`,
+    body: `Live now on ${platformLabels[detectPlatform(url)]}. Tap to watch.`,
+    url,
+    tag: `live-${username}`,
   });
+}
+
+/** A streamer or creator shared a new clip or video. Uses the same finish as live sends. */
+export function notifyNewContent(
+  db: AuthedClient,
+  userId: string,
+  content: { id: string; url: string; title: string },
+  request: NitroRequest,
+) {
+  return sendFollowerNotifications(
+    db,
+    userId,
+    request,
+    {
+      claim: () => db.rpc("claim_content_push", { p_content_id: content.id }),
+      finish: (args) => db.rpc("finish_live_push", args),
+    },
+    (name) => ({
+      title: `New from ${name}`,
+      body: `${content.title.slice(0, 100)} · ${platformLabels[detectPlatform(content.url)]}`,
+      url: content.url,
+      tag: `content-${content.id}`,
+    }),
+    "new",
+  );
 }
 
 const pushSubscriptionInput = z.object({
@@ -171,6 +216,8 @@ export const getMyPushStatus = createServerFn({ method: "GET" })
       sentLast24h: row?.sent_last_24h ?? 0,
       dailyLimit: row?.daily_limit ?? 3,
       reachableDevices: row?.reachable_devices ?? 0,
+      contentSentLast24h: row?.content_sent_last_24h ?? 0,
+      contentDailyLimit: row?.content_daily_limit ?? 3,
     };
   });
 

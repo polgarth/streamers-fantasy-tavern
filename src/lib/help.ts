@@ -223,7 +223,7 @@ export const helpTopics: HelpTopic[] = [
         id: "streamer-panel",
         question: "Where is the Streamer panel?",
         answer: [
-          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your channels), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
+          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your channels), Share (new clips and videos), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
         ],
         links: [streamerPanel],
         keywords: "dashboard panel settings streamer tools",
@@ -237,6 +237,17 @@ export const helpTopics: HelpTopic[] = [
         ],
         links: [{ label: "Live", to: "/live" }, streamerPanel],
         keywords: "go live start stream end stream channel twitch youtube tiktok",
+      },
+      {
+        id: "share-content",
+        question: "How do I share a new clip or video?",
+        answer: [
+          "In the Streamer panel → Share, paste the link to your new TikTok, YouTube video or Short, or a clip from anywhere else. We fill in the title and preview image when the platform shares them; you can change the title and add a few words.",
+          "The video appears on your profile and on the home page under New from our creators. If you leave Notify my followers on, followers who rang the bell get a notification: up to 3 a day, separate from live notifications. You can share up to 10 links a day and remove them at any time.",
+        ],
+        links: [{ label: "Open Share", to: "/streamer", search: { tab: "share" } }],
+        keywords:
+          "share clip video tiktok youtube shorts upload post new content notify followers announce",
       },
       {
         id: "connect-twitch",
