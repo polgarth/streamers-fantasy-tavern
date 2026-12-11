@@ -165,6 +165,9 @@
   .avatar-ring-streamer {
     --avatar-ring: oklch(0.74 0.14 235);
   }
+  .avatar-ring-creator {
+    --avatar-ring: oklch(0.7 0.17 305);
+  }
   .avatar-ring-live {
     animation: avatar-pulse 1.6s ease-out infinite;
   }

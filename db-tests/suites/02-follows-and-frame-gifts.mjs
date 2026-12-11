@@ -30,7 +30,7 @@ export default async function ({ tx, as, allows, blocks }) {
     "plain members can't be followed",
     () =>
       tx`insert into public.tag_follows (follower_id, tag_id) values (${member.id}, ${other.id})`,
-    /Only streamers can be followed/,
+    /Only streamers and content creators can be followed/,
   );
   await blocks(
     "a member can't follow on someone else's behalf",

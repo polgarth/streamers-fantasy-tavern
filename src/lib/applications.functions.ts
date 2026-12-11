@@ -8,6 +8,7 @@ import {
   retryDate,
   type AdminApplication,
   type AdminNotification,
+  type ApplicationKind,
   type ApplicationStatus,
   type MyApplication,
 } from "@/lib/applications";
@@ -20,7 +21,7 @@ export const getMyApplication = createServerFn({ method: "GET" })
       db.from("user_roles").select("role").eq("user_id", context.userId),
       db
         .from("streamer_applications")
-        .select("status,links,about,created_at,reviewed_at")
+        .select("kind,status,links,about,created_at,reviewed_at")
         .eq("user_id", context.userId)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -32,10 +33,11 @@ export const getMyApplication = createServerFn({ method: "GET" })
     return {
       signedIn: true,
       isStreamer: (roles.data ?? []).some(
-        (item) => item.role === "streamer" || item.role === "admin",
+        (item) => item.role === "streamer" || item.role === "creator" || item.role === "admin",
       ),
       latest: row
         ? {
+            kind: row.kind as ApplicationKind,
             status: row.status as ApplicationStatus,
             links: row.links,
             about: row.about,
@@ -52,9 +54,12 @@ export const submitStreamerApplication = createServerFn({ method: "POST" })
   .inputValidator(applicationInput)
   .handler(async ({ data, context }) => {
     // The database checks role, restrictions, one open application and the 7-day wait.
-    const { error } = await context.supabase
-      .from("streamer_applications")
-      .insert({ user_id: context.userId, links: data.links, about: data.about });
+    const { error } = await context.supabase.from("streamer_applications").insert({
+      user_id: context.userId,
+      kind: data.kind,
+      links: data.links,
+      about: data.about,
+    });
     fail(error);
     return { submitted: true };
   });
@@ -66,7 +71,7 @@ export const getStreamerApplications = createServerFn({ method: "GET" })
     await requireAdmin(db, context.userId);
     const { data, error } = await db
       .from("streamer_applications")
-      .select("id,user_id,status,links,about,created_at,reviewed_at")
+      .select("id,user_id,kind,status,links,about,created_at,reviewed_at")
       .order("created_at", { ascending: false })
       .limit(50);
     fail(error);
@@ -81,6 +86,7 @@ export const getStreamerApplications = createServerFn({ method: "GET" })
       const member = byId.get(row.user_id);
       return {
         id: row.id,
+        kind: row.kind as ApplicationKind,
         status: row.status as ApplicationStatus,
         links: row.links,
         about: row.about,

@@ -1,4 +1,4 @@
-export type AppRole = "user" | "streamer" | "moderator" | "admin";
+export type AppRole = "user" | "streamer" | "creator" | "moderator" | "admin";
 
 export type Capability =
   | "participate"
@@ -12,6 +12,8 @@ export type Capability =
 const roleCapabilities: Record<AppRole, readonly Capability[]> = {
   user: ["participate"],
   streamer: ["participate", "publish", "stream_live", "see_presence"],
+  // Content creators have everything a streamer has; only the rank differs.
+  creator: ["participate", "publish", "stream_live", "see_presence"],
   moderator: ["participate", "moderate", "see_presence"],
   admin: [
     "participate",
@@ -32,6 +34,7 @@ export function highestRole(roles: string[]): AppRole | null {
   if (roles.includes("admin")) return "admin";
   if (roles.includes("moderator")) return "moderator";
   if (roles.includes("streamer")) return "streamer";
+  if (roles.includes("creator")) return "creator";
   if (roles.includes("user")) return "user";
   return null;
 }
@@ -39,6 +42,7 @@ export function highestRole(roles: string[]): AppRole | null {
 export const roleLabels: Record<AppRole, string> = {
   user: "Adventurer",
   streamer: "Streamer",
+  creator: "Content creator",
   moderator: "Moderator",
   admin: "Administrator",
 };

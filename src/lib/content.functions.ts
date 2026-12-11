@@ -105,13 +105,18 @@ export const getStreamers = createServerFn({ method: "GET" }).handler(async () =
       .select(
         `${profileWithLinksFields},tag:streamer_tags!streamer_tags_profile_id_fkey(profile_id,name,active_logo)`,
       )
-      .in("role", ["streamer", "admin"])
+      .in("role", ["streamer", "creator", "admin"])
       .limit(500),
     loadCensor(db),
   ]);
   fail(error);
   const streamers = ((data ?? []) as unknown as Profile[])
-    .filter((profile) => profile.role === "streamer" || (profile.stream_links?.length ?? 0) > 0)
+    .filter(
+      (profile) =>
+        profile.role === "streamer" ||
+        profile.role === "creator" ||
+        (profile.stream_links?.length ?? 0) > 0,
+    )
     .sort(
       (a, b) =>
         Number(b.is_live) - Number(a.is_live) ||

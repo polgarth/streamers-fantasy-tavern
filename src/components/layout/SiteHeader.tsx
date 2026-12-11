@@ -188,7 +188,7 @@ export function SiteHeader() {
                         Streamer panel
                       </Link>
                     )}
-                    {(role === "streamer" || role === "admin") && (
+                    {(role === "streamer" || role === "creator" || role === "admin") && (
                       <Link
                         to="/studio"
                         onClick={() => setAccountOpen(false)}

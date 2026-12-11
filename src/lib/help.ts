@@ -206,23 +206,24 @@ export const helpTopics: HelpTopic[] = [
   },
   {
     id: "become-streamer",
-    title: "For streamers",
+    title: "For streamers and creators",
     entries: [
       {
         id: "apply",
-        question: "How do I become a streamer?",
+        question: "How do I become a streamer or content creator?",
         answer: [
-          'Press "Become a streamer" on the Streamers page and fill in the form. Add links to 1 to 5 of your channels (Twitch, YouTube, TikTok, Kick and others) and write a few words about you and your streams, at least 50 characters.',
-          "The administrator reviews every application and gives you the Streamer rank. The application page shows where yours stands. If it's turned down, you can apply again after 7 days.",
+          'Press "Become a streamer or creator" on the Streamers page and fill in the form. First choose Streamer (you stream live) or Content creator (you make clips, videos, Shorts or TikToks, with or without streaming). Then add links to 1 to 5 of your channels (Twitch, YouTube, TikTok, Kick and others) and write a few words about you and what you make, at least 50 characters.',
+          "The administrator reviews every application and gives you the rank you chose. Both ranks get exactly the same tools; only the badge next to your name differs. The application page shows where yours stands. If it's turned down, you can apply again after 7 days.",
         ],
-        links: [{ label: "Become a streamer", to: "/streamers/apply" }],
-        keywords: "application apply form streamer rank role request join as streamer",
+        links: [{ label: "Apply", to: "/streamers/apply" }],
+        keywords:
+          "application apply form streamer content creator clips videos tiktok shorts youtuber rank role request join",
       },
       {
         id: "streamer-panel",
         question: "Where is the Streamer panel?",
         answer: [
-          "Once you have the Streamer rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your channels), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
+          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your channels), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
         ],
         links: [streamerPanel],
         keywords: "dashboard panel settings streamer tools",

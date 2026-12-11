@@ -8,6 +8,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { PageIntro } from "@/components/community/PageIntro";
 import { TagBadge } from "@/components/community/TagBadge";
+import { RoleBadge } from "@/components/community/RoleBadge";
 import { FollowStreamerButton } from "@/components/community/Tags";
 import { streamersQuery } from "@/lib/content.functions";
 import type { Profile } from "@/lib/community-types";
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/streamers")({
   loader: ({ context }) => context.queryClient.ensureQueryData(streamersQuery()),
   head: () =>
     seo(
-      "Final Fantasy & Zelda Streamers",
-      "Meet the Final Fantasy, Zelda and fantasy RPG streamers of The Crystal Tavern. Read about them, find their channels and follow the ones you like.",
+      "Final Fantasy & Zelda Streamers and Creators",
+      "Meet the Final Fantasy, Zelda and fantasy RPG streamers and content creators of The Crystal Tavern. Read about them, find their channels and follow the ones you like.",
       {
         path: "/streamers",
         jsonLd: breadcrumbs([
@@ -35,15 +36,20 @@ export const Route = createFileRoute("/streamers")({
 function StreamersPage() {
   const { data } = useSuspenseQuery(streamersQuery());
   const [search, setSearch] = useState("");
+  const [kind, setKind] = useState<Kind>("all");
+  const hasCreators = data.streamers.some((person) => person.role === "creator");
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    if (!needle) return data.streamers;
-    return data.streamers.filter((person) =>
+    const ofKind = data.streamers.filter(
+      (person) => kind === "all" || (kind === "creator") === (person.role === "creator"),
+    );
+    if (!needle) return ofKind;
+    return ofKind.filter((person) =>
       [person.display_name, person.username, person.tag?.name ?? "", person.bio ?? ""].some(
         (text) => text.toLowerCase().includes(needle),
       ),
     );
-  }, [data.streamers, search]);
+  }, [data.streamers, search, kind]);
   const live = data.streamers.filter((person) => person.is_live).length;
   const { role } = useAuth();
 
@@ -52,7 +58,7 @@ function StreamersPage() {
       <PageIntro
         eyebrow="Streamers"
         title="Meet our streamers"
-        description="Every streamer in the Tavern in one place. Follow the ones you like to see them in your profile, wear their tag and hear when they go live."
+        description="Every streamer and content creator in the Tavern in one place. Follow the ones you like to see them in your profile, wear their tag and hear when they go live."
         action={
           <div className="flex flex-col items-start gap-4 md:items-end">
             <div className="flex gap-6 text-sm text-muted-foreground">
@@ -74,7 +80,7 @@ function StreamersPage() {
               <Button asChild>
                 <Link to="/streamers/apply">
                   <Sparkles />
-                  Become a streamer
+                  Become a streamer or creator
                 </Link>
               </Button>
             )}
@@ -82,6 +88,21 @@ function StreamersPage() {
         }
       />
       <div className="section-shell py-10 sm:py-12">
+        {hasCreators && (
+          <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Show">
+            {kinds.map((item) => (
+              <Button
+                key={item.kind}
+                size="sm"
+                variant={kind === item.kind ? "default" : "outline"}
+                aria-pressed={kind === item.kind}
+                onClick={() => setKind(item.kind)}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        )}
         {data.streamers.length > 6 && (
           <label className="relative mb-8 block max-w-sm">
             <span className="sr-only">Search streamers</span>
@@ -100,7 +121,9 @@ function StreamersPage() {
             No streamers yet. Check back soon.
           </p>
         ) : !shown.length ? (
-          <p className="text-sm text-muted-foreground">No streamers match "{search}".</p>
+          <p className="text-sm text-muted-foreground">
+            {search ? `No one matches "${search}".` : "No one here yet."}
+          </p>
         ) : (
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((person) => (
@@ -114,6 +137,13 @@ function StreamersPage() {
     </>
   );
 }
+
+type Kind = "all" | "streamer" | "creator";
+const kinds: { kind: Kind; label: string }[] = [
+  { kind: "all", label: "Everyone" },
+  { kind: "streamer", label: "Streamers" },
+  { kind: "creator", label: "Content creators" },
+];
 
 function StreamerCard({ person }: { person: Profile }) {
   const links = person.stream_links ?? [];
@@ -150,6 +180,7 @@ function StreamerCard({ person }: { person: Profile }) {
                 Live · watch
               </a>
             )}
+            {person.role === "creator" && <RoleBadge role="creator" />}
             {person.tag && <TagBadge tag={person.tag} className="text-xs" />}
           </div>
         </div>

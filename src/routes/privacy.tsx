@@ -182,8 +182,8 @@ function PrivacyPage() {
                 "Providing the service (Art. 6(1)(b)); for reports, our legitimate interest in keeping members safe (Art. 6(1)(f))",
               ],
               [
-                "Streamer applications: the channel links and the text about yourself you send, when you sent it, and whether it was approved or rejected and when",
-                "To decide whether to give you the Streamer rank. Only our administrator can read applications; you see your own on the application page. If an application is rejected, you can apply again after 7 days.",
+                "Streamer and content creator applications: the rank you ask for, the channel links and the text about yourself you send, when you sent it, and whether it was approved or rejected and when",
+                "To decide whether to give you the Streamer or Content creator rank. Only our administrator can read applications; you see your own on the application page. If an application is rejected, you can apply again after 7 days.",
                 "Providing the service you ask for (Art. 6(1)(b))",
               ],
               [

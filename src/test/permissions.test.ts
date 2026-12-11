@@ -12,6 +12,13 @@ describe("The Crystal Tavern role permissions", () => {
     expect(can("streamer", "stream_live")).toBe(true);
   });
 
+  it("gives a content creator everything a streamer has", () => {
+    for (const capability of ["participate", "publish", "stream_live", "see_presence"] as const)
+      expect(can("creator", capability)).toBe(can("streamer", capability));
+    expect(can("creator", "moderate")).toBe(false);
+    expect(highestRole(["user", "creator"])).toBe("creator");
+  });
+
   it("lets a moderator moderate but not assign roles", () => {
     expect(can("moderator", "moderate")).toBe(true);
     expect(can("moderator", "manage_roles")).toBe(false);

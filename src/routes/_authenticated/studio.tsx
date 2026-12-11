@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/studio")({
 
 function StudioPage() {
   const { role } = useAuth();
-  const allowed = role === "streamer" || role === "admin";
+  const allowed = role === "streamer" || role === "creator" || role === "admin";
   const { data, isLoading } = useQuery({ ...studioQuery(), enabled: allowed });
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [editingHidden, setEditingHidden] = useState(false);

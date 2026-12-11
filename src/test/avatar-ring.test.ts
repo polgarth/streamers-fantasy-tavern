@@ -6,7 +6,14 @@ describe("Avatar rings by role", () => {
     expect(avatarRing({ role: "admin" })?.className).toBe("avatar-ring avatar-ring-admin");
     expect(avatarRing({ role: "moderator" })?.className).toBe("avatar-ring avatar-ring-moderator");
     expect(avatarRing({ role: "streamer" })?.className).toBe("avatar-ring avatar-ring-streamer");
+    expect(avatarRing({ role: "creator" })?.className).toBe("avatar-ring avatar-ring-creator");
     expect(avatarRing({ role: "user" })?.className).toBe("avatar-ring avatar-ring-user");
+  });
+
+  it("makes a content creator pulse while they are live", () => {
+    expect(avatarRing({ role: "creator", is_live: true })?.className).toBe(
+      "avatar-ring avatar-ring-creator avatar-ring-live",
+    );
   });
 
   it("makes a streamer pulse while they are live", () => {
