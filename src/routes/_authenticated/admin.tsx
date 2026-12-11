@@ -40,6 +40,7 @@ function AdminPage() {
   const { role, user } = useAuth();
   const allowed = role === "admin";
   const { data, isLoading } = useQuery({ ...adminQuery(), enabled: allowed });
+  const [memberSearch, setMemberSearch] = useState("");
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -149,19 +150,20 @@ function AdminPage() {
         </div>
       </div>
 
-      <StreamerApplications />
-      <AdminCreators />
-      <AdminPlans />
-      <SiteStats />
-      <ProfileStatsRanking />
-      <AdminFrames />
-
       <section className="panel mt-8 p-6">
         <h2 className="font-display text-xl font-semibold">Members & roles</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Mute: can read but not post. Ban: signed out and can't sign in. Moderators can do both for
           1–30 days to members (not staff); only you can make it permanent or lift it early.
         </p>
+        <input
+          type="search"
+          aria-label="Find a member"
+          placeholder="Find a member by name"
+          className="form-field mt-4 h-10 w-full py-0 sm:max-w-xs"
+          value={memberSearch}
+          onChange={(event) => setMemberSearch(event.target.value)}
+        />
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="border-b text-xs uppercase tracking-wider text-muted-foreground">
@@ -173,89 +175,107 @@ function AdminPage() {
               </tr>
             </thead>
             <tbody>
-              {data.profiles.map((profile) => {
-                const current = highestRole(
-                  data.roles.filter((item) => item.user_id === profile.id).map((item) => item.role),
-                );
-                return (
-                  <tr key={profile.id} className="border-b last:border-0">
-                    <td className="py-4">
-                      <p className="font-semibold">
-                        {profile.display_name}
-                        {profile.id === user?.id && (
-                          <span className="ml-2 text-xs text-primary">You</span>
-                        )}
-                      </p>
-                      <p className="text-xs text-muted-foreground">@{profile.username}</p>
-                    </td>
-                    <td>{current && <RoleBadge role={current} />}</td>
-                    <td>
-                      <select
-                        aria-label={`Role for ${profile.display_name}`}
-                        className="rounded-md border bg-background px-3 py-2 text-xs"
-                        value={current ?? "user"}
-                        disabled={busy}
-                        onChange={(event) =>
-                          void action(
-                            () =>
-                              assignUserRole({
-                                data: { userId: profile.id, role: event.target.value as AppRole },
-                              }),
-                            `${profile.display_name}'s role updated`,
-                          )
-                        }
-                      >
-                        <option value="user">Adventurer</option>
-                        <option value="streamer">Streamer</option>
-                        <option value="creator">Content creator</option>
-                        <option value="moderator">Moderator</option>
-                        <option value="admin">Administrator</option>
-                      </select>
-                    </td>
-                    <td className="py-4">
-                      {profile.id === user?.id ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : (
-                        <MemberSanctions
-                          memberName={profile.display_name}
-                          active={data.activeSanctions.filter(
-                            (item) => item.user_id === profile.id,
+              {data.profiles
+                .filter((profile) => {
+                  const q = memberSearch.trim().toLowerCase();
+                  return (
+                    !q ||
+                    profile.display_name.toLowerCase().includes(q) ||
+                    profile.username.toLowerCase().includes(q)
+                  );
+                })
+                .map((profile) => {
+                  const current = highestRole(
+                    data.roles
+                      .filter((item) => item.user_id === profile.id)
+                      .map((item) => item.role),
+                  );
+                  return (
+                    <tr key={profile.id} className="border-b last:border-0">
+                      <td className="py-4">
+                        <p className="font-semibold">
+                          {profile.display_name}
+                          {profile.id === user?.id && (
+                            <span className="ml-2 text-xs text-primary">You</span>
                           )}
-                          canLift
-                          allowForever
+                        </p>
+                        <p className="text-xs text-muted-foreground">@{profile.username}</p>
+                      </td>
+                      <td>{current && <RoleBadge role={current} />}</td>
+                      <td>
+                        <select
+                          aria-label={`Role for ${profile.display_name}`}
+                          className="rounded-md border bg-background px-3 py-2 text-xs"
+                          value={current ?? "user"}
                           disabled={busy}
-                          onIssue={(kind, days, reason) =>
-                            action(
+                          onChange={(event) =>
+                            void action(
                               () =>
-                                issueUserSanction({
-                                  data: { userId: profile.id, kind, days, reason },
+                                assignUserRole({
+                                  data: { userId: profile.id, role: event.target.value as AppRole },
                                 }),
-                              kind === "ban"
-                                ? `${profile.display_name} is banned`
-                                : `${profile.display_name} is muted`,
+                              `${profile.display_name}'s role updated`,
                             )
                           }
-                          onLift={(sanction) => {
-                            if (
-                              window.confirm(
-                                `Lift "${sanctionLabel(sanction)}" for ${profile.display_name}?`,
+                        >
+                          <option value="user">Adventurer</option>
+                          <option value="streamer">Streamer</option>
+                          <option value="creator">Content creator</option>
+                          <option value="moderator">Moderator</option>
+                          <option value="admin">Administrator</option>
+                        </select>
+                      </td>
+                      <td className="py-4">
+                        {profile.id === user?.id ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          <MemberSanctions
+                            memberName={profile.display_name}
+                            active={data.activeSanctions.filter(
+                              (item) => item.user_id === profile.id,
+                            )}
+                            canLift
+                            allowForever
+                            disabled={busy}
+                            onIssue={(kind, days, reason) =>
+                              action(
+                                () =>
+                                  issueUserSanction({
+                                    data: { userId: profile.id, kind, days, reason },
+                                  }),
+                                kind === "ban"
+                                  ? `${profile.display_name} is banned`
+                                  : `${profile.display_name} is muted`,
                               )
-                            )
-                              void action(
-                                () => liftUserSanction({ data: { sanctionId: sanction.id } }),
-                                "Lifted",
-                              );
-                          }}
-                        />
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+                            }
+                            onLift={(sanction) => {
+                              if (
+                                window.confirm(
+                                  `Lift "${sanctionLabel(sanction)}" for ${profile.display_name}?`,
+                                )
+                              )
+                                void action(
+                                  () => liftUserSanction({ data: { sanctionId: sanction.id } }),
+                                  "Lifted",
+                                );
+                            }}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
       </section>
+
+      <AdminFrames />
+      <StreamerApplications />
+      <AdminCreators />
+      <AdminPlans />
+      <SiteStats />
+      <ProfileStatsRanking />
 
       <section className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="panel p-6">
