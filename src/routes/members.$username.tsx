@@ -19,6 +19,7 @@ import { ThreadRow } from "@/components/community/ThreadRow";
 import { LatestContent } from "@/components/community/SharedContent";
 import { ScheduleView } from "@/components/community/StreamSchedule";
 import { ProfileCustomStyle } from "@/components/community/ProfileCustomStyle";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/members/$username")({
   loader: ({ context, params }) =>
@@ -88,125 +89,135 @@ function PublicProfilePage() {
     data.profile.role === "admin";
   const canMessage = user?.id !== data.profile.id;
   const styled = !!data.profile.custom_css;
+  // With custom CSS, Follow and Message sit in their own bar outside the styled parts, so a profile
+  // can never hide or cover them.
+  const scope = cn("pc-scope", styled && "relative isolate overflow-clip [contain:paint]");
+  const heroScope = cn(scope, styled && "max-h-[48rem]");
+  const actions = (className: string) =>
+    (isStreamer || canMessage) && (
+      <div className={cn("flex flex-wrap items-center gap-3", className)}>
+        {isStreamer && (
+          <>
+            {data.profile.tag && (
+              <>
+                <span className="text-xs text-muted-foreground">Streamer tag</span>
+                <TagBadge tag={data.profile.tag} className="text-xs" />
+              </>
+            )}
+            <FollowStreamerButton streamer={data.profile} />
+          </>
+        )}
+        {canMessage && (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/messages" search={{ with: data.profile.username }}>
+              <Mail />
+              Message
+            </Link>
+          </Button>
+        )}
+      </div>
+    );
   return (
-    <div
-      id="profile-custom"
-      className={styled ? "relative isolate overflow-clip [contain:paint]" : undefined}
-    >
+    <div id="profile-custom">
       <ProfileCustomStyle css={data.profile.custom_css} />
-      <section className="pc-hero border-b bg-card/30">
-        <div className="section-shell py-14">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <FlaggedAvatar
-              author={data.profile}
-              sparkle
-              className="size-24 text-2xl"
-              wrapperClassName="pc-avatar self-start sm:self-center"
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="pc-name display-title text-4xl">{data.profile.display_name}</h1>
-                <TagBadge tag={data.profile.shown_tag} />
-                <LegendBadge on={data.profile?.legend} />
-                {data.profile.is_live && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-destructive">
-                    <Radio className="size-3.5" />
-                    Live now
-                  </span>
-                )}
-              </div>
-              <p className="pc-handle mt-2 text-sm text-muted-foreground">
-                @{data.profile.username}
-              </p>
-              <p className="pc-bio mt-4 max-w-2xl text-sm leading-7 text-foreground/80">
-                {data.profile.bio || "This adventurer is still writing their legend."}
-              </p>
-              {(isStreamer || canMessage) && (
-                <div className="pc-actions mt-5 flex flex-wrap items-center gap-3">
-                  {isStreamer && (
-                    <>
-                      {data.profile.tag && (
-                        <>
-                          <span className="text-xs text-muted-foreground">Streamer tag</span>
-                          <TagBadge tag={data.profile.tag} className="text-xs" />
-                        </>
-                      )}
-                      <FollowStreamerButton streamer={data.profile} />
-                    </>
-                  )}
-                  {canMessage && (
-                    <Button asChild variant="outline" size="sm">
-                      <Link to="/messages" search={{ with: data.profile.username }}>
-                        <Mail />
-                        Message
-                      </Link>
-                    </Button>
+      <div className={heroScope}>
+        <section className="pc-hero border-b bg-card/30">
+          <div className="section-shell py-14">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+              <FlaggedAvatar
+                author={data.profile}
+                sparkle
+                className="size-24 text-2xl"
+                wrapperClassName="pc-avatar self-start sm:self-center"
+              />
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="pc-name display-title text-4xl">{data.profile.display_name}</h1>
+                  <TagBadge tag={data.profile.shown_tag} />
+                  <LegendBadge on={data.profile?.legend} />
+                  {data.profile.is_live && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-destructive/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-destructive">
+                      <Radio className="size-3.5" />
+                      Live now
+                    </span>
                   )}
                 </div>
-              )}
-              <div className="pc-meta mt-4 flex flex-wrap gap-5 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays className="size-3.5 text-primary" />
-                  Joined {formatDate(data.profile.created_at)}
-                </span>
-                {data.profile.stream_links?.map((link) => (
-                  <a
-                    key={link.id}
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 font-bold text-primary"
-                  >
-                    {platformLabels[link.platform]}
-                    {isVerifiedLink(link.url, data.profile.twitch) && (
-                      <BadgeCheck
-                        className="size-3.5 text-crystal"
-                        aria-label="Verified: connected to this Tavern account"
-                      />
-                    )}
-                    {data.profile.is_live && data.profile.stream_url === link.url && " · live"}{" "}
-                    <ExternalLink className="size-3.5" />
-                  </a>
-                ))}
+                <p className="pc-handle mt-2 text-sm text-muted-foreground">
+                  @{data.profile.username}
+                </p>
+                <p className="pc-bio mt-4 max-w-2xl text-sm leading-7 text-foreground/80">
+                  {data.profile.bio || "This adventurer is still writing their legend."}
+                </p>
+                {!styled && actions("pc-actions mt-5")}
+                <div className="pc-meta mt-4 flex flex-wrap gap-5 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays className="size-3.5 text-primary" />
+                    Joined {formatDate(data.profile.created_at)}
+                  </span>
+                  {data.profile.stream_links?.map((link) => (
+                    <a
+                      key={link.id}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 font-bold text-primary"
+                    >
+                      {platformLabels[link.platform]}
+                      {isVerifiedLink(link.url, data.profile.twitch) && (
+                        <BadgeCheck
+                          className="size-3.5 text-crystal"
+                          aria-label="Verified: connected to this Tavern account"
+                        />
+                      )}
+                      {data.profile.is_live && data.profile.stream_url === link.url && " · live"}{" "}
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-      <section className="pc-body section-shell py-12">
-        {data.schedule && (
-          <div className="pc-section mb-14">
-            <ScheduleView schedule={data.schedule} />
-          </div>
-        )}
-        {isStreamer && (
-          <div className="pc-section mb-14 empty:hidden">
-            <LatestContent profileId={data.profile.id} title="Latest clips and videos" />
-          </div>
-        )}
-        <div className="pc-section">
-          <p className="pc-title eyebrow">Published stories</p>
-          {data.posts.length ? (
-            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {data.posts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
+        </section>
+      </div>
+      {styled && (isStreamer || canMessage) && (
+        <div className="relative z-10 border-b bg-background">{actions("section-shell py-4")}</div>
+      )}
+      <div className={scope}>
+        <section className="pc-body section-shell py-12">
+          {data.schedule && (
+            <div className="pc-section mb-14">
+              <ScheduleView schedule={data.schedule} />
             </div>
-          ) : (
-            <p className="mt-4 text-sm text-muted-foreground">No published stories yet.</p>
           )}
-        </div>
-        <div className="pc-section mt-14">
-          <p className="pc-title eyebrow">Forum discussions</p>
-          <div className="panel mt-6 px-6">
-            {data.threads.length ? (
-              data.threads.map((thread) => <ThreadRow key={thread.id} thread={thread} />)
+          {isStreamer && (
+            <div className="pc-section mb-14 empty:hidden">
+              <LatestContent profileId={data.profile.id} title="Latest clips and videos" />
+            </div>
+          )}
+          <div className="pc-section">
+            <p className="pc-title eyebrow">Published stories</p>
+            {data.posts.length ? (
+              <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {data.posts.map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+              </div>
             ) : (
-              <p className="py-8 text-sm text-muted-foreground">No public discussions yet.</p>
+              <p className="mt-4 text-sm text-muted-foreground">No published stories yet.</p>
             )}
           </div>
-        </div>
-      </section>
+          <div className="pc-section mt-14">
+            <p className="pc-title eyebrow">Forum discussions</p>
+            <div className="panel mt-6 px-6">
+              {data.threads.length ? (
+                data.threads.map((thread) => <ThreadRow key={thread.id} thread={thread} />)
+              ) : (
+                <p className="py-8 text-sm text-muted-foreground">No public discussions yet.</p>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
