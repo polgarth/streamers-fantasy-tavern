@@ -116,6 +116,7 @@ const colourLabel: Record<FrameEffect, string> = {
   crystals: "Crystal colour",
 };
 import type { Author } from "@/lib/community-types";
+import { termLabels, type PremiumTerm } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 
 /** An avatar shown wearing a frame, for previews. */
@@ -1392,6 +1393,12 @@ function FrameOwners({
 }
 
 /** Administrators: everyone who has the frame, and giving it to anyone without a limit. */
+const tierChoices: { tier: PremiumTerm; label: string }[] = [
+  { tier: 1, label: "Monthly tier · no effects" },
+  { tier: 3, label: "3-month tier · rare effects" },
+  { tier: 12, label: "Yearly tier · all effects" },
+];
+
 function FrameHolders({
   frame,
   members,
@@ -1404,12 +1411,12 @@ function FrameHolders({
   const { busy, run } = useBusy();
   const [username, setUsername] = useState("");
   const [version, setVersion] = useState<"simple" | "full">("simple");
-  const [sparkles, setSparkles] = useState(false);
+  const [tier, setTier] = useState<PremiumTerm>(1);
   function give(event: FormEvent) {
     event.preventDefault();
     if (!username.trim()) return;
     void run(
-      () => adminGiveFrame({ data: { frameId: frame.id, username, version, sparkles } }),
+      () => adminGiveFrame({ data: { frameId: frame.id, username, version, tier } }),
       "Frame given",
     ).then((done) => {
       if (done) {
@@ -1436,7 +1443,7 @@ function FrameHolders({
               {holder.display_name}
               <span className="text-xs text-muted-foreground">
                 {holder.kind === "own" ? "full" : "simple"}
-                {holder.effects ? " · effect" : ""}
+                {holder.tier ? ` · ${termLabels[holder.tier]}` : holder.effects ? " · effect" : ""}
                 {holder.worn ? " · worn" : ""}
               </span>
               <button
@@ -1469,7 +1476,7 @@ function FrameHolders({
           label={`Give ${frame.name} to a member`}
         />
         <select
-          className="form-field mt-0 h-9 w-auto"
+          className="form-field mt-0 h-9 w-auto py-0"
           value={version}
           onChange={(event) => setVersion(event.target.value === "full" ? "full" : "simple")}
           aria-label="Version"
@@ -1477,31 +1484,36 @@ function FrameHolders({
           <option value="simple">Simple version</option>
           <option value="full">Full version</option>
         </select>
-        <label className="flex items-center gap-1.5 text-sm">
-          <input
-            type="checkbox"
-            className="accent-primary"
-            checked={sparkles}
-            onChange={(event) => setSparkles(event.target.checked)}
-          />
-          With effect
-        </label>
+        <select
+          className="form-field mt-0 h-9 w-auto py-0"
+          value={tier}
+          onChange={(event) => setTier(Number(event.target.value) as PremiumTerm)}
+          aria-label="Plan tier"
+        >
+          {tierChoices.map((choice) => (
+            <option key={choice.tier} value={choice.tier}>
+              {choice.label}
+            </option>
+          ))}
+        </select>
         <Button type="submit" size="sm" variant="outline" disabled={busy || !username.trim()}>
           <Gift />
           Give
         </Button>
       </form>
       <p className="mt-2 text-xs text-muted-foreground">
-        No limit and no tag needed. Doesn't count towards any streamer's limit.
+        No limit and no tag needed. Doesn't count towards any streamer's limit. The tier decides the
+        effects, whatever the member's own plan: Monthly none, 3 months rare effects, Yearly also
+        legendary ones.
       </p>
     </div>
   );
 }
 
-type Member = { username: string; display_name: string; streams: boolean };
+export type Member = { username: string; display_name: string; streams: boolean };
 
 /** A list to pick a member from, with a search box once the list gets long. */
-function MemberPicker({
+export function MemberPicker({
   members,
   value,
   onChange,
@@ -1532,7 +1544,7 @@ function MemberPicker({
       {members.length > 12 && (
         <input
           type="search"
-          className="form-field mt-0 h-9 w-32"
+          className="form-field mt-0 h-9 w-32 py-0"
           placeholder="Search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -1540,7 +1552,7 @@ function MemberPicker({
         />
       )}
       <select
-        className="form-field mt-0 h-9 min-w-40 flex-1"
+        className="form-field mt-0 h-9 min-w-40 flex-1 py-0"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-label={label}

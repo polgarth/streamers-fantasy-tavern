@@ -720,6 +720,7 @@ export type Database = {
           kind: string;
           seen_at: string | null;
           user_id: string;
+          tier: number | null;
         };
         Insert: {
           created_at?: string;
@@ -731,6 +732,7 @@ export type Database = {
           id?: string;
           kind: string;
           user_id: string;
+          tier?: number | null;
         };
         Update: {
           created_at?: string;
@@ -742,6 +744,7 @@ export type Database = {
           id?: string;
           kind?: string;
           user_id?: string;
+          tier?: number | null;
         };
         Relationships: [
           {
@@ -1197,6 +1200,7 @@ export type Database = {
           source: string;
           external_ref: string | null;
           created_at: string;
+          granted_by: string | null;
         };
         Insert: {
           id?: string;
@@ -1207,6 +1211,7 @@ export type Database = {
           source: string;
           external_ref?: string | null;
           created_at?: string;
+          granted_by?: string | null;
         };
         Update: {
           id?: string;
@@ -1217,6 +1222,7 @@ export type Database = {
           source?: string;
           external_ref?: string | null;
           created_at?: string;
+          granted_by?: string | null;
         };
         Relationships: [];
       };
@@ -1277,6 +1283,11 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_grant_plan: {
+        Args: { _user_id: string; _term: number; _ends_at: string | null };
+        Returns: string;
+      };
+      admin_end_plan: { Args: { _period_id: string }; Returns: undefined };
       claim_content_push: {
         Args: { p_content_id: string };
         Returns: { send_id: string; endpoint: string; p256dh: string; auth: string }[];

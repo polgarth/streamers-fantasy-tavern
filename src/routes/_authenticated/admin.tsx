@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/community/RoleBadge";
 import { SiteStats } from "@/components/admin/SiteStats";
 import { StreamerApplications } from "@/components/admin/StreamerApplications";
+import { AdminCreators } from "@/components/admin/AdminCreators";
+import { AdminPlans } from "@/components/admin/AdminPlans";
 import { ProfileStatsRanking } from "@/components/admin/ProfileStatsRanking";
 import { AdminFrames } from "@/components/community/Frames";
 import { MemberSanctions } from "@/components/community/Sanctions";
@@ -148,6 +150,8 @@ function AdminPage() {
       </div>
 
       <StreamerApplications />
+      <AdminCreators />
+      <AdminPlans />
       <SiteStats />
       <ProfileStatsRanking />
       <AdminFrames />
