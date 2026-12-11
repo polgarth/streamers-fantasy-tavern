@@ -10,6 +10,16 @@ export type StreamLink = {
   position: number;
 };
 
+/** What a live stream is about, when the site can read it from the platform (connected Twitch). */
+export type StreamStatus = {
+  platform: string;
+  title: string | null;
+  game: string | null;
+  viewers: number | null;
+  thumbnail_url: string | null;
+  started_at: string | null;
+};
+
 export type Profile = {
   id: string;
   username: string;
@@ -22,6 +32,10 @@ export type Profile = {
   role?: AppRole;
   created_at: string;
   stream_links?: StreamLink[];
+  /** Title, game and viewers of the current stream (live profiles from connected channels). */
+  stream?: StreamStatus | null;
+  /** The connected Twitch account: the Twitch link with this login is verified. */
+  twitch?: { login: string } | null;
   /** The streamer tag this member shows next to their name. */
   shown_tag?: TagBadge | null;
   /** The avatar frame this member wears, if any. */

@@ -36,6 +36,8 @@ import { Route as ForumSlugRouteImport } from './routes/forum_.$slug'
 import { Route as GamesSlugRouteImport } from './routes/games.$slug'
 import { Route as MembersUsernameRouteImport } from './routes/members.$username'
 import { Route as StreamersApplyRouteImport } from './routes/streamers_.apply'
+import { Route as ApiTwitchEventsubRouteImport } from './routes/api.twitch.eventsub'
+import { Route as AuthTwitchCallbackRouteImport } from './routes/auth_.twitch.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -171,6 +173,16 @@ const StreamersApplyRoute = StreamersApplyRouteImport.update({
   path: '/streamers/apply',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTwitchEventsubRoute = ApiTwitchEventsubRouteImport.update({
+  id: '/api/twitch/eventsub',
+  path: '/api/twitch/eventsub',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthTwitchCallbackRoute = AuthTwitchCallbackRouteImport.update({
+  id: '/auth_/twitch/callback',
+  path: '/auth/twitch/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -199,6 +211,8 @@ export interface FileRoutesByFullPath {
   '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/streamers/apply': typeof StreamersApplyRoute
+  '/api/twitch/eventsub': typeof ApiTwitchEventsubRoute
+  '/auth/twitch/callback': typeof AuthTwitchCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -227,6 +241,8 @@ export interface FileRoutesByTo {
   '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/streamers/apply': typeof StreamersApplyRoute
+  '/api/twitch/eventsub': typeof ApiTwitchEventsubRoute
+  '/auth/twitch/callback': typeof AuthTwitchCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -257,6 +273,8 @@ export interface FileRoutesById {
   '/games/$slug': typeof GamesSlugRoute
   '/members/$username': typeof MembersUsernameRoute
   '/streamers_/apply': typeof StreamersApplyRoute
+  '/api/twitch/eventsub': typeof ApiTwitchEventsubRoute
+  '/auth_/twitch/callback': typeof AuthTwitchCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -287,6 +305,8 @@ export interface FileRouteTypes {
     | '/games/$slug'
     | '/members/$username'
     | '/streamers/apply'
+    | '/api/twitch/eventsub'
+    | '/auth/twitch/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -315,6 +335,8 @@ export interface FileRouteTypes {
     | '/games/$slug'
     | '/members/$username'
     | '/streamers/apply'
+    | '/api/twitch/eventsub'
+    | '/auth/twitch/callback'
   id:
     | '__root__'
     | '/'
@@ -344,6 +366,8 @@ export interface FileRouteTypes {
     | '/games/$slug'
     | '/members/$username'
     | '/streamers_/apply'
+    | '/api/twitch/eventsub'
+    | '/auth_/twitch/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -367,6 +391,8 @@ export interface RootRouteChildren {
   GamesSlugRoute: typeof GamesSlugRoute
   MembersUsernameRoute: typeof MembersUsernameRoute
   StreamersApplyRoute: typeof StreamersApplyRoute
+  ApiTwitchEventsubRoute: typeof ApiTwitchEventsubRoute
+  AuthTwitchCallbackRoute: typeof AuthTwitchCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -560,6 +586,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StreamersApplyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/twitch/eventsub': {
+      id: '/api/twitch/eventsub'
+      path: '/api/twitch/eventsub'
+      fullPath: '/api/twitch/eventsub'
+      preLoaderRoute: typeof ApiTwitchEventsubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/twitch/callback': {
+      id: '/auth_/twitch/callback'
+      path: '/auth/twitch/callback'
+      fullPath: '/auth/twitch/callback'
+      preLoaderRoute: typeof AuthTwitchCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -607,6 +647,8 @@ const rootRouteChildren: RootRouteChildren = {
   GamesSlugRoute: GamesSlugRoute,
   MembersUsernameRoute: MembersUsernameRoute,
   StreamersApplyRoute: StreamersApplyRoute,
+  ApiTwitchEventsubRoute: ApiTwitchEventsubRoute,
+  AuthTwitchCallbackRoute: AuthTwitchCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

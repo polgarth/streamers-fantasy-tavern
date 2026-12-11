@@ -1,4 +1,4 @@
-import { PlayCircle } from "lucide-react";
+import { PlayCircle, Users } from "lucide-react";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
 import { Avatar } from "@/components/community/Avatar";
 import type { Profile } from "@/lib/community-types";
@@ -14,13 +14,19 @@ export function StreamPreview({
   profile,
   className,
 }: {
-  profile: Pick<Profile, "display_name" | "username" | "avatar_url" | "stream_url"> &
+  profile: Pick<Profile, "display_name" | "username" | "avatar_url" | "stream_url" | "stream"> &
     Parameters<typeof Avatar>[0]["author"];
   className?: string;
 }) {
   const url = profile.stream_url ?? undefined;
   const platform = url ? platformLabels[detectPlatform(url)] : null;
-  const thumbnail = url ? streamThumbnail(url) : null;
+  const stream = profile.stream ?? null;
+  // The platform's own description of the stream (connected channels), else a guess from the link.
+  const thumbnail = stream?.thumbnail_url ?? (url ? streamThumbnail(url) : null);
+  const details = [
+    stream?.game,
+    stream?.viewers != null ? viewerCount(stream.viewers) : null,
+  ].filter(Boolean);
   return (
     <a
       href={url}
@@ -58,7 +64,25 @@ export function StreamPreview({
           {platform}
         </span>
       )}
-      <PlayCircle className="absolute bottom-3 right-3 size-8 text-foreground opacity-0 transition group-hover:opacity-100" />
+      {stream?.title || details.length ? (
+        <span className="absolute inset-x-0 bottom-0 grid gap-0.5 bg-gradient-to-t from-background/95 via-background/70 to-transparent px-3 pb-2 pt-8 text-left">
+          {stream?.title && (
+            <span className="truncate text-xs font-semibold text-foreground">{stream.title}</span>
+          )}
+          {details.length > 0 && (
+            <span className="flex min-w-0 items-center gap-1 truncate text-[0.7rem] text-muted-foreground">
+              {stream?.viewers != null && <Users className="size-3 shrink-0" />}
+              {details.join(" · ")}
+            </span>
+          )}
+        </span>
+      ) : (
+        <PlayCircle className="absolute bottom-3 right-3 size-8 text-foreground opacity-0 transition group-hover:opacity-100" />
+      )}
     </a>
   );
+}
+
+function viewerCount(viewers: number) {
+  return `${new Intl.NumberFormat("en", { notation: "compact" }).format(viewers)} ${viewers === 1 ? "viewer" : "viewers"}`;
 }

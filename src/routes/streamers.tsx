@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, Radio, Search, Sparkles, Users } from "lucide-react";
+import { ExternalLink, Radio, Search, Sparkles, Users, BadgeCheck } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/community/Avatar";
@@ -13,7 +13,7 @@ import { streamersQuery } from "@/lib/content.functions";
 import type { Profile } from "@/lib/community-types";
 import { breadcrumbs, seo } from "@/lib/seo";
 import { can } from "@/lib/permissions";
-import { platformLabels } from "@/lib/streaming";
+import { platformLabels, isVerifiedLink } from "@/lib/streaming";
 
 export const Route = createFileRoute("/streamers")({
   loader: ({ context }) => context.queryClient.ensureQueryData(streamersQuery()),
@@ -172,6 +172,12 @@ function StreamerCard({ person }: { person: Profile }) {
               className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
             >
               {platformLabels[link.platform]}
+              {isVerifiedLink(link.url, person.twitch) && (
+                <BadgeCheck
+                  className="size-3 text-crystal"
+                  aria-label="Verified: connected to this Tavern account"
+                />
+              )}
               <ExternalLink className="size-3" />
             </a>
           ))}

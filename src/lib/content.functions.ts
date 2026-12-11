@@ -23,12 +23,15 @@ import {
   requireStreamer,
   required,
   sortLinks,
+  streamStatusFields,
   threadFields,
 } from "@/lib/community-db";
+import { scheduleTwitchRefresh } from "@/lib/twitch-sync";
 import { featuredFirst, featuredOrder } from "@/lib/featured";
 import { loadSchedule } from "@/lib/schedule.functions";
 
 export const getCommunityHome = createServerFn({ method: "GET" }).handler(async () => {
+  scheduleTwitchRefresh();
   const db = client();
   const now = new Date().toISOString();
   const [posts, threads, categories, live, featured, censor] = await Promise.all([
@@ -47,7 +50,11 @@ export const getCommunityHome = createServerFn({ method: "GET" }).handler(async 
       .order("updated_at", { ascending: false })
       .limit(4),
     db.from("categories").select("*").order("position"),
-    db.from("profiles").select(`${profileFields},featured`).eq("is_live", true).limit(24),
+    db
+      .from("profiles")
+      .select(`${profileFields},featured,${streamStatusFields}`)
+      .eq("is_live", true)
+      .limit(24),
     db.from("profiles").select(`${profileFields},featured`).eq("featured", true).limit(60),
     loadCensor(db),
   ]);
@@ -70,11 +77,12 @@ export const getCommunityHome = createServerFn({ method: "GET" }).handler(async 
 });
 
 export const getLiveStreams = createServerFn({ method: "GET" }).handler(async () => {
+  scheduleTwitchRefresh();
   const db = client();
   const [{ data, error }, censor] = await Promise.all([
     db
       .from("profiles")
-      .select(`${profileWithLinksFields},featured`)
+      .select(`${profileWithLinksFields},featured,${streamStatusFields}`)
       .eq("is_live", true)
       .order("updated_at", { ascending: false }),
     loadCensor(db),
@@ -89,6 +97,7 @@ export const getLiveStreams = createServerFn({ method: "GET" }).handler(async ()
 
 /** Everyone who streams in the Tavern: streamers, plus administrators who added a channel. Live first, then by name. */
 export const getStreamers = createServerFn({ method: "GET" }).handler(async () => {
+  scheduleTwitchRefresh();
   const db = client();
   const [{ data, error }, censor] = await Promise.all([
     db
@@ -210,7 +219,11 @@ export const getGameHub = createServerFn({ method: "GET" })
         .or(keywordFilter)
         .order("updated_at", { ascending: false })
         .limit(6),
-      db.from("profiles").select(`${profileFields},featured`).eq("is_live", true).limit(24),
+      db
+        .from("profiles")
+        .select(`${profileFields},featured,${streamStatusFields}`)
+        .eq("is_live", true)
+        .limit(24),
       loadCensor(db),
     ]);
     fail(posts.error);

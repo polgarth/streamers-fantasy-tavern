@@ -18,6 +18,7 @@ import {
 } from "@/lib/community-db";
 import { removeTagLogoFiles } from "@/lib/tags.functions";
 import { notifyLiveFollowers } from "@/lib/push.functions";
+import { releaseTwitch } from "@/lib/twitch-sync";
 import type { NitroRequest } from "@/lib/visit-tracking";
 
 export const getMyAccount = createServerFn({ method: "GET" })
@@ -160,6 +161,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       sanctions,
       applications,
       pushDevices,
+      twitch,
     ] = await Promise.all([
       db.from("profiles").select("*").eq("id", id).maybeSingle(),
       db.from("user_roles").select("role,created_at").eq("user_id", id),
@@ -258,6 +260,11 @@ export const exportMyData = createServerFn({ method: "GET" })
         .select("created_at,last_success_at")
         .eq("user_id", id)
         .order("created_at"),
+      db
+        .from("twitch_connections")
+        .select("login,display_name,connected_at")
+        .eq("profile_id", id)
+        .maybeSingle(),
     ]);
     for (const result of [
       profile,
@@ -282,6 +289,7 @@ export const exportMyData = createServerFn({ method: "GET" })
       sanctions,
       applications,
       pushDevices,
+      twitch,
     ])
       fail(result.error);
     return {
@@ -322,6 +330,8 @@ export const exportMyData = createServerFn({ method: "GET" })
       streamerApplications: applications.data ?? [],
       // Devices with live notifications on. Their push addresses and keys are left out on purpose.
       notificationDevices: pushDevices.data ?? [],
+      // The Twitch channel you connected. Twitch ids and webhook ids are left out.
+      twitchConnection: twitch.data,
       privateMessages: await privateMessages(db, id),
       // Reports are visible to moderators only, so a member may not be able to read their own.
       reportsFiled: reports.error ? [] : (reports.data ?? []),
@@ -334,6 +344,8 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     // Storage files aren't removed by the database, so delete the tag logo first.
     await removeTagLogoFiles(context.supabase, context.userId);
+    // Stop Twitch sending us updates about this channel (best effort).
+    await releaseTwitch(context.userId);
     const { error } = await context.supabase.rpc("delete_my_account");
     fail(error);
     return { deleted: true };
