@@ -13,6 +13,7 @@ export default async function ({ tx, as, asOwner, allows, blocks, expectValue })
   // A key for this test only (rolled back with everything else).
   await tx`insert into public.site_stats_ingest_keys (key_hash) values (encode(sha256(convert_to(${workerKey}, 'UTF8')), 'hex'))`;
   await tx`delete from public.twitch_connections where profile_id = ${streamer.id} or twitch_user_id = ${twitchId}`;
+  await tx`delete from public.stream_links where profile_id = ${streamer.id}`;
   await tx`update public.profiles set is_live = false where id = ${streamer.id}`;
 
   await as(member.id);

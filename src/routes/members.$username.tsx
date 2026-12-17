@@ -7,6 +7,7 @@ import { profileQuery } from "@/lib/content.functions";
 import { recordProfileView } from "@/lib/stats.functions";
 import { useAuth } from "@/components/auth-provider";
 import { FollowStreamerButton } from "@/components/community/Tags";
+import { SearchTagLinks } from "@/components/community/SearchTags";
 import { TagBadge } from "@/components/community/TagBadge";
 import { LegendBadge } from "@/components/community/LegendBadge";
 import { platformLabels, isVerifiedLink } from "@/lib/streaming";
@@ -100,7 +101,7 @@ function PublicProfilePage() {
           <>
             {data.profile.tag && (
               <>
-                <span className="text-xs text-muted-foreground">Streamer tag</span>
+                <span className="text-xs text-muted-foreground">Fan badge</span>
                 <TagBadge tag={data.profile.tag} className="text-xs" />
               </>
             )}
@@ -148,6 +149,9 @@ function PublicProfilePage() {
                 <p className="pc-bio mt-4 max-w-2xl text-sm leading-7 text-foreground/80">
                   {data.profile.bio || "This adventurer is still writing their legend."}
                 </p>
+                {isStreamer && (
+                  <SearchTagLinks tags={data.profile.search_tags} className="pc-tags mt-4" />
+                )}
                 {!styled && actions("pc-actions mt-5")}
                 <div className="pc-meta mt-4 flex flex-wrap gap-5 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">

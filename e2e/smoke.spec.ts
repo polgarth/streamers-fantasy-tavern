@@ -56,3 +56,18 @@ test("the help page search narrows the answers", async ({ page }) => {
   await page.getByRole("searchbox", { name: "Search the questions" }).fill("qwertyuiop");
   await expect(page.getByText("No answers found")).toBeVisible();
 });
+
+test("the streamer search works from the home page and can be shared as a link", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const search = { name: "Search streamers by game, style or name" };
+  await page.getByRole("searchbox", search).fill("qwertyuiop");
+  await page.getByRole("searchbox", search).press("Enter");
+  await expect(page).toHaveURL(/\/streamers\?q=qwertyuiop/);
+  await expect(page.getByText("No one matches this search")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(page).toHaveURL(/\/streamers$/);
+  await expect(page.getByText("No one matches this search")).toHaveCount(0);
+});

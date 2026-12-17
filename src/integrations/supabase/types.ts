@@ -179,6 +179,7 @@ export type Database = {
           avatar_url: string | null;
           bio: string;
           custom_css: string;
+          search_tags: string[];
           legend: boolean;
           featured: boolean;
           show_legend: boolean | null;
@@ -199,6 +200,7 @@ export type Database = {
           avatar_url?: string | null;
           bio?: string;
           custom_css?: string;
+          search_tags?: string[];
           show_legend?: boolean | null;
           created_at?: string;
           display_name: string;
@@ -217,6 +219,7 @@ export type Database = {
           avatar_url?: string | null;
           bio?: string;
           custom_css?: string;
+          search_tags?: string[];
           show_legend?: boolean | null;
           created_at?: string;
           display_name?: string;

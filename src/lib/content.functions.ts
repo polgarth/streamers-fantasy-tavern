@@ -29,6 +29,7 @@ import {
 import { scheduleTwitchRefresh } from "@/lib/twitch-sync";
 import { featuredFirst, featuredOrder } from "@/lib/featured";
 import { loadSchedule } from "@/lib/schedule.functions";
+import { loadTagCounts } from "@/lib/search-tags.functions";
 
 export const getCommunityHome = createServerFn({ method: "GET" }).handler(async () => {
   scheduleTwitchRefresh();
@@ -63,7 +64,9 @@ export const getCommunityHome = createServerFn({ method: "GET" }).handler(async 
   fail(categories.error);
   fail(live.error);
   fail(featured.error);
+  const tags = await loadTagCounts(db, censor);
   return {
+    tags: tags.slice(0, 8),
     posts: ((posts.data ?? []) as unknown as Post[]).map(cleanPost(censor)),
     threads: ((threads.data ?? []) as unknown as Thread[]).map(cleanThread(censor)),
     categories: (categories.data ?? []) as Category[],

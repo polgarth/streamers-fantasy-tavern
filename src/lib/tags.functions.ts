@@ -18,11 +18,11 @@ export async function removeTagLogoFiles(db: AuthedClient, userId: string, keep?
 function tagError(error: { code?: string; message: string } | null) {
   if (!error) return;
   if (error.code === "42501" || error.code === "PGRST116")
-    throw new Error("Your own tag is a Premium feature");
-  if (error.code === "23505") throw new Error("Another streamer already uses this tag name");
+    throw new Error("Your own fan badge is a Premium feature");
+  if (error.code === "23505") throw new Error("Another streamer already uses this badge name");
   if (error.code === "23514")
     throw new Error(
-      error.message.includes("tag_name_shape") ? "This tag name isn't allowed" : error.message,
+      error.message.includes("tag_name_shape") ? "This badge name isn't allowed" : error.message,
     );
   throw new Error(error.message);
 }
@@ -186,7 +186,7 @@ export const saveMyTag = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const db = context.supabase;
     const censor = await loadCensor(client());
-    if (censor(data.name) !== data.name) throw new Error("This tag name isn't allowed");
+    if (censor(data.name) !== data.name) throw new Error("This badge name isn't allowed");
     const { data: existing, error: readError } = await db
       .from("streamer_tags")
       .select("profile_id")
@@ -243,7 +243,7 @@ export const uploadMyTagLogo = createServerFn({ method: "POST" })
     if (upload.error)
       throw new Error(
         /row-level security|unauthori[sz]ed|403/i.test(upload.error.message)
-          ? "Your own tag is a Premium feature"
+          ? "Your own fan badge is a Premium feature"
           : upload.error.message,
       );
     const { error } = await db

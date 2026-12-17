@@ -600,8 +600,8 @@ export function Wardrobe() {
   return (
     <div className="grid grid-cols-1 gap-8">
       <p className="text-sm leading-6 text-muted-foreground">
-        As the owner you can wear everything on the Tavern, with no plan, tag or title needed. New
-        cosmetics will show up here too.
+        As the owner you can wear everything on the Tavern, with no plan, fan badge or title needed.
+        New cosmetics will show up here too.
       </p>
 
       <section>
@@ -884,7 +884,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
             <p className="mt-4 rounded-md border p-4 text-sm leading-6 text-muted-foreground">
               <span className="font-semibold text-foreground">No limit.</span> As an administrator
               you can give your frame to any of your followers. In the admin panel you can also give
-              any frame to members who don't follow your tag.
+              any frame to members who don't follow you.
             </p>
           ) : (
             <>
@@ -1006,7 +1006,7 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
               <div className="min-w-0">
                 <h3 className="font-display text-lg font-semibold">Your followers</h3>
                 <p className="text-xs text-muted-foreground">
-                  Only members who follow your tag can receive your frame.
+                  Only members who follow you can receive your frame.
                 </p>
               </div>
               {(followers?.length ?? 0) > 6 && (
@@ -1024,8 +1024,8 @@ export function FrameGiving({ onSeePlans }: { onSeePlans: () => void }) {
               <p className="mt-4 text-sm text-muted-foreground">Loading followers…</p>
             ) : !followers.length ? (
               <p className="mt-4 rounded-md border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-                Nobody follows your tag yet. Share your profile with your viewers: once they follow
-                you, they appear here.
+                Nobody follows you yet. Share your profile with your viewers: once they follow you,
+                they appear here.
               </p>
             ) : !shown.length ? (
               <p className="mt-4 text-sm text-muted-foreground">Nobody matches “{search}”.</p>
@@ -1506,9 +1506,9 @@ function FrameHolders({
         </Button>
       </form>
       <p className="mt-2 text-xs text-muted-foreground">
-        No limit and no tag needed. Doesn't count towards any streamer's limit. The tier decides the
-        effects, whatever the member's own plan: Monthly none, 3 months rare effects, Yearly also
-        legendary ones.
+        No limit, and they don't need to follow anyone. Doesn't count towards any streamer's limit.
+        The tier decides the effects, whatever the member's own plan: Monthly none, 3 months rare
+        effects, Yearly also legendary ones.
       </p>
     </div>
   );

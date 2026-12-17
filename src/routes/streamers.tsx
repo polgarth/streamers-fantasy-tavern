@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, Radio, Search, Sparkles, Users, BadgeCheck } from "lucide-react";
+import { z } from "zod";
+import { ExternalLink, Radio, Search, Sparkles, Users, BadgeCheck, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/community/Avatar";
@@ -9,14 +10,26 @@ import { LegendBadge } from "@/components/community/LegendBadge";
 import { PageIntro } from "@/components/community/PageIntro";
 import { TagBadge } from "@/components/community/TagBadge";
 import { RoleBadge } from "@/components/community/RoleBadge";
+import { SearchTagLinks, searchTagClass } from "@/components/community/SearchTags";
 import { FollowStreamerButton } from "@/components/community/Tags";
 import { streamersQuery } from "@/lib/content.functions";
 import type { Profile } from "@/lib/community-types";
 import { breadcrumbs, seo } from "@/lib/seo";
 import { can } from "@/lib/permissions";
 import { platformLabels, isVerifiedLink } from "@/lib/streaming";
+import { countTags, findPeople, tagKey, tagMatches } from "@/lib/search-tags";
+import { cn } from "@/lib/utils";
+
+// Numbers are fine too: ?q=2077 arrives as a number.
+const text = z
+  .union([z.string(), z.number()])
+  .transform((value) => String(value).slice(0, 100))
+  .optional()
+  .catch(undefined);
 
 export const Route = createFileRoute("/streamers")({
+  // ?q=typed words &tag=ffviii,cozy (chosen tags), so a search can be shared as a link.
+  validateSearch: z.object({ q: text, tag: text }),
   loader: ({ context }) => context.queryClient.ensureQueryData(streamersQuery()),
   head: () =>
     seo(
@@ -35,21 +48,55 @@ export const Route = createFileRoute("/streamers")({
 
 function StreamersPage() {
   const { data } = useSuspenseQuery(streamersQuery());
-  const [search, setSearch] = useState("");
+  const { q = "", tag = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [search, setSearch] = useState(q);
   const [kind, setKind] = useState<Kind>("all");
+  // Follow the address when it changes by itself (back button, a tag link), not while typing.
+  const typed = useRef(q);
+  useEffect(() => {
+    if (q === typed.current) return;
+    typed.current = q;
+    setSearch(q);
+  }, [q]);
+  const chosen = useMemo(() => [...new Set(tag.split(",").map(tagKey).filter(Boolean))], [tag]);
   const hasCreators = data.streamers.some((person) => person.role === "creator");
-  const shown = useMemo(() => {
-    const needle = search.trim().toLowerCase();
+
+  function show(next: { search?: string; tags?: string[] }) {
+    const words = next.search ?? search;
+    const tags = next.tags ?? chosen;
+    typed.current = words;
+    setSearch(words);
+    void navigate({
+      search: {
+        q: words.trim() ? words : undefined,
+        tag: tags.length ? tags.join(",") : undefined,
+      },
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
+  const { shown, chosenTags, offered } = useMemo(() => {
     const ofKind = data.streamers.filter(
       (person) => kind === "all" || (kind === "creator") === (person.role === "creator"),
     );
-    if (!needle) return ofKind;
-    return ofKind.filter((person) =>
-      [person.display_name, person.username, person.tag?.name ?? "", person.bio ?? ""].some(
-        (text) => text.toLowerCase().includes(needle),
-      ),
-    );
-  }, [data.streamers, search, kind]);
+    const everyTag = countTags(data.streamers);
+    const withTags = findPeople(ofKind, "", chosen);
+    const others = countTags(withTags).filter((item) => !chosen.includes(item.key));
+    const fitting = search.trim()
+      ? others.filter((item) => tagMatches(item.label, search))
+      : others;
+    return {
+      shown: findPeople(ofKind, search, chosen),
+      chosenTags: chosen.map((key) => ({
+        key,
+        label: everyTag.find((item) => item.key === key)?.label ?? key,
+      })),
+      offered: (fitting.length ? fitting : others).slice(0, 16),
+    };
+  }, [data.streamers, search, kind, chosen]);
+  const filtered = Boolean(search.trim() || chosen.length);
   const live = data.streamers.filter((person) => person.is_live).length;
   const { role } = useAuth();
 
@@ -58,7 +105,7 @@ function StreamersPage() {
       <PageIntro
         eyebrow="Streamers"
         title="Meet our streamers"
-        description="Every streamer and content creator in the Tavern in one place. Follow the ones you like to see them in your profile, wear their tag and hear when they go live."
+        description="Every streamer and content creator in the Tavern in one place. Search by game, style or name, then follow the ones you like to hear when they go live."
         action={
           <div className="flex flex-col items-start gap-4 md:items-end">
             <div className="flex gap-6 text-sm text-muted-foreground">
@@ -88,41 +135,97 @@ function StreamersPage() {
         }
       />
       <div className="section-shell py-10 sm:py-12">
-        {hasCreators && (
-          <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Show">
-            {kinds.map((item) => (
-              <Button
-                key={item.kind}
-                size="sm"
-                variant={kind === item.kind ? "default" : "outline"}
-                aria-pressed={kind === item.kind}
-                onClick={() => setKind(item.kind)}
-              >
-                {item.label}
-              </Button>
-            ))}
+        <div className="mb-8 grid grid-cols-1 gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="relative block min-w-0 flex-1 sm:max-w-xl">
+              <span className="sr-only">Search streamers by game, style or name</span>
+              <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                className="form-field mt-0 h-12 pl-12 text-base"
+                placeholder="Search by game, style or name"
+                maxLength={100}
+                value={search}
+                onChange={(event) => show({ search: event.target.value })}
+              />
+            </label>
+            {hasCreators && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+                {kinds.map((item) => (
+                  <Button
+                    key={item.kind}
+                    size="sm"
+                    variant={kind === item.kind ? "default" : "outline"}
+                    aria-pressed={kind === item.kind}
+                    onClick={() => setKind(item.kind)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-        {data.streamers.length > 6 && (
-          <label className="relative mb-8 block max-w-sm">
-            <span className="sr-only">Search streamers</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="search"
-              className="form-field mt-0 pl-9"
-              placeholder="Search by name, tag or description"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-        )}
+          {(chosenTags.length > 0 || offered.length > 0) && (
+            <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label="Filter by tag">
+              {chosenTags.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed="true"
+                  className={cn(
+                    searchTagClass,
+                    "min-h-8 cursor-pointer border-primary bg-primary text-primary-foreground hover:text-primary-foreground",
+                  )}
+                  onClick={() => show({ tags: chosen.filter((key) => key !== item.key) })}
+                >
+                  <span className="truncate">#{item.label}</span>
+                  <X className="size-3.5 shrink-0" />
+                </button>
+              ))}
+              {offered.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed="false"
+                  className={cn(searchTagClass, "min-h-8 cursor-pointer")}
+                  onClick={() =>
+                    show({
+                      tags: [...chosen, item.key],
+                      // The tag replaces the words that led to it.
+                      search: tagMatches(item.label, search) ? "" : search,
+                    })
+                  }
+                >
+                  <span className="truncate">#{item.label}</span>
+                  <span className="tabular-nums text-muted-foreground">{item.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {filtered && (
+            <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+              <span role="status">
+                {shown.length} {shown.length === 1 ? "match" : "matches"}
+              </span>
+              <button
+                type="button"
+                className="cursor-pointer font-semibold text-primary hover:underline"
+                onClick={() => show({ search: "", tags: [] })}
+              >
+                Clear search
+              </button>
+            </p>
+          )}
+        </div>
         {!data.streamers.length ? (
           <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
             No streamers yet. Check back soon.
           </p>
         ) : !shown.length ? (
           <p className="text-sm text-muted-foreground">
-            {search ? `No one matches "${search}".` : "No one here yet."}
+            {filtered
+              ? "No one matches this search. Try another game, style or name."
+              : "No one here yet."}
           </p>
         ) : (
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -192,6 +295,7 @@ function StreamerCard({ person }: { person: Profile }) {
           </span>
         )}
       </p>
+      <SearchTagLinks tags={person.search_tags} className="mt-4" />
       {links.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {links.map((link) => (

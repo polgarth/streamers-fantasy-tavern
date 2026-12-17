@@ -227,9 +227,9 @@ export function FollowedTags() {
   return (
     <div>
       <p className="text-sm leading-6 text-muted-foreground">
-        Streamers you follow. If a streamer has a tag, you can show it next to your name. Choose
-        whose live streams you want to hear about. A streamer can see your name and profile in their
-        list of followers.
+        Streamers you follow. If a streamer has a fan badge, you can show it next to your name.
+        Choose whose live streams you want to hear about. A streamer can see your name and profile
+        in their list of followers.
       </p>
       <div className="mt-5">
         <DeviceNotifications />
@@ -248,7 +248,7 @@ export function FollowedTags() {
         <div
           className="mt-6 grid grid-cols-1 gap-2"
           role="radiogroup"
-          aria-label="Tag shown next to your name"
+          aria-label="Fan badge shown next to your name"
         >
           <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
             <input
@@ -258,10 +258,10 @@ export function FollowedTags() {
               checked={!data.shownTagId}
               disabled={busy}
               onChange={() =>
-                void run(() => setShownTag({ data: { tagId: null } }), "No tag shown", true)
+                void run(() => setShownTag({ data: { tagId: null } }), "No fan badge shown", true)
               }
             />
-            <span className="text-muted-foreground">Don't show a tag</span>
+            <span className="text-muted-foreground">Don't show a fan badge</span>
           </label>
           {data.follows.map((follow) => {
             const name = follow.streamer?.display_name ?? follow.tag?.name ?? "Streamer";
@@ -288,7 +288,10 @@ export function FollowedTags() {
                       }
                     />
                   ) : (
-                    <span className="w-[13px] shrink-0" title="This streamer has no tag to show" />
+                    <span
+                      className="w-[13px] shrink-0"
+                      title="This streamer has no fan badge to show"
+                    />
                   )}
                   {follow.tag && (
                     <TagBadge
@@ -507,7 +510,7 @@ export function TagFollowers() {
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
         Everyone who follows you, newest first. Select a name to open their profile.
         {data?.length
-          ? ` ${wearing} of them ${wearing === 1 ? "wears" : "wear"} your tag next to their name.`
+          ? ` ${wearing} of them ${wearing === 1 ? "wears" : "wear"} your fan badge next to their name.`
           : ""}
       </p>
       {isLoading ? (
@@ -555,7 +558,10 @@ export function TagFollowers() {
                       </span>
                     </span>
                     {person.shows_tag && (
-                      <Tag className="size-4 shrink-0 text-crystal" aria-label="Wears your tag" />
+                      <Tag
+                        className="size-4 shrink-0 text-crystal"
+                        aria-label="Wears your fan badge"
+                      />
                     )}
                   </Link>
                 </li>
@@ -577,7 +583,7 @@ export function TagEditor() {
   useEffect(() => {
     setName(own?.name ?? "");
   }, [own?.name]);
-  if (!data) return <p className="text-sm text-muted-foreground">Loading your tag…</p>;
+  if (!data) return <p className="text-sm text-muted-foreground">Loading your fan badge…</p>;
   const logo = tagLogoUrl(own?.activeLogo);
 
   async function upload(file: File) {
@@ -598,11 +604,15 @@ export function TagEditor() {
         className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
         onSubmit={(event) => {
           event.preventDefault();
-          void run(() => saveMyTag({ data: { name } }), own ? "Tag renamed" : "Tag created", true);
+          void run(
+            () => saveMyTag({ data: { name } }),
+            own ? "Fan badge renamed" : "Fan badge created",
+            true,
+          );
         }}
       >
         <label className="form-label">
-          Tag name
+          Badge name
           <input
             className="form-field"
             minLength={2}
@@ -618,7 +628,7 @@ export function TagEditor() {
         </label>
         <Button disabled={busy || name.trim() === own?.name}>
           <Save />
-          {own ? "Rename tag" : "Create tag"}
+          {own ? "Rename badge" : "Create badge"}
         </Button>
       </form>
 

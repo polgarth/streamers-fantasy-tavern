@@ -76,7 +76,7 @@ export function Cosmetics() {
             </TabsTrigger>
             <TabsTrigger value="tags" className="gap-1.5 px-3 py-1.5">
               <Tag className="size-4" />
-              Tags
+              Fan badges
             </TabsTrigger>
           </TabsList>
           {admin && (

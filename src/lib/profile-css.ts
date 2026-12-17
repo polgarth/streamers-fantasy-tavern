@@ -136,6 +136,7 @@ export const profileCssHooks: { selector: string; what: string }[] = [
   { selector: ".pc-handle", what: "your @username" },
   { selector: ".pc-bio", what: "your bio" },
   { selector: ".pc-actions", what: "the Follow and Message buttons" },
+  { selector: ".pc-tags", what: "your search tags" },
   { selector: ".pc-meta", what: "join date and channel links" },
   { selector: ".pc-body", what: "everything below the top area" },
   { selector: ".pc-section", what: "each section below (schedule, clips, stories, forum)" },
