@@ -34,7 +34,9 @@ export function StreamerFinder({ tags }: { tags: TagCount[] }) {
               placeholder="Game, style or name"
             />
           </label>
-          <Button type="submit">Search</Button>
+          <Button type="submit" className="h-auto">
+            Search
+          </Button>
         </form>
         {tags.length > 0 && (
           <ul className="flex min-w-0 flex-wrap gap-2" aria-label="Popular tags">
