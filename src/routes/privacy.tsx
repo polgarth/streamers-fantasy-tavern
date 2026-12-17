@@ -162,8 +162,8 @@ function PrivacyPage() {
                 "Providing the service (Art. 6(1)(b))",
               ],
               [
-                "Streamers you follow, the streamer tag you show next to your name, and whether you want live notifications from each streamer",
-                "To show the streamers you follow in your profile, show your chosen tag (public) and to tell you when those streamers go live. A streamer sees who follows them (your display name, username, avatar, when you followed and whether you show their tag), but not your notification choices. Apart from the tag you choose to show, nobody else can see whom you follow.",
+                "Streamers you follow, the streamer's fan badge you show next to your name, and whether you want live notifications from each streamer",
+                "To show the streamers you follow in your profile, show your chosen fan badge (public) and to tell you when those streamers go live. A streamer sees who follows them (your display name, username, avatar, when you followed and whether you show their fan badge), but not your notification choices. Apart from the fan badge you choose to show, nobody else can see whom you follow.",
                 "Providing the service (Art. 6(1)(b))",
               ],
               [
@@ -202,8 +202,13 @@ function PrivacyPage() {
                 "Providing the service you ask for (Art. 6(1)(b))",
               ],
               [
-                "A streamer's own tag name and logo",
-                "To show the tag on the site. These are public.",
+                "A streamer's own fan badge: its name and logo",
+                "To show the badge on the site. These are public.",
+                "Providing the service (Art. 6(1)(b))",
+              ],
+              [
+                "For streamers and content creators: the tags you add to your profile (games, genres, style)",
+                "To show them on your card and profile and let visitors find you by them. These are public.",
                 "Providing the service (Art. 6(1)(b))",
               ],
               [
@@ -246,7 +251,7 @@ function PrivacyPage() {
             rows={[
               [
                 <strong key="s">Supabase</strong>,
-                "Database, sign-in and file storage (tag logos): your account, email, profile and everything you post",
+                "Database, sign-in and file storage (fan badge logos): your account, email, profile and everything you post",
                 "Amazon Web Services, US West (Oregon, USA)",
               ],
               [

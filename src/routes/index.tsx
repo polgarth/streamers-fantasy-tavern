@@ -9,6 +9,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { StreamPreview } from "@/components/community/StreamPreview";
 import { LatestContent } from "@/components/community/SharedContent";
 import { LegendBadge } from "@/components/community/LegendBadge";
+import { StreamerFinder } from "@/components/community/StreamerFinder";
 import { TagBadge } from "@/components/community/TagBadge";
 import { Button } from "@/components/ui/button";
 import { DiscordIcon } from "@/components/community/DiscordIcon";
@@ -178,6 +179,8 @@ function Index() {
         </div>
       </section>
 
+      <StreamerFinder tags={data.tags} />
+
       {data.featured.length > 0 && (
         <section aria-labelledby="featured-title" className="border-b">
           <div className="section-shell py-7">
@@ -190,7 +193,7 @@ function Index() {
                 Featured streamers
               </h2>
               <span className="text-xs text-muted-foreground">
-                Legends of the Tavern. Say hello, follow their tag, catch them live.
+                Legends of the Tavern. Say hello, follow them, catch them live.
               </span>
             </div>
             <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

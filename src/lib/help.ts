@@ -35,7 +35,7 @@ export const tutorial: TutorialStep[] = [
   },
   {
     title: "Follow your streamers",
-    text: "Find them on the Streamers page and press Follow. Press the bell next to it to be told when they go live.",
+    text: "Search the Streamers page by game, style or name and press Follow. Press the bell next to it to be told when they go live.",
     link: { label: "Streamers", to: "/streamers" },
   },
   {
@@ -127,6 +127,16 @@ export const helpTopics: HelpTopic[] = [
     title: "Following streamers and notifications",
     entries: [
       {
+        id: "find-streamers",
+        question: "How do I find streamers who play my favourite game?",
+        answer: [
+          "Use the search on the Streamers page or Find a streamer on the home page. Type a game, a style or a name, for example FF8, cozy or Zelda. Different spellings of the same game find the same people.",
+          "You can also press tags to filter: choose several to see only people who have all of them. Streamers who are live come first. Press a tag on a streamer's card or profile to see everyone who shares it.",
+        ],
+        links: [{ label: "Streamers", to: "/streamers" }],
+        keywords: "search find tag keyword game genre filter discover",
+      },
+      {
         id: "follow",
         question: "How do I follow a streamer?",
         answer: [
@@ -162,16 +172,16 @@ export const helpTopics: HelpTopic[] = [
         id: "notifications-off",
         question: "How do I turn notifications off?",
         answer: [
-          "Press the bell next to the streamer again to stop notifications from them. To stop all notifications on a device, go to Cosmetics → Tags and press Turn off under Notifications on this device, or block them in your browser.",
+          "Press the bell next to the streamer again to stop notifications from them. To stop all notifications on a device, go to Cosmetics → Fan badges and press Turn off under Notifications on this device, or block them in your browser.",
         ],
-        links: [cosmeticsTab("tags", "Open Tags")],
+        links: [cosmeticsTab("tags", "Open Fan badges")],
         keywords: "disable mute stop notifications unsubscribe",
       },
     ],
   },
   {
     id: "cosmetics",
-    title: "Cosmetics: frames, titles and tags",
+    title: "Cosmetics: frames, titles and fan badges",
     entries: [
       {
         id: "wear-frame",
@@ -205,11 +215,11 @@ export const helpTopics: HelpTopic[] = [
       },
       {
         id: "show-tag",
-        question: "How do I show a streamer's tag next to my name?",
+        question: "How do I show a streamer's fan badge next to my name?",
         answer: [
-          "Follow a streamer who has a tag, then open Cosmetics → Tags and choose the tag you want to show. Only one tag is shown at a time.",
+          "Follow a streamer who has a fan badge, then open Cosmetics → Fan badges and choose the one you want to show. Only one is shown at a time.",
         ],
-        links: [cosmeticsTab("tags", "Open Tags")],
+        links: [cosmeticsTab("tags", "Open Fan badges")],
         keywords: "tag badge guild clan next to name",
       },
     ],
@@ -233,10 +243,20 @@ export const helpTopics: HelpTopic[] = [
         id: "streamer-panel",
         question: "Where is the Streamer panel?",
         answer: [
-          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your channels), Share (new clips and videos), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
+          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your tags and channels), Share (new clips and videos), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
         ],
         links: [streamerPanel],
         keywords: "dashboard panel settings streamer tools",
+      },
+      {
+        id: "search-tags",
+        question: "How do I add tags so viewers can find me?",
+        answer: [
+          "In the Streamer panel → Profile or in My profile, find Your tags. Type a game, genre or style and press Add, or pick a suggestion, then press Save tags. You can have up to 8.",
+          "Tags show on your card and profile, and viewers can search for them on the Streamers page. They're separate from your fan badge, which your followers wear next to their name.",
+        ],
+        links: [streamerPanel],
+        keywords: "tags keywords search found discover game genre ffviii fantasy",
       },
       {
         id: "go-live",

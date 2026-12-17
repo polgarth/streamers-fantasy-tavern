@@ -24,6 +24,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { FlaggedAvatar } from "@/components/community/TitleFlag";
 import { GoLiveButton } from "@/components/community/GoLiveButton";
 import { ProfileSettings, StreamChannels } from "@/components/community/ProfileEditor";
+import { SearchTagsEditor } from "@/components/community/SearchTags";
 import { ProfileStats } from "@/components/stats/ProfileStats";
 import { ScheduleEditor } from "@/components/community/StreamSchedule";
 import { FrameGiving } from "@/components/community/Frames";
@@ -177,6 +178,7 @@ function StreamerPanel() {
 
         <TabsContent value="profile" className="mt-6 grid grid-cols-1 gap-8">
           <ProfileSettings />
+          <SearchTagsEditor />
           <StreamChannels />
         </TabsContent>
         <TabsContent value="share" className="mt-6">
@@ -238,9 +240,9 @@ function StreamerPanel() {
                   <Sparkles className="size-4 text-primary" />
                   <p className="eyebrow">Included in your plan</p>
                 </div>
-                <h2 className="display-title mt-3 text-2xl">Your tag</h2>
+                <h2 className="display-title mt-3 text-2xl">Your fan badge</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-                  Your followers can wear your tag next to their name across the Tavern.
+                  Your followers can wear your fan badge next to their name across the Tavern.
                 </p>
                 <div className="mt-6">
                   <TagEditor />
@@ -250,10 +252,10 @@ function StreamerPanel() {
               <PremiumTab
                 plan={plan}
                 features={["custom_tag"]}
-                title="Your tag"
+                title="Your fan badge"
                 onSeePlans={() => setTab("subscription")}
               >
-                Your followers wear your tag next to their name across the Tavern.
+                Your followers wear your fan badge next to their name across the Tavern.
               </PremiumTab>
             )}
           </div>

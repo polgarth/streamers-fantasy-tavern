@@ -12,12 +12,12 @@ export const premiumFeatures = {
   },
   viewer_push: {
     label: "Live notifications to your viewers",
-    description: "Send a push notification to followers of your tag when you go live.",
+    description: "Send a push notification to your followers when you go live.",
     minTermMonths: 1,
   },
   custom_tag: {
-    label: "Your own tag with a logo",
-    description: "Your followers can wear your tag next to their name.",
+    label: "Your own fan badge with a logo",
+    description: "Your followers can wear your fan badge next to their name.",
     minTermMonths: 1,
   },
   frame_effects: {

@@ -50,7 +50,9 @@ export type Profile = {
   featured?: boolean;
   /** IANA time zone the streamer plans streams in (e.g. America/New_York). */
   timezone?: string | null;
-  /** This streamer's own tag (public profile only). */
+  /** Keywords (games, genres, style) viewers can find this streamer by. */
+  search_tags?: string[];
+  /** This streamer's own fan badge (public profile and Streamers page). */
   tag?: (TagBadge & { profile_id: string }) | null;
 };
 

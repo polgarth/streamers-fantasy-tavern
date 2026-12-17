@@ -351,6 +351,13 @@
       "when": 1797019686868,
       "tag": "0049_profile_custom_css",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797532480767,
+      "tag": "0050_search_tags",
+      "breakpoints": true
     }
   ]
 }
