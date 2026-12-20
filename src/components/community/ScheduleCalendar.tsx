@@ -63,7 +63,11 @@ export function ScheduleCalendar({
   const sameZone = !now || offsetMinutes(now, zone) === offsetMinutes(now, streamerZone);
 
   return (
-    <section className="schedule-cal pc-schedule" style={style} aria-label="Stream schedule">
+    <section
+      className={cn("schedule-cal pc-schedule", look.tone === "light" && "is-light")}
+      style={style}
+      aria-label="Stream schedule"
+    >
       <div className="schedule-cal-sheet">
         <header className="flex flex-col items-center gap-3 px-4 pt-6 text-center sm:px-8">
           <p className="schedule-cal-title">

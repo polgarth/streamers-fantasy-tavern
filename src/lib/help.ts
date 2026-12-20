@@ -293,10 +293,10 @@ export const helpTopics: HelpTopic[] = [
         id: "schedule",
         question: "How do I set my stream schedule?",
         answer: [
-          "In the Streamer panel → Schedule, add your weekly streams and one-off or skipped dates. Viewers see them on your profile and the Live page in their own time zone.",
+          "In the Streamer panel → Schedule, add your weekly streams and one-off or skipped dates. Viewers see them on your profile as a weekly calendar and on the Live page, in their own time zone. Under What viewers see you pick the calendar colour and whether its frame is darker or lighter than the background, and you can skip a single date.",
         ],
         links: [{ label: "Open the Schedule", to: "/streamer", search: { tab: "schedule" } }],
-        keywords: "calendar timetable plan weekly",
+        keywords: "calendar timetable plan weekly colour color look frame skip",
       },
       {
         id: "give-frame",

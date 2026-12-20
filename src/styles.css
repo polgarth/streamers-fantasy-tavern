@@ -900,20 +900,30 @@
    the colour of whatever is behind them: darker or lighter, never the same. */
 @layer components {
   .schedule-cal {
+    /* Shade: black over the background. Light: white, used more sparingly so text stays readable. */
+    --cal-frame: 30%;
+    --cal-paper: 12%;
+    --cal-card: 18%;
     --cal-line: color-mix(in oklab, var(--cal-ink) 22%, transparent);
     --cal-strong: color-mix(in oklab, var(--cal-accent) 75%, var(--foreground));
     border-radius: 1rem;
     padding: 0.5rem;
-    background: color-mix(in oklab, var(--cal-ink) 30%, transparent);
+    background: color-mix(in oklab, var(--cal-ink) var(--cal-frame), transparent);
     border: 1px solid color-mix(in oklab, var(--cal-accent) 45%, transparent);
     box-shadow:
       0 18px 40px -24px color-mix(in oklab, black 70%, transparent),
       inset 0 0 0 1px color-mix(in oklab, var(--cal-ink) 25%, transparent);
   }
+  .schedule-cal.is-light {
+    --cal-frame: 13%;
+    --cal-paper: 5%;
+    --cal-card: 8%;
+    --cal-line: color-mix(in oklab, var(--cal-ink) 16%, transparent);
+  }
   .schedule-cal-sheet {
     position: relative;
     border-radius: 0.65rem;
-    background: color-mix(in oklab, var(--cal-ink) 12%, transparent);
+    background: color-mix(in oklab, var(--cal-ink) var(--cal-paper), transparent);
     border: 1px solid var(--cal-line);
     padding-bottom: 1rem;
   }
@@ -1007,7 +1017,7 @@
     background: color-mix(
       in oklab,
       var(--cal-accent) 12%,
-      color-mix(in oklab, var(--cal-ink) 18%, transparent)
+      color-mix(in oklab, var(--cal-ink) var(--cal-card), transparent)
     );
     border: 1px solid color-mix(in oklab, var(--cal-accent) 30%, transparent);
     overflow-wrap: anywhere;
