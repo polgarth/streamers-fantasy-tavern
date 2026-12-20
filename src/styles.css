@@ -894,3 +894,198 @@
     transparent
   );
 }
+
+/* Stream calendar (src/components/community/ScheduleCalendar.tsx). The frame and
+   paper are see-through shades of --cal-ink (black or white), so they take on
+   the colour of whatever is behind them: darker or lighter, never the same. */
+@layer components {
+  .schedule-cal {
+    --cal-line: color-mix(in oklab, var(--cal-ink) 22%, transparent);
+    --cal-strong: color-mix(in oklab, var(--cal-accent) 75%, var(--foreground));
+    border-radius: 1rem;
+    padding: 0.5rem;
+    background: color-mix(in oklab, var(--cal-ink) 30%, transparent);
+    border: 1px solid color-mix(in oklab, var(--cal-accent) 45%, transparent);
+    box-shadow:
+      0 18px 40px -24px color-mix(in oklab, black 70%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--cal-ink) 25%, transparent);
+  }
+  .schedule-cal-sheet {
+    position: relative;
+    border-radius: 0.65rem;
+    background: color-mix(in oklab, var(--cal-ink) 12%, transparent);
+    border: 1px solid var(--cal-line);
+    padding-bottom: 1rem;
+  }
+  .schedule-cal-title {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.35rem, 3.5vw, 2rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cal-strong);
+  }
+  .schedule-cal-title > span {
+    width: clamp(1.5rem, 6vw, 4rem);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cal-accent));
+    position: relative;
+  }
+  .schedule-cal-title > span:last-child {
+    transform: scaleX(-1);
+  }
+  .schedule-cal-title > span::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: -3px;
+    width: 7px;
+    height: 7px;
+    rotate: 45deg;
+    background: var(--cal-accent);
+  }
+  .schedule-cal-muted {
+    color: color-mix(in oklab, var(--foreground) 62%, transparent);
+  }
+  .schedule-cal-accent {
+    color: var(--cal-strong);
+  }
+  .schedule-cal-grid {
+    display: grid;
+    gap: 0;
+    margin: 1.25rem 0.75rem 0;
+    border-top: 1px solid var(--cal-line);
+  }
+  .schedule-cal-day {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--cal-line);
+  }
+  .schedule-cal-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+  }
+  .schedule-cal-weekday {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--foreground) 65%, transparent);
+  }
+  .schedule-cal-number {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .schedule-cal-day.is-today .schedule-cal-number {
+    background: var(--cal-accent);
+    color: oklch(0.18 0.03 255);
+    box-shadow: 0 0 18px -2px color-mix(in oklab, var(--cal-accent) 70%, transparent);
+  }
+  .schedule-cal-day.is-today .schedule-cal-weekday {
+    color: var(--cal-strong);
+  }
+  .schedule-cal-stream {
+    position: relative;
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+    border-radius: 0.45rem;
+    padding: 0.5rem 0.6rem 0.5rem 0.8rem;
+    background: color-mix(
+      in oklab,
+      var(--cal-accent) 12%,
+      color-mix(in oklab, var(--cal-ink) 18%, transparent)
+    );
+    border: 1px solid color-mix(in oklab, var(--cal-accent) 30%, transparent);
+    overflow-wrap: anywhere;
+  }
+  .schedule-cal-stream::before {
+    content: "";
+    position: absolute;
+    left: 0.3rem;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--cal-accent);
+  }
+  .schedule-cal-stream.is-live {
+    border-color: var(--destructive);
+    box-shadow:
+      0 0 0 1px var(--destructive),
+      0 0 18px -6px var(--destructive);
+  }
+  .schedule-cal-stream.is-live::before {
+    background: var(--destructive);
+  }
+  .schedule-cal-stream.is-past,
+  .schedule-cal-stream.is-skipped {
+    opacity: 0.55;
+  }
+  .schedule-cal-stream.is-skipped .schedule-cal-time,
+  .schedule-cal-stream.is-skipped .schedule-cal-what {
+    text-decoration: line-through;
+  }
+  .schedule-cal-time {
+    font-weight: 700;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--cal-strong);
+  }
+  .schedule-cal-what {
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+
+  /* Wide screens: seven ruled columns, like a paper planner. */
+  @media (min-width: 64rem) {
+    .schedule-cal-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      margin: 1.5rem 1.25rem 0;
+      border: 1px solid var(--cal-line);
+      border-radius: 0.5rem;
+      overflow: hidden;
+    }
+    .schedule-cal-day {
+      grid-template-columns: none;
+      grid-template-rows: auto 1fr;
+      gap: 0;
+      padding: 0;
+      border-bottom: 0;
+      border-left: 1px solid var(--cal-line);
+    }
+    .schedule-cal-day:first-child {
+      border-left: 0;
+    }
+    .schedule-cal-date {
+      padding: 0.65rem 0.25rem 0.55rem;
+      border-bottom: 1px solid var(--cal-line);
+      background: color-mix(in oklab, var(--cal-ink) 10%, transparent);
+    }
+    .schedule-cal-day.is-today {
+      background: color-mix(in oklab, var(--cal-accent) 7%, transparent);
+    }
+    .schedule-cal-items {
+      min-height: 11rem;
+      padding: 0.55rem 0.45rem 1rem;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0 1.9rem,
+        color-mix(in oklab, var(--cal-ink) 10%, transparent) 1.9rem calc(1.9rem + 1px)
+      );
+    }
+  }
+}

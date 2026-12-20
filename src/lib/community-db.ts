@@ -75,7 +75,7 @@ export const threadFields = `id,category_id,author_id,author_deleted,title,slug,
 
 export const profileFields = `id,username,display_name,bio,avatar_url,stream_url,is_live,role,created_at,timezone,${shownTag}`;
 
-export const profileWithLinksFields = `${profileFields},search_tags,stream_links(id,platform,url,position),twitch:twitch_connections(login)`;
+export const profileWithLinksFields = `${profileFields},search_tags,schedule_accent,schedule_tone,stream_links(id,platform,url,position),twitch:twitch_connections(login)`;
 
 /** Title, game and viewers of a live stream, for live cards. */
 export const streamStatusFields =

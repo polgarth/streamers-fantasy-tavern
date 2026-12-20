@@ -263,3 +263,82 @@ export function describeTimes(
   const day = sameDay ? "" : `${formatDay(start, viewerZone, withDate)} `;
   return { main, local: `${day}${formatClock(start, viewerZone)}–${formatClock(end, viewerZone)}` };
 }
+
+/** Accent colours a streamer can pick for their calendar; "auto" follows the profile's own colours. */
+export const scheduleAccents = {
+  auto: "var(--schedule-accent, var(--primary))",
+  gold: "#e8c36a",
+  crimson: "#e5545e",
+  ember: "#ff9a4d",
+  emerald: "#5fd79a",
+  crystal: "#5fd4e8",
+  sky: "#7fb2ff",
+  violet: "#b48cff",
+  rose: "#f07a9a",
+  silver: "#c3cad6",
+} as const;
+export type ScheduleAccent = keyof typeof scheduleAccents;
+/** "shade" darkens whatever is behind the calendar, "light" lightens it, so it always matches its surroundings. */
+export type ScheduleTone = "shade" | "light";
+export type ScheduleLook = { accent: ScheduleAccent; tone: ScheduleTone };
+export const defaultScheduleLook: ScheduleLook = { accent: "auto", tone: "shade" };
+
+export function scheduleLookOf(profile: {
+  schedule_accent?: string | null | undefined;
+  schedule_tone?: string | null | undefined;
+}): ScheduleLook {
+  const accent = profile.schedule_accent ?? "auto";
+  return {
+    accent: accent in scheduleAccents ? (accent as ScheduleAccent) : "auto",
+    tone: profile.schedule_tone === "light" ? "light" : "shade",
+  };
+}
+
+/** Year, month and day of a calendar date, moved by a number of days. */
+export function addDays(date: { year: number; month: number; day: number }, days: number) {
+  const moved = new Date(Date.UTC(date.year, date.month - 1, date.day + days));
+  return {
+    year: moved.getUTCFullYear(),
+    month: moved.getUTCMonth() + 1,
+    day: moved.getUTCDate(),
+  };
+}
+
+export type CalendarDay = {
+  key: string;
+  year: number;
+  month: number;
+  day: number;
+  /** 1 = Monday … 7 = Sunday */
+  weekday: number;
+  today: boolean;
+  items: Occurrence[];
+};
+
+/** The seven days (Monday first) of the week `week` weeks from now, in `timeZone`, with their streams. */
+export function calendarWeek(
+  schedule: StreamSchedule,
+  now: Date,
+  timeZone: string,
+  week: number,
+): CalendarDay[] {
+  const today = zonedParts(now, timeZone);
+  const monday = addDays(today, 7 * week - (today.weekday - 1));
+  const from = zonedToUtc(monday.year, monday.month, monday.day, 0, 0, timeZone);
+  const key = (date: { year: number; month: number; day: number }) =>
+    `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
+  const days: CalendarDay[] = Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(monday, index);
+    return {
+      key: key(date),
+      ...date,
+      weekday: index + 1,
+      today: key(date) === key(today),
+      items: [],
+    };
+  });
+  const byKey = new Map(days.map((day) => [day.key, day]));
+  for (const item of occurrences(schedule, from, 7))
+    byKey.get(key(zonedParts(item.start, timeZone)))?.items.push(item);
+  return days;
+}

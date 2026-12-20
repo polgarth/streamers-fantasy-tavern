@@ -180,6 +180,8 @@ export type Database = {
           bio: string;
           custom_css: string;
           search_tags: string[];
+          schedule_accent: string;
+          schedule_tone: string;
           legend: boolean;
           featured: boolean;
           show_legend: boolean | null;
@@ -201,6 +203,8 @@ export type Database = {
           bio?: string;
           custom_css?: string;
           search_tags?: string[];
+          schedule_accent?: string;
+          schedule_tone?: string;
           show_legend?: boolean | null;
           created_at?: string;
           display_name: string;
@@ -220,6 +224,8 @@ export type Database = {
           bio?: string;
           custom_css?: string;
           search_tags?: string[];
+          schedule_accent?: string;
+          schedule_tone?: string;
           show_legend?: boolean | null;
           created_at?: string;
           display_name?: string;
