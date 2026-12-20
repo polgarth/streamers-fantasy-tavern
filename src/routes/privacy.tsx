@@ -212,7 +212,7 @@ function PrivacyPage() {
                 "Providing the service (Art. 6(1)(b))",
               ],
               [
-                "A streamer's time zone, weekly stream plan, one-off streams and skipped dates",
+                "A streamer's time zone, weekly stream plan, one-off streams, skipped dates and the colour and frame chosen for their calendar",
                 "To show the stream schedule on the streamer's profile and the Live page, converted to each visitor's time zone. These are public. Your own time zone is detected by your browser to show local times and is never sent to us.",
                 "Providing the service (Art. 6(1)(b))",
               ],

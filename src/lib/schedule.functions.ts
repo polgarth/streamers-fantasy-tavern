@@ -4,7 +4,14 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type Censor } from "@/lib/censor";
 import type { AppRole } from "@/lib/permissions";
-import { isTimeZone, type StreamEvent, type StreamSchedule, type StreamSlot } from "@/lib/schedule";
+import {
+  isTimeZone,
+  scheduleAccents,
+  type ScheduleAccent,
+  type StreamEvent,
+  type StreamSchedule,
+  type StreamSlot,
+} from "@/lib/schedule";
 import { client, fail, loadCensor } from "@/lib/community-db";
 
 // Stream calendar ------------------------------------------------------------
@@ -279,4 +286,21 @@ export const streamScheduleQuery = (profileId: string) =>
   queryOptions({
     queryKey: ["stream-schedule", profileId],
     queryFn: () => getStreamSchedule({ data: { profileId } }),
+  });
+
+export const saveMyScheduleLook = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      accent: z.enum(Object.keys(scheduleAccents) as [ScheduleAccent, ...ScheduleAccent[]]),
+      tone: z.enum(["shade", "light"]),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("profiles")
+      .update({ schedule_accent: data.accent, schedule_tone: data.tone })
+      .eq("id", context.userId);
+    fail(error);
+    return { ok: true };
   });

@@ -20,6 +20,7 @@ import { ThreadRow } from "@/components/community/ThreadRow";
 import { LatestContent } from "@/components/community/SharedContent";
 import { ScheduleView } from "@/components/community/StreamSchedule";
 import { ProfileCustomStyle } from "@/components/community/ProfileCustomStyle";
+import { scheduleLookOf } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/members/$username")({
@@ -190,7 +191,7 @@ function PublicProfilePage() {
         <section className="pc-body section-shell py-12">
           {data.schedule && (
             <div className="pc-section mb-14">
-              <ScheduleView schedule={data.schedule} />
+              <ScheduleView schedule={data.schedule} look={scheduleLookOf(data.profile)} />
             </div>
           )}
           {isStreamer && (

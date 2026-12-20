@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarPlus,
   Globe2,
+  Palette,
   Plus,
   Radio,
   Save,
@@ -16,9 +17,11 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
 import { Button } from "@/components/ui/button";
+import { ScheduleCalendar } from "@/components/community/ScheduleCalendar";
 import {
   addMyStream,
   deleteMyStreamEvent,
+  saveMyScheduleLook,
   saveMyTimezone,
   saveMyWeeklyPlan,
   skipMyStreamSlot,
@@ -29,8 +32,9 @@ import { errorMessage } from "@/lib/format";
 import {
   browserTimeZone,
   describeTimes,
-  nextSlotOccurrence,
   occurrences,
+  scheduleAccents,
+  scheduleLookOf,
   offsetLabel,
   offsetMinutes,
   timeZoneList,
@@ -38,6 +42,8 @@ import {
   zonedParts,
   zonedToUtc,
   type Occurrence,
+  type ScheduleAccent,
+  type ScheduleLook,
   type StreamSchedule,
   type StreamSlot,
 } from "@/lib/schedule";
@@ -105,118 +111,12 @@ function hasPlan(schedule: StreamSchedule) {
   );
 }
 
-/** Public profile: the weekly plan and the next two weeks. Renders nothing when the streamer has no plan. */
-export function ScheduleView({ schedule }: { schedule: StreamSchedule }) {
+/** Public profile: the stream calendar. Renders nothing when the streamer has no plan. */
+export function ScheduleView({ schedule, look }: { schedule: StreamSchedule; look: ScheduleLook }) {
   const viewerZone = useViewerTimeZone();
   const now = useNow();
-  const upcoming = useMemo(() => (now ? occurrences(schedule, now, 14) : []), [schedule, now]);
-  const zone = schedule.timezone;
-  if (!zone || !hasPlan(schedule)) return null;
-  const reference = now ?? new Date();
-
-  return (
-    <section className="panel p-6 sm:p-8">
-      <div className="flex items-center gap-2">
-        <CalendarClock className="size-4 text-primary" />
-        <p className="eyebrow">Stream schedule</p>
-      </div>
-      <p className="mt-3 text-xs text-muted-foreground">{zoneNote(zone, viewerZone, reference)}</p>
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {schedule.slots.length > 0 && (
-          <div>
-            <h2 className="font-display text-lg">Every week</h2>
-            <ul className="mt-3 grid grid-cols-1 gap-2">
-              {schedule.slots.map((slot) => {
-                const next = nextSlotOccurrence(slot, zone, reference);
-                return (
-                  next && (
-                    <li key={slot.id} className="rounded-md border px-4 py-3 text-sm">
-                      <TimeRange
-                        start={next.start}
-                        end={next.end}
-                        streamerZone={zone}
-                        viewerZone={viewerZone}
-                        withDate={false}
-                      />
-                      {slot.title && (
-                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {slot.title}
-                        </span>
-                      )}
-                    </li>
-                  )
-                );
-              })}
-            </ul>
-          </div>
-        )}
-        <div>
-          <h2 className="font-display text-lg">Next two weeks</h2>
-          {!now ? (
-            <p className="mt-3 text-sm text-muted-foreground">Loading dates…</p>
-          ) : !upcoming.length ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              No streams planned in the next two weeks.
-            </p>
-          ) : (
-            <ul className="mt-3 grid grid-cols-1 gap-2">
-              {upcoming.map((item) => (
-                <OccurrenceRow
-                  key={item.key}
-                  item={item}
-                  zone={zone}
-                  viewerZone={viewerZone}
-                  now={now}
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function OccurrenceRow({
-  item,
-  zone,
-  viewerZone,
-  now,
-  children,
-}: {
-  item: Occurrence;
-  zone: string;
-  viewerZone: string | null;
-  now: Date;
-  children?: React.ReactNode;
-}) {
-  const live = !item.skipped && item.start <= now && item.end > now;
-  return (
-    <li
-      className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-4 py-3 text-sm",
-        item.skipped && "opacity-60",
-      )}
-    >
-      <span className="min-w-0 flex-1">
-        <TimeRange
-          start={item.start}
-          end={item.end}
-          streamerZone={zone}
-          viewerZone={viewerZone}
-          withDate
-          className={cn(item.skipped && "line-through")}
-        />
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {item.skipped
-            ? "Skipped this time"
-            : [item.slotId ? null : "One-off stream", item.title].filter(Boolean).join(" · ")}
-          {live && <span className="ml-1 font-bold uppercase text-destructive">· On now</span>}
-        </span>
-      </span>
-      {children}
-    </li>
-  );
+  if (!schedule.timezone || !hasPlan(schedule)) return null;
+  return <ScheduleCalendar schedule={schedule} look={look} now={now} viewerZone={viewerZone} />;
 }
 
 /** /live: the coming week across all streamers, soonest first. */
@@ -331,6 +231,13 @@ export function ScheduleEditor() {
   const viewerZone = useViewerTimeZone();
   const now = useNow();
   const [busy, setBusy] = useState(false);
+  const savedLook = profile ? scheduleLookOf(profile) : scheduleLookOf({});
+  const [look, setLook] = useState<ScheduleLook>(savedLook);
+  const savedLookKey = `${savedLook.accent}/${savedLook.tone}`;
+  useEffect(() => {
+    const [accent, tone] = savedLookKey.split("/");
+    setLook(scheduleLookOf({ schedule_accent: accent, schedule_tone: tone }));
+  }, [savedLookKey]);
   const [zoneChoice, setZoneChoice] = useState("");
   const [slots, setSlots] = useState<DraftSlot[]>([]);
   const [oneOff, setOneOff] = useState({ date: "", starts: "18:00", ends: "20:00", title: "" });
@@ -406,7 +313,6 @@ export function ScheduleEditor() {
     ).then(() => setOneOff((current) => ({ ...current, title: "" })));
   }
 
-  const upcoming = now && savedZone ? occurrences(schedule, now, 14) : [];
   const dirty =
     JSON.stringify(slots.map(({ key: _key, ...slot }) => slot)) !==
     JSON.stringify(schedule.slots.map(toDraft).map(({ key: _key, ...slot }) => slot));
@@ -685,105 +591,199 @@ export function ScheduleEditor() {
 
       <section className="panel p-6 sm:p-8">
         <div className="flex items-center gap-2">
-          <CalendarClock className="size-4 text-primary" />
-          <p className="eyebrow">Next two weeks</p>
+          <Palette className="size-4 text-primary" />
+          <p className="eyebrow">Your calendar</p>
         </div>
         <h2 className="display-title mt-3 text-2xl">What viewers see</h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Can't make a regular stream? Skip just that date; the weekly plan stays as it is. Your
-          calendar is also on your{" "}
+          This is your calendar as it appears on your{" "}
           <Link
             to="/members/$username"
             params={{ username: profile.username }}
             className="font-semibold text-primary hover:underline"
           >
             public profile
-          </Link>{" "}
-          and in Upcoming streams on the Live page.
+          </Link>
+          . Its frame takes on the colours around it, a shade darker or lighter, so it fits your
+          profile look. Can't make a regular stream? Skip just that date; the weekly plan stays.
         </p>
-        {!savedZone ? (
-          <p className="mt-6 text-sm text-muted-foreground">
-            Save your time zone to start planning.
-          </p>
-        ) : !now ? (
-          <p className="mt-6 text-sm text-muted-foreground">Loading dates…</p>
-        ) : !upcoming.length ? (
-          <p className="mt-6 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-            Nothing planned in the next two weeks.
-          </p>
-        ) : (
-          <ul className="mt-6 grid grid-cols-1 gap-2">
-            {upcoming.map((item) => (
-              <OccurrenceRow
-                key={item.key}
-                item={item}
-                zone={savedZone}
-                viewerZone={viewerZone}
-                now={now}
-              >
-                {item.slotId && !item.skipped && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(
-                        () =>
-                          skipMyStreamSlot({
-                            data: {
-                              slotId: item.slotId!,
-                              startsAt: item.start.toISOString(),
-                              endsAt: item.end.toISOString(),
-                            },
-                          }),
-                        "Skipped for that date",
-                      )
-                    }
-                  >
-                    <X />
-                    Skip
-                  </Button>
-                )}
-                {item.skipped && item.eventId && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(
-                        () => deleteMyStreamEvent({ data: { id: item.eventId! } }),
-                        "Back in the calendar",
-                      )
-                    }
-                  >
-                    <Undo2 />
-                    Undo skip
-                  </Button>
-                )}
-                {!item.slotId && item.eventId && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(
-                        () => deleteMyStreamEvent({ data: { id: item.eventId! } }),
-                        "Stream removed",
-                      )
-                    }
-                  >
-                    <Trash2 />
-                    Remove
-                  </Button>
-                )}
-              </OccurrenceRow>
-            ))}
-          </ul>
-        )}
+        <LookPicker look={look} onChange={setLook} />
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            disabled={busy || (look.accent === savedLook.accent && look.tone === savedLook.tone)}
+            onClick={() =>
+              void run(async () => {
+                await saveMyScheduleLook({ data: look });
+                await refresh();
+              }, "Calendar look saved")
+            }
+          >
+            <Save />
+            Save look
+          </Button>
+        </div>
+        <div className="mt-6">
+          {!savedZone ? (
+            <p className="text-sm text-muted-foreground">Save your time zone to start planning.</p>
+          ) : (
+            <ScheduleCalendar
+              schedule={schedule}
+              look={look}
+              now={now}
+              viewerZone={viewerZone}
+              actions={(item) => (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {item.slotId && !item.skipped && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () =>
+                            skipMyStreamSlot({
+                              data: {
+                                slotId: item.slotId!,
+                                startsAt: item.start.toISOString(),
+                                endsAt: item.end.toISOString(),
+                              },
+                            }),
+                          "Skipped for that date",
+                        )
+                      }
+                    >
+                      <X />
+                      Skip
+                    </Button>
+                  )}
+                  {item.skipped && item.eventId && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => deleteMyStreamEvent({ data: { id: item.eventId! } }),
+                          "Back in the calendar",
+                        )
+                      }
+                    >
+                      <Undo2 />
+                      Undo skip
+                    </Button>
+                  )}
+                  {!item.slotId && item.eventId && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => deleteMyStreamEvent({ data: { id: item.eventId! } }),
+                          "Stream removed",
+                        )
+                      }
+                    >
+                      <Trash2 />
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              )}
+            />
+          )}
+        </div>
       </section>
+    </div>
+  );
+}
+
+const accentNames: Record<ScheduleAccent, string> = {
+  auto: "Match my profile",
+  gold: "Gold",
+  crimson: "Crimson",
+  ember: "Ember",
+  emerald: "Emerald",
+  crystal: "Crystal",
+  sky: "Sky",
+  violet: "Violet",
+  rose: "Rose",
+  silver: "Silver",
+};
+
+function LookPicker({
+  look,
+  onChange,
+}: {
+  look: ScheduleLook;
+  onChange: (look: ScheduleLook) => void;
+}) {
+  return (
+    <div className="mt-6 grid grid-cols-1 gap-4">
+      <fieldset>
+        <legend className="text-xs font-bold uppercase tracking-wider">Accent colour</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(Object.keys(scheduleAccents) as ScheduleAccent[]).map((accent) => (
+            <button
+              key={accent}
+              type="button"
+              aria-pressed={look.accent === accent}
+              title={accentNames[accent]}
+              onClick={() => onChange({ ...look, accent })}
+              className={cn(
+                "flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors",
+                look.accent === accent
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "text-muted-foreground hover:border-primary/60",
+              )}
+            >
+              <span
+                className="size-4 shrink-0 rounded-full border border-white/30"
+                style={{
+                  background:
+                    accent === "auto"
+                      ? "conic-gradient(var(--primary), var(--crystal, #5fd4e8), var(--primary))"
+                      : scheduleAccents[accent],
+                }}
+              />
+              {accentNames[accent]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="text-xs font-bold uppercase tracking-wider">Frame</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(
+            [
+              ["shade", "Darker than the background"],
+              ["light", "Lighter than the background"],
+            ] as const
+          ).map(([tone, label]) => (
+            <button
+              key={tone}
+              type="button"
+              aria-pressed={look.tone === tone}
+              onClick={() => onChange({ ...look, tone })}
+              className={cn(
+                "min-h-9 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors",
+                look.tone === tone
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "text-muted-foreground hover:border-primary/60",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

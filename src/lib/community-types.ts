@@ -52,6 +52,9 @@ export type Profile = {
   timezone?: string | null;
   /** Keywords (games, genres, style) viewers can find this streamer by. */
   search_tags?: string[];
+  /** Stream calendar accent colour and tone (src/lib/schedule.ts). */
+  schedule_accent?: string;
+  schedule_tone?: string;
   /** This streamer's own fan badge (public profile and Streamers page). */
   tag?: (TagBadge & { profile_id: string }) | null;
 };
