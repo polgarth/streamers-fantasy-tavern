@@ -75,6 +75,11 @@ export const termLabels: Record<PremiumTerm, string> = {
   12: "Yearly",
 };
 
+/** A period's end date, or null for a plan given for good (Postgres 'infinity', which isn't a valid Date). */
+export function periodEnd(endsAt: string): string | null {
+  return Number.isFinite(Date.parse(endsAt)) ? endsAt : null;
+}
+
 /** Features unlocked by an active period bought for the given term. */
 export function featuresForTerm(term: PremiumTerm): PremiumFeature[] {
   return premiumFeatureKeys.filter((feature) => premiumFeatures[feature].minTermMonths <= term);

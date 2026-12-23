@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { liveStatusInput, profileSchema, streamLinksInput } from "@/lib/validation";
 import { detectPlatform } from "@/lib/streaming";
 import type { Account, Category, Post, Profile, Restriction } from "@/lib/community-types";
-import { isPremiumFeature, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
+import { isPremiumFeature, periodEnd, type PremiumFeature, type PremiumTerm } from "@/lib/premium";
 import {
   fail,
   postFields,
@@ -361,8 +361,8 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
 
 export type MyPlan = {
   features: PremiumFeature[];
-  /** The active premium period that ends last, if any. */
-  period: { term: PremiumTerm; startsAt: string; endsAt: string; source: string } | null;
+  /** The active premium period that ends last, if any; endsAt is null when it was given for good. */
+  period: { term: PremiumTerm; startsAt: string; endsAt: string | null; source: string } | null;
 };
 
 /** What the signed-in member may use. The database decides; see drizzle/migrations/0006_premium_entitlements.sql. */
@@ -390,7 +390,7 @@ export const getMyPlan = createServerFn({ method: "GET" })
         ? {
             term: active.term_months as PremiumTerm,
             startsAt: active.starts_at,
-            endsAt: active.ends_at,
+            endsAt: periodEnd(active.ends_at),
             source: active.source,
           }
         : null,
