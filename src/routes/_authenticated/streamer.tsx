@@ -278,7 +278,8 @@ function PlanBadge({ plan }: { plan: MyPlan | undefined }) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
         <Crown className="size-3.5" />
-        Premium · {termLabels[plan.period.term]} · until {formatDate(plan.period.endsAt)}
+        Premium · {termLabels[plan.period.term]} ·{" "}
+        {plan.period.endsAt ? `until ${formatDate(plan.period.endsAt)}` : "for good"}
       </span>
     );
   if (plan.features.length)
@@ -350,7 +351,9 @@ function Subscription({ plan }: { plan: MyPlan | undefined }) {
         </div>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
           {plan?.period
-            ? `Your Premium period ends on ${formatDate(plan.period.endsAt)}. If it ends, premium features are switched off but your settings are kept and come back when you renew.`
+            ? plan.period.endsAt
+              ? `Your Premium period ends on ${formatDate(plan.period.endsAt)}. If it ends, premium features are switched off but your settings are kept and come back when you renew.`
+              : "Your Premium plan was given to you for good. It has no end date."
             : "Everything a streamer needs is free. Premium adds statistics, notifications for your viewers and ways to stand out."}
         </p>
         <p className="mt-4 text-sm font-semibold text-foreground/85">

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   featuresForTerm,
   isPremiumFeature,
+  periodEnd,
   premiumFeatureKeys,
   premiumFeatures,
 } from "@/lib/premium";
@@ -25,6 +26,11 @@ describe("Premium plans", () => {
     expect(isPremiumFeature("profile_stats")).toBe(true);
     expect(isPremiumFeature("toString")).toBe(false);
     expect(isPremiumFeature("admin")).toBe(false);
+  });
+
+  it("have no end date when given for good", () => {
+    expect(periodEnd("infinity")).toBeNull();
+    expect(periodEnd("2027-01-20T12:00:00+00:00")).toBe("2027-01-20T12:00:00+00:00");
   });
 
   it("match the database's feature list", () => {

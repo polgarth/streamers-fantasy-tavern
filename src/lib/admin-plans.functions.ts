@@ -6,7 +6,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fail, requireAdmin } from "@/lib/community-db";
-import type { PremiumTerm } from "@/lib/premium";
+import { periodEnd, type PremiumTerm } from "@/lib/premium";
 import type { SharedContent } from "@/lib/shared-content";
 import type { StreamPlatform } from "@/lib/streaming";
 
@@ -61,8 +61,6 @@ export const getAdminPlans = createServerFn({ method: "GET" })
     return rows.flatMap((row) => {
       const person = byId.get(row.user_id);
       if (!person) return [];
-      // Plans given for good end at Postgres 'infinity'.
-      const forever = !Number.isFinite(Date.parse(row.ends_at));
       return [
         {
           id: row.id,
@@ -71,7 +69,7 @@ export const getAdminPlans = createServerFn({ method: "GET" })
           displayName: person.display_name,
           term: row.term_months as PremiumTerm,
           startsAt: row.starts_at,
-          endsAt: forever ? null : row.ends_at,
+          endsAt: periodEnd(row.ends_at),
           source: row.source === "payment" ? "payment" : "manual",
         },
       ];
