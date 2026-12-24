@@ -1056,6 +1056,60 @@ export type Database = {
           },
         ];
       };
+      polls: {
+        Row: {
+          id: string;
+          author_id: string;
+          question: string;
+          details: string | null;
+          multiple: boolean;
+          allow_custom: boolean;
+          anonymous: boolean;
+          official: boolean;
+          starts_at: string;
+          ends_at: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "polls_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_options: {
+        Row: { id: string; poll_id: string; label: string; position: number; custom: boolean };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey";
+            columns: ["poll_id"];
+            isOneToOne: false;
+            referencedRelation: "polls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      poll_votes: {
+        Row: { poll_id: string; option_id: string; user_id: string; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_poll_id_option_id_fkey";
+            columns: ["poll_id", "option_id"];
+            isOneToOne: false;
+            referencedRelation: "poll_options";
+            referencedColumns: ["poll_id", "id"];
+          },
+        ];
+      };
       shared_content: {
         Row: {
           id: string;
@@ -1243,6 +1297,37 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_poll: {
+        Args: {
+          _question: string;
+          _details: string;
+          _options: string[];
+          _multiple: boolean;
+          _allow_custom: boolean;
+          _anonymous: boolean;
+          _starts_at: string | null;
+          _ends_at: string;
+        };
+        Returns: string;
+      };
+      cast_poll_vote: {
+        Args: { _poll_id: string; _option_ids: string[]; _custom: string | null };
+        Returns: undefined;
+      };
+      end_poll: { Args: { _poll_id: string }; Returns: undefined };
+      remove_poll_answer: { Args: { _option_id: string }; Returns: undefined };
+      poll_voter_counts: {
+        Args: { _poll_ids: string[] };
+        Returns: { poll_id: string; voters: number }[];
+      };
+      poll_results: {
+        Args: { _poll_ids: string[] };
+        Returns: { option_id: string; votes: number }[];
+      };
+      poll_voters: {
+        Args: { _poll_id: string };
+        Returns: { option_id: string; username: string; display_name: string }[];
+      };
       get_site_bot_stats: { Args: { p_days: number }; Returns: { bot: string; views: number }[] };
       get_site_stats: {
         Args: { p_days: number };

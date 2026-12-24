@@ -65,6 +65,9 @@ export function SiteFooter() {
             <Link to="/forum" className="hover:text-primary">
               Community forum
             </Link>
+            <Link to="/polls" className="hover:text-primary">
+              Polls
+            </Link>
             <Link to="/auth" search={{ mode: "signup" }} className="hover:text-primary">
               Become a member
             </Link>

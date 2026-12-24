@@ -17,6 +17,7 @@ import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ForumRouteImport } from './routes/forum'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LiveRouteImport } from './routes/live'
+import { Route as PollsRouteImport } from './routes/polls'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -76,6 +77,11 @@ const HelpRoute = HelpRouteImport.update({
 const LiveRoute = LiveRouteImport.update({
   id: '/live',
   path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PollsRoute = PollsRouteImport.update({
+  id: '/polls',
+  path: '/polls',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/forum': typeof ForumRoute
   '/help': typeof HelpRoute
   '/live': typeof LiveRoute
+  '/polls': typeof PollsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/forum': typeof ForumRoute
   '/help': typeof HelpRoute
   '/live': typeof LiveRoute
+  '/polls': typeof PollsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -254,6 +262,7 @@ export interface FileRoutesById {
   '/forum': typeof ForumRoute
   '/help': typeof HelpRoute
   '/live': typeof LiveRoute
+  '/polls': typeof PollsRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/forum'
     | '/help'
     | '/live'
+    | '/polls'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/forum'
     | '/help'
     | '/live'
+    | '/polls'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -347,6 +358,7 @@ export interface FileRouteTypes {
     | '/forum'
     | '/help'
     | '/live'
+    | '/polls'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -379,6 +391,7 @@ export interface RootRouteChildren {
   ForumRoute: typeof ForumRoute
   HelpRoute: typeof HelpRoute
   LiveRoute: typeof LiveRoute
+  PollsRoute: typeof PollsRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -451,6 +464,13 @@ declare module '@tanstack/react-router' {
       path: '/live'
       fullPath: '/live'
       preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/polls': {
+      id: '/polls'
+      path: '/polls'
+      fullPath: '/polls'
+      preLoaderRoute: typeof PollsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -635,6 +655,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForumRoute: ForumRoute,
   HelpRoute: HelpRoute,
   LiveRoute: LiveRoute,
+  PollsRoute: PollsRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

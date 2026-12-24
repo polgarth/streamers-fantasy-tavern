@@ -203,6 +203,11 @@ function PrivacyPage() {
                 "Providing the service you ask for (Art. 6(1)(b))",
               ],
               [
+                "Polls you create, and your votes: which answers you chose and when",
+                "To count each member once, let you change your vote and show you your own choice. In a public poll signed-in members see who voted for what after it ends. In an anonymous poll your choice is still stored with your account, but the site never shows it to anyone but you. An answer you add yourself is public, without your name.",
+                "Providing the service you ask for (Art. 6(1)(b))",
+              ],
+              [
                 "A streamer's own fan badge: its name and logo",
                 "To show the badge on the site. These are public.",
                 "Providing the service (Art. 6(1)(b))",

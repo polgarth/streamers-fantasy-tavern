@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { authorName, type SanctionKind } from "@/lib/community-types";
 import { DurationSelect } from "@/components/community/Sanctions";
 import { sanctionHelp, sanctionLabel } from "@/lib/sanctions";
+import { PollManager } from "@/components/community/PollManager";
 import { MessageReports } from "@/components/community/MessageReports";
 import { errorMessage, formatDate } from "@/lib/format";
 import { MemberName } from "@/components/community/MemberName";
@@ -464,6 +465,9 @@ function ModerationPage() {
       />
 
       <BannedWords />
+      <div id="polls" className="mt-8 scroll-mt-28">
+        <PollManager staff />
+      </div>
     </div>
   );
 }

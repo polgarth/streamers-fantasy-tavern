@@ -17,6 +17,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { FlaggedAvatar } from "@/components/community/TitleFlag";
 import { PostCard } from "@/components/community/PostCard";
 import { ThreadRow } from "@/components/community/ThreadRow";
+import { ProfilePolls } from "@/components/community/Polls";
 import { LatestContent } from "@/components/community/SharedContent";
 import { ScheduleView } from "@/components/community/StreamSchedule";
 import { ProfileCustomStyle } from "@/components/community/ProfileCustomStyle";
@@ -192,6 +193,11 @@ function PublicProfilePage() {
           {data.schedule && (
             <div className="pc-section mb-14">
               <ScheduleView schedule={data.schedule} look={scheduleLookOf(data.profile)} />
+            </div>
+          )}
+          {isStreamer && (
+            <div id="polls" className="pc-section mb-14 scroll-mt-28 empty:hidden">
+              <ProfilePolls authorId={data.profile.id} />
             </div>
           )}
           {isStreamer && (

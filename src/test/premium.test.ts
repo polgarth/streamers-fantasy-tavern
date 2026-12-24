@@ -18,6 +18,7 @@ describe("Premium plans", () => {
       "custom_tag",
       "frame_effects",
       "profile_customization",
+      "polls",
     ]);
     expect(featuresForTerm(12)).toEqual(premiumFeatureKeys);
   });
@@ -43,6 +44,7 @@ describe("Premium plans", () => {
       "0029_yearly_more_gifts",
       "0030_legend_badge",
       "0031_featured_streamers",
+      "0052_polls",
     ]
       .map((name) =>
         readFileSync(resolve(__dirname, `../../drizzle/migrations/${name}.sql`), "utf8"),
