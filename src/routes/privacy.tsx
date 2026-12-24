@@ -4,6 +4,7 @@ import { PageIntro } from "@/components/community/PageIntro";
 import { Button } from "@/components/ui/button";
 import { openCookieSettings, consentStorageKey, visitorStorageKey } from "@/lib/consent";
 import { banNoticeStorageKey } from "@/lib/ban-notice";
+import { snowStorageKey } from "@/lib/snow";
 import { dataController, minimumAge, privacyEmail, privacyLastUpdated } from "@/lib/legal";
 import { breadcrumbs, seo } from "@/lib/seo";
 
@@ -332,6 +333,11 @@ function PrivacyPage() {
               [
                 <code key="c">{consentStorageKey}</code>,
                 "Remembers your choice in the privacy banner.",
+                "Necessary",
+              ],
+              [
+                <code key="f">{snowStorageKey}</code>,
+                "Only if you turn off the falling snow in the footer: remembers that choice.",
                 "Necessary",
               ],
               [

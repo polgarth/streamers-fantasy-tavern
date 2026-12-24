@@ -71,3 +71,31 @@ test("the streamer search works from the home page and can be shared as a link",
   await expect(page).toHaveURL(/\/streamers$/);
   await expect(page.getByText("No one matches this search")).toHaveCount(0);
 });
+
+test("seasonal snow can be turned off and stays off", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
+  await page.goto("/about");
+  const snow = page.locator("canvas[data-snowfall]");
+  await expect(snow).toBeVisible();
+  // The privacy banner covers the footer until it's answered.
+  await page.getByRole("button", { name: "Necessary only" }).click();
+  await page.getByRole("button", { name: "Turn snow off" }).click();
+  await expect(snow).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Let it snow" })).toBeVisible();
+  await expect(snow).toHaveCount(0);
+});
+
+test("there is no snow outside the season or with reduced motion", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/about");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("canvas[data-snowfall]")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator("canvas[data-snowfall]")).toBeVisible();
+  await page.clock.setFixedTime(new Date("2027-01-10T12:00:00"));
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("canvas[data-snowfall]")).toHaveCount(0);
+});
