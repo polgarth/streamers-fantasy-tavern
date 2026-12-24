@@ -2,10 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { openCookieSettings } from "@/lib/consent";
 import { Gem, MessagesSquare, Radio, ScrollText } from "lucide-react";
 import { gameHubs } from "@/lib/games";
+import { setSnow, useSnow } from "@/lib/snow";
 import { origin } from "@/lib/story";
 import { DiscordIcon } from "@/components/community/DiscordIcon";
 
 export function SiteFooter() {
+  const snow = useSnow();
   return (
     <footer className="border-t bg-card/30">
       <div className="section-shell grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -105,6 +107,15 @@ export function SiteFooter() {
             <button type="button" onClick={openCookieSettings} className="hover:text-primary">
               Cookie settings
             </button>
+            {snow !== "none" && (
+              <button
+                type="button"
+                onClick={() => setSnow(snow === "off")}
+                className="hover:text-primary"
+              >
+                {snow === "on" ? "Turn snow off" : "Let it snow"}
+              </button>
+            )}
           </span>
         </div>
       </div>

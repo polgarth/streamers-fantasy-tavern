@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Crown, Flame, Gem, MessageSquare, Radio } from "lucide-react";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
+import winterHeroImage from "@/assets/crystal-tavern-kingdom-winter.jpg";
 import { homeQuery } from "@/lib/content.functions";
+import { isSnowSeason } from "@/lib/snow";
 import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
 import { Avatar } from "@/components/community/Avatar";
@@ -16,7 +18,11 @@ import { DiscordIcon } from "@/components/community/DiscordIcon";
 import { origin } from "@/lib/story";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(homeQuery()),
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(homeQuery());
+    // Decided here so the server and the browser show the same picture, without a flash.
+    return { winter: isSnowSeason(new Date()) };
+  },
   head: () =>
     seo(
       "The Crystal Tavern: Final Fantasy & Zelda Streamers & Guides",
@@ -39,12 +45,17 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { data } = useSuspenseQuery(homeQuery());
+  const { winter } = Route.useLoaderData();
   return (
     <>
       <section className="kingdom-hero relative flex items-center border-b">
         <img
-          src={heroImage}
-          alt="A mountain kingdom with a castle, waterfalls and a cloaked adventurer"
+          src={winter ? winterHeroImage : heroImage}
+          alt={
+            winter
+              ? "A snowy mountain kingdom with a castle, waterfalls and Santa Claus with a sack of presents"
+              : "A mountain kingdom with a castle, waterfalls and a cloaked adventurer"
+          }
           width={1920}
           height={768}
           className="absolute inset-0 z-0 size-full object-cover object-center"
@@ -99,7 +110,7 @@ function Index() {
             </p>
           </div>
         </div>
-        <p className="absolute bottom-5 right-8 hidden text-right text-[0.6rem] font-semibold uppercase leading-4 tracking-[0.12em] text-foreground lg:block">
+        <p className="absolute bottom-5 right-8 hidden text-right text-[0.6rem] font-semibold uppercase leading-4 tracking-[0.12em] text-foreground [text-shadow:0_0_3px_var(--background),0_0_8px_var(--background),0_0_14px_var(--background)] lg:block">
           Different worlds
           <br />
           Same community

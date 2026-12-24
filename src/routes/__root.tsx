@@ -17,6 +17,7 @@ import { PresenceProvider } from "@/components/presence-provider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { CookieBanner } from "@/components/layout/CookieBanner";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { Snowfall } from "@/components/layout/Snowfall";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -128,6 +129,7 @@ function RootComponent() {
               <SiteFooter />
             </div>
           </RestrictionGate>
+          <Snowfall />
           <CookieBanner />
           <Toaster position="bottom-right" />
         </PresenceProvider>
