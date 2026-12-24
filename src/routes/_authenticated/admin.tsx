@@ -18,6 +18,7 @@ import { RoleBadge } from "@/components/community/RoleBadge";
 import { SiteStats } from "@/components/admin/SiteStats";
 import { StreamerApplications } from "@/components/admin/StreamerApplications";
 import { AdminCreators } from "@/components/admin/AdminCreators";
+import { PollManager } from "@/components/community/PollManager";
 import { AdminPlans } from "@/components/admin/AdminPlans";
 import { ProfileStatsRanking } from "@/components/admin/ProfileStatsRanking";
 import { AdminFrames } from "@/components/community/Frames";
@@ -277,6 +278,9 @@ function AdminPage() {
       <StreamerApplications />
       <AdminCreators />
       <AdminPlans />
+      <div id="polls" className="mt-8 scroll-mt-28">
+        <PollManager staff />
+      </div>
       <SiteStats />
       <ProfileStatsRanking />
 

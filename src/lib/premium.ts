@@ -31,6 +31,12 @@ export const premiumFeatures = {
     description: "More ways to make your public profile your own.",
     minTermMonths: 3,
   },
+  polls: {
+    label: "Polls",
+    description:
+      "Ask your viewers on your profile: one or several answers, their own answers, anonymous voting and a time limit.",
+    minTermMonths: 3,
+  },
   legendary_effects: {
     label: "Legendary frame effects",
     description:

@@ -243,7 +243,7 @@ export const helpTopics: HelpTopic[] = [
         id: "streamer-panel",
         question: "Where is the Streamer panel?",
         answer: [
-          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your tags and channels), Share (new clips and videos), Schedule, Followers, Statistics, Notifications, Frames and Subscription.",
+          "Once you have the Streamer or Content creator rank, open the menu under your avatar and choose Streamer panel. Its tabs are Profile (your tags and channels), Share (new clips and videos), Schedule, Polls, Followers, Statistics, Notifications, Frames and Subscription.",
         ],
         links: [streamerPanel],
         keywords: "dashboard panel settings streamer tools",
@@ -299,6 +299,16 @@ export const helpTopics: HelpTopic[] = [
         keywords: "calendar timetable plan weekly colour color look frame skip",
       },
       {
+        id: "create-poll",
+        question: "How do I create a poll?",
+        answer: [
+          "Open the Streamer panel → Polls, write a question and 2 to 10 answers and set when the poll ends. You can also plan its start, allow several answers, let members add their own answer and make it anonymous. Polls come with the 3-month plan and longer; you can have 5 open or planned at once.",
+          "The poll appears on your profile and the Polls page, and a bar on the home page announces it. You can end or delete it at any time.",
+        ],
+        links: [{ label: "Open Polls", to: "/streamer", search: { tab: "polls" } }],
+        keywords: "poll survey vote question ask viewers anonymous answers premium",
+      },
+      {
         id: "give-frame",
         question: "How do I give my frame to a viewer?",
         answer: [
@@ -333,6 +343,16 @@ export const helpTopics: HelpTopic[] = [
         ],
         links: [{ label: "Forum", to: "/forum" }],
         keywords: "thread topic post reply vote forum new",
+      },
+      {
+        id: "vote-poll",
+        question: "How do polls work, and who sees my vote?",
+        answer: [
+          "Sign in, choose an answer and press Vote. You can change it until the poll ends. Then press Check the result: it shows how the answers did and marks the one you chose.",
+          "Each poll says whether it's anonymous or public. In an anonymous poll nobody, including its author and the staff, sees who voted for what. In a public one signed-in members can see it after the end.",
+        ],
+        links: [{ label: "Polls", to: "/polls" }],
+        keywords: "poll survey vote result percent anonymous public private change",
       },
       {
         id: "private-messages",

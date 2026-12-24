@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, Crown, Flame, Gem, MessageSquare, Radio } from "lucide-react";
 import heroImage from "@/assets/crystal-tavern-kingdom.jpg";
 import winterHeroImage from "@/assets/crystal-tavern-kingdom-winter.jpg";
 import { homeQuery } from "@/lib/content.functions";
+import { pollsQuery } from "@/lib/polls.functions";
+import { PollBar, TavernPolls } from "@/components/community/Polls";
 import { isSnowSeason } from "@/lib/snow";
 import { absoluteUrl, organizationJsonLd, seo, siteName } from "@/lib/seo";
 import { PostCard } from "@/components/community/PostCard";
@@ -19,9 +21,13 @@ import { origin } from "@/lib/story";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(homeQuery());
+    const [, polls] = await Promise.all([
+      context.queryClient.ensureQueryData(homeQuery()),
+      // The page works without polls, so a problem with them never takes it down.
+      context.queryClient.ensureQueryData(pollsQuery()).catch(() => undefined),
+    ]);
     // Decided here so the server and the browser show the same picture, without a flash.
-    return { winter: isSnowSeason(new Date()) };
+    return { winter: isSnowSeason(new Date()), polls };
   },
   head: () =>
     seo(
@@ -45,7 +51,11 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { data } = useSuspenseQuery(homeQuery());
-  const { winter } = Route.useLoaderData();
+  const { winter, polls: loadedPolls } = Route.useLoaderData();
+  const { data: polls = [] } = useQuery({
+    ...pollsQuery(),
+    ...(loadedPolls ? { initialData: loadedPolls } : {}),
+  });
   return (
     <>
       <section className="kingdom-hero relative flex items-center border-b">
@@ -190,7 +200,9 @@ function Index() {
         </div>
       </section>
 
+      <PollBar polls={polls} />
       <StreamerFinder tags={data.tags} />
+      <TavernPolls polls={polls} />
 
       {data.featured.length > 0 && (
         <section aria-labelledby="featured-title" className="border-b">

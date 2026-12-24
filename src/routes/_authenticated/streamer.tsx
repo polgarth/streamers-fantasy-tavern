@@ -17,7 +17,9 @@ import {
   UserRound,
   Users,
   Share2,
+  Vote,
 } from "lucide-react";
+import { PollManager } from "@/components/community/PollManager";
 import { ShareContent } from "@/components/community/ShareContent";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/community/Avatar";
@@ -47,6 +49,7 @@ const tabs = [
   "profile",
   "share",
   "schedule",
+  "polls",
   "followers",
   "stats",
   "notifications",
@@ -151,6 +154,11 @@ function StreamerPanel() {
               <CalendarClock className="size-4" />
               Schedule
             </TabsTrigger>
+            <TabsTrigger value="polls" className="gap-1.5 px-3 py-1.5">
+              <Vote className="size-4" />
+              Polls
+              <PremiumMark />
+            </TabsTrigger>
             <TabsTrigger value="followers" className="gap-1.5 px-3 py-1.5">
               <Users className="size-4" />
               Followers
@@ -187,6 +195,22 @@ function StreamerPanel() {
         <TabsContent value="schedule" className="mt-6">
           <ScheduleEditor />
         </TabsContent>
+        <TabsContent value="polls" className="mt-6">
+          {plan?.features.includes("polls") ? (
+            <PollManager staff={can(role, "moderate")} />
+          ) : (
+            <PremiumTab
+              plan={plan}
+              features={["polls"]}
+              title="Polls"
+              note="Polls come with the 3-month plan and longer. Polls you already started keep running if your plan ends."
+              onSeePlans={() => setTab("subscription")}
+            >
+              Ask your viewers what to play next. Choose one or several answers, let them add their
+              own, make it anonymous and set when it ends. The result opens for everyone at the end.
+            </PremiumTab>
+          )}
+        </TabsContent>
         <TabsContent value="followers" className="mt-6">
           <TagFollowers />
         </TabsContent>
@@ -214,7 +238,7 @@ function StreamerPanel() {
               plan={plan}
               features={["profile_stats"]}
               title="Profile statistics"
-              ready
+              note="Your profile visits are already being counted. Premium shows you the numbers, including the days before you upgrade."
               onSeePlans={() => setTab("subscription")}
             >
               How many people visit your profile each day, unique visitors and the trend over 7 to
@@ -301,14 +325,15 @@ function PremiumTab({
   features,
   title,
   children,
-  ready = false,
+  note,
   onSeePlans,
 }: {
   plan: MyPlan | undefined;
   features: PremiumFeature[];
   title: string;
   children: ReactNode;
-  ready?: boolean;
+  /** What to know before upgrading; without it the feature is announced as coming soon. */
+  note?: string;
   onSeePlans: () => void;
 }) {
   const unlocked = !!plan && features.every((feature) => plan.features.includes(feature));
@@ -325,9 +350,8 @@ function PremiumTab({
       <h2 className="display-title mt-3 text-2xl">{title}</h2>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{children}</p>
       <p className="mt-5 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-        {ready
-          ? "Your profile visits are already being counted. Premium shows you the numbers, including the days before you upgrade."
-          : `We're building this now. It will appear here as soon as it's ready${unlocked ? "." : ", for streamers with Premium."}`}
+        {note ??
+          `We're building this now. It will appear here as soon as it's ready${unlocked ? "." : ", for streamers with Premium."}`}
       </p>
       {!unlocked && (
         <Button variant="outline" className="mt-5" onClick={onSeePlans}>
